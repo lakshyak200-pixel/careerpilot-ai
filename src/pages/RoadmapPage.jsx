@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Map,
@@ -29,25 +29,21 @@ import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 import SectionHeader from '../components/common/SectionHeader'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api'
+import { API_BASE_URL } from '../utils/apiClient'
+
+const FASTAPI_BASE_URL = API_BASE_URL
 
 export default function RoadmapPage() {
   const { user, session, activeProfile, profile } = useAuth()
 
+  const activeTargetRole =
+    activeProfile?.target_job_role || profile?.target_job_role || 'Full Stack Developer'
+
   // Timeline / Config state: 4, 8, or 12 weeks
   const [durationWeeks, setDurationWeeks] = useState(8)
-  const [targetRole, setTargetRole] = useState(
-    activeProfile?.target_job_role || profile?.target_job_role || 'Full Stack Developer'
-  )
+  const [targetRole, setTargetRole] = useState(activeTargetRole)
   const [isLoading, setIsLoading] = useState(true)
   const [isUpdatingProgress, setIsUpdatingProgress] = useState(false)
-
-  // Sync when active target profile changes
-  useEffect(() => {
-    if (activeProfile?.target_job_role && activeProfile.target_job_role !== targetRole) {
-      setTargetRole(activeProfile.target_job_role)
-    }
-  }, [activeProfile?.target_job_role])
 
   // Roadmap Data
   const [roadmap, setRoadmap] = useState(null)
@@ -62,7 +58,7 @@ export default function RoadmapPage() {
   const [selectedResumeId, setSelectedResumeId] = useState('')
 
   // Helper for auth tokens
-  const getAuthToken = async () => {
+  const getAuthToken = useCallback(async () => {
     if (isSupabaseConfigured()) {
       try {
         const { data } = await supabase.auth.getSession()
@@ -70,15 +66,24 @@ export default function RoadmapPage() {
       } catch {}
     }
     return session?.access_token || 'demo-token-' + (user?.id || 'guest')
-  }
+  }, [session?.access_token, user?.id])
 
-  // Load Roadmap on mount
-  useEffect(() => {
-    fetchActiveRoadmap(durationWeeks)
-    fetchUserResumes()
-  }, [user?.id])
+  const syncLocalDashboard = useCallback((data) => {
+    try {
+      localStorage.setItem('careerpilot_roadmap_progress', JSON.stringify({
+        completion_percentage: data.overall_completion_percentage || 0,
+        overall_completion_percentage: data.overall_completion_percentage || 0,
+        completed_skills: data.completed_skills_count || 0,
+        total_skills: data.total_skills_count || 0,
+        job_role: data.job_role,
+        weekly_milestones: data.weekly_milestones || [],
+        updated_at: new Date().toISOString(),
+      }))
+      window.dispatchEvent(new Event('careerpilot_roadmap_updated'))
+    } catch {}
+  }, [])
 
-  const fetchUserResumes = async () => {
+  const fetchUserResumes = useCallback(async () => {
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
     try {
@@ -88,65 +93,77 @@ export default function RoadmapPage() {
       if (res.ok) {
         const data = await res.json()
         setUserResumes(data || [])
-        if (data?.length > 0 && !selectedResumeId) {
-          setSelectedResumeId(data[0].id)
+        if (data?.length > 0) {
+          setSelectedResumeId((prev) => prev || data[0].id)
         }
       }
     } catch {}
-  }
+  }, [getAuthToken, user?.id])
 
-  const fetchActiveRoadmap = async (duration = 8) => {
-    setIsLoading(true)
-    const token = await getAuthToken()
-    const uid = user?.id || 'guest'
+  const fetchActiveRoadmap = useCallback(
+    async (duration = 8, roleOverride = null) => {
+      const roleToUse = roleOverride || activeTargetRole
+      setIsLoading(true)
+      const token = await getAuthToken()
+      const uid = user?.id || 'guest'
 
-    try {
-      const res = await fetch(`${FASTAPI_BASE_URL}/roadmaps/generate`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          'x-user-id': uid,
-        },
-        body: JSON.stringify({
-          job_role: targetRole,
-          duration_weeks: duration,
-        }),
-      })
+      try {
+        const res = await fetch(`${FASTAPI_BASE_URL}/roadmaps/generate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'x-user-id': uid,
+          },
+          body: JSON.stringify({
+            job_role: roleToUse,
+            duration_weeks: duration,
+          }),
+        })
 
-      if (res.ok) {
-        const data = await res.json()
-        setRoadmap(data)
-        setTargetRole(data.job_role || targetRole)
-        syncLocalDashboard(data)
-        setIsLoading(false)
-        return
+        if (res.ok) {
+          const data = await res.json()
+          setRoadmap(data)
+          setTargetRole(data.job_role || roleToUse)
+          syncLocalDashboard(data)
+          setIsLoading(false)
+          return
+        }
+      } catch (err) {
+        console.warn('FastAPI roadmap error, generating fallback roadmap:', err)
       }
-    } catch (err) {
-      console.warn('FastAPI roadmap error, generating fallback roadmap:', err)
+
+      // Client-side fallback
+      setTimeout(() => {
+        const fallback = generateFallbackRoadmap(roleToUse, duration)
+        setRoadmap(fallback)
+        setTargetRole(roleToUse)
+        syncLocalDashboard(fallback)
+        setIsLoading(false)
+      }, 500)
+    },
+    [activeTargetRole, getAuthToken, syncLocalDashboard, user?.id]
+  )
+
+  // Refresh roadmap when user or activeProfile target role changes
+  useEffect(() => {
+    setTargetRole(activeTargetRole)
+    fetchActiveRoadmap(durationWeeks, activeTargetRole)
+    fetchUserResumes()
+  }, [user?.id, activeTargetRole, durationWeeks, fetchActiveRoadmap, fetchUserResumes])
+
+  // Also listen for explicit profile switch events
+  useEffect(() => {
+    const handleProfileSwitch = (e) => {
+      const nextRole = e?.detail?.target_job_role
+      if (nextRole) {
+        setTargetRole(nextRole)
+        fetchActiveRoadmap(durationWeeks, nextRole)
+      }
     }
-
-    // Client-side fallback
-    setTimeout(() => {
-      const fallback = generateFallbackRoadmap(targetRole, duration)
-      setRoadmap(fallback)
-      syncLocalDashboard(fallback)
-      setIsLoading(false)
-    }, 500)
-  }
-
-  const syncLocalDashboard = (data) => {
-    try {
-      localStorage.setItem('careerpilot_roadmap_progress', JSON.stringify({
-        completion_percentage: data.overall_completion_percentage || 0,
-        completed_skills: data.completed_skills_count || 0,
-        total_skills: data.total_skills_count || 0,
-        job_role: data.job_role,
-        updated_at: new Date().toISOString(),
-      }))
-      window.dispatchEvent(new Event('careerpilot_roadmap_updated'))
-    } catch {}
-  }
+    window.addEventListener('careerpilot_profile_switched', handleProfileSwitch)
+    return () => window.removeEventListener('careerpilot_profile_switched', handleProfileSwitch)
+  }, [durationWeeks, fetchActiveRoadmap])
 
   const handleToggleStatus = async (skillCanonical, currentStatus) => {
     const nextStatus =
@@ -209,7 +226,6 @@ export default function RoadmapPage() {
 
   const handleDurationChange = (weeks) => {
     setDurationWeeks(weeks)
-    fetchActiveRoadmap(weeks)
   }
 
   // Handle CV Comparison

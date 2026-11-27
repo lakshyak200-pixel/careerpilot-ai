@@ -31,8 +31,20 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 import SectionHeader from '../components/common/SectionHeader'
+import { API_BASE_URL } from '../utils/apiClient'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api/resumes'
+const FASTAPI_BASE_URL = `${API_BASE_URL}/resumes`
+
+function createRecordUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 export default function UploadResumePage() {
   const navigate = useNavigate()
@@ -123,12 +135,18 @@ export default function UploadResumePage() {
         // Backend offline fallback to Supabase
       }
 
-      // Supabase Direct Query Fallback
-      if (isSupabaseConfigured()) {
+      // Supabase Direct Query Fallback (using created_at column per schema.sql)
+      if (
+        isSupabaseConfigured() &&
+        creds.uid &&
+        !creds.uid.startsWith('demo-') &&
+        creds.uid !== 'guest-user'
+      ) {
         const { data, error } = await supabase
           .from('resumes')
           .select('*')
-          .order('uploaded_at', { ascending: false })
+          .eq('user_id', creds.uid)
+          .order('created_at', { ascending: false })
 
         if (!error && data) {
           setPreviousResumes(data)
@@ -294,18 +312,24 @@ export default function UploadResumePage() {
     // Client-side Fallback (if Python backend is starting or offline)
     try {
       setUploadProgress(70)
-      setUploadStage('Preparing extracted candidate profile...')
+      setUploadStage('Saving file to private Supabase Storage path...')
 
-      const fileExt = actualFileObj.name.split('.').pop()
-      const filePath = `resumes/${creds.uid}/${Date.now()}_${actualFileObj.name.replace(/\s+/g, '_')}`
+      const sanitizedName = actualFileObj.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      // Storage RLS requires first path segment inside bucket 'resumes' to equal auth.uid()
+      const filePath = `${creds.uid}/${Date.now()}_${sanitizedName}`
+      const isLiveSupabaseUser =
+        isSupabaseConfigured() &&
+        creds.uid &&
+        !creds.uid.startsWith('demo-') &&
+        creds.uid !== 'guest-user'
 
-      if (isSupabaseConfigured()) {
+      if (isLiveSupabaseUser) {
         try {
           const uploadPromise = supabase.storage
             .from('resumes')
             .upload(filePath, actualFileObj, { upsert: true })
-          
-          const timeoutPromise = new Promise((_, reject) => 
+
+          const timeoutPromise = new Promise((_, reject) =>
             setTimeout(() => reject(new Error('Storage timeout')), 4000)
           )
           await Promise.race([uploadPromise, timeoutPromise])
@@ -314,57 +338,55 @@ export default function UploadResumePage() {
         }
       }
 
-      setUploadProgress(80)
-      setUploadStage('Extracting entities & formatting fallback data...')
+      setUploadProgress(85)
+      setUploadStage('Saving resume record...')
 
-      const simulatedParsedData = {
-        full_name: creds.fullName || 'Candidate',
-        email: creds.email || 'student@careerpilot.ai',
-        phone: '+1 (555) 234-5678',
-        technical_skills: ['JavaScript', 'React', 'Python', 'SQL', 'Git', 'HTML/CSS', 'FastAPI'],
-        soft_skills: ['Problem Solving', 'Teamwork', 'Communication', 'Adaptability'],
-        education: [
-          {
-            institution: 'University of Technology',
-            degree: 'Bachelor of Science',
-            field_of_study: 'Computer Science',
-            year: '2026',
-            gpa: '3.8/4.0'
-          }
-        ],
-        projects: [
-          {
-            title: 'Full Stack Career Guidance Engine',
-            technologies: ['React', 'FastAPI', 'Supabase', 'Tailwind CSS'],
-            description: 'Architected an automated student career portal with NLP resume entity extraction and mock interviews.'
-          }
-        ],
-        internship_experience: [
-          {
-            role: 'Software Engineering Intern',
-            organization: 'Tech Innovations Lab',
-            duration: 'Jun 2025 - Aug 2025',
-            description: 'Assisted in building REST APIs and microservice endpoints with automated test pipelines.'
-          }
-        ],
-        work_experience: [],
-        certifications: ['AWS Certified Cloud Practitioner', 'Meta Front-End Developer Specialization'],
-        raw_text_preview: `Sample extracted text preview for ${actualFileObj.name}...`
+      let rawText = ''
+      if (actualFileObj.name.toLowerCase().endsWith('.txt')) {
+        rawText = await actualFileObj.text().catch(() => '')
       }
 
+      const emptyParsedData = {
+        full_name: creds.fullName || '',
+        email: creds.email || '',
+        phone: '',
+        technical_skills: [],
+        soft_skills: [],
+        education: [],
+        projects: [],
+        internship_experience: [],
+        work_experience: [],
+        certifications: [],
+        summary: rawText ? rawText.slice(0, 350) : null,
+        is_scanned_pdf: false,
+        warning:
+          'FastAPI NLP parsing service is currently offline. Your document was saved; please enter or verify your details below and click Save Corrections.',
+      }
+
+      const nowIso = new Date().toISOString()
+      const resolvedMime =
+        actualFileObj.type ||
+        (actualFileObj.name.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : actualFileObj.name.toLowerCase().endsWith('.docx')
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'text/plain')
+
       const newRecord = {
-        id: 'res_' + Date.now(),
+        id: createRecordUuid(),
         user_id: creds.uid,
         file_name: actualFileObj.name,
         file_path: filePath,
-        file_size: actualFileObj.size,
-        file_type: actualFileObj.name.endsWith('.pdf') ? 'application/pdf' : 'application/docx',
-        uploaded_at: new Date().toISOString(),
-        processing_status: 'completed',
-        parsed_data: simulatedParsedData
+        file_size_bytes: actualFileObj.size,
+        mime_type: resolvedMime,
+        extracted_text: rawText,
+        processing_status: 'pending',
+        parsed_data: emptyParsedData,
+        created_at: nowIso,
+        updated_at: nowIso,
       }
 
-      if (isSupabaseConfigured()) {
+      if (isLiveSupabaseUser) {
         await supabase.from('resumes').insert([newRecord]).select()
       }
 
@@ -376,12 +398,12 @@ export default function UploadResumePage() {
 
       setUploadProgress(100)
       setActiveResumeRecord(newRecord)
-      setExtractedData(simulatedParsedData)
-      setSuccessMsg('Resume parsed successfully! You can verify and tweak any extracted fields below.')
+      setExtractedData(emptyParsedData)
+      setErrorMsg(emptyParsedData.warning)
       await loadResumes()
     } catch (fallbackErr) {
-      console.error('Fallback parse error:', fallbackErr)
-      setErrorMsg('Failed to upload and parse resume. Please ensure file is valid.')
+      console.error('Fallback upload error:', fallbackErr)
+      setErrorMsg('Failed to upload resume. Please ensure the file is valid and try again.')
     } finally {
       setIsUploading(false)
     }
@@ -449,11 +471,12 @@ export default function UploadResumePage() {
 
   // Handle Education edits
   const handleUpdateEducation = (index, field, value) => {
-    const updated = [...(extractedData.education || [])]
-    if (updated[index]) {
-      updated[index][field] = value
-      setExtractedData({ ...extractedData, education: updated })
-    }
+    setExtractedData((prev) => {
+      const updated = [...(prev?.education || [])]
+      if (!updated[index]) return prev
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, education: updated }
+    })
   }
 
   const handleAddEducation = () => {
@@ -475,11 +498,12 @@ export default function UploadResumePage() {
 
   // Handle Project edits
   const handleUpdateProject = (index, field, value) => {
-    const updated = [...(extractedData.projects || [])]
-    if (updated[index]) {
-      updated[index][field] = value
-      setExtractedData({ ...extractedData, projects: updated })
-    }
+    setExtractedData((prev) => {
+      const updated = [...(prev?.projects || [])]
+      if (!updated[index]) return prev
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, projects: updated }
+    })
   }
 
   const handleAddProject = () => {
@@ -502,11 +526,12 @@ export default function UploadResumePage() {
   // Handle Experience edits
   const handleUpdateExperience = (index, field, value, isIntern = false) => {
     const key = isIntern ? 'internship_experience' : 'work_experience'
-    const updated = [...(extractedData[key] || [])]
-    if (updated[index]) {
-      updated[index][field] = value
-      setExtractedData({ ...extractedData, [key]: updated })
-    }
+    setExtractedData((prev) => {
+      const updated = [...(prev?.[key] || [])]
+      if (!updated[index]) return prev
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, [key]: updated }
+    })
   }
 
   const handleAddExperience = (isIntern = false) => {
@@ -1127,7 +1152,7 @@ export default function UploadResumePage() {
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pr-6">
                           <div>
                             <label className="text-[11px] font-bold text-gray-400">Institution / College</label>
                             <input
@@ -1139,14 +1164,22 @@ export default function UploadResumePage() {
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">Degree & Major</label>
+                            <label className="text-[11px] font-bold text-gray-400">Degree</label>
                             <input
                               type="text"
-                              value={`${edu.degree || ''} ${edu.field_of_study || ''}`.trim()}
-                              onChange={(e) => {
-                                handleUpdateEducation(idx, 'degree', e.target.value)
-                              }}
-                              placeholder="B.Tech Computer Science"
+                              value={edu.degree || ''}
+                              onChange={(e) => handleUpdateEducation(idx, 'degree', e.target.value)}
+                              placeholder="B.Tech / B.Sc"
+                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[11px] font-bold text-gray-400">Field of Study / Major</label>
+                            <input
+                              type="text"
+                              value={edu.field_of_study || ''}
+                              onChange={(e) => handleUpdateEducation(idx, 'field_of_study', e.target.value)}
+                              placeholder="Computer Science"
                               className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
                             />
                           </div>
@@ -1265,13 +1298,24 @@ export default function UploadResumePage() {
                     </div>
 
                     {[
-                      ...(extractedData.internship_experience || []).map((e) => ({ ...e, is_internship: true })),
-                      ...(extractedData.work_experience || []).map((e) => ({ ...e, is_internship: false }))
-                    ].map((exp, idx) => (
-                      <div key={idx} className="p-3 bg-[#181818] border border-[#303030] rounded-xl space-y-2 relative">
+                      ...(extractedData.internship_experience || []).map((e, originalIdx) => ({
+                        ...e,
+                        is_internship: true,
+                        originalIdx,
+                      })),
+                      ...(extractedData.work_experience || []).map((e, originalIdx) => ({
+                        ...e,
+                        is_internship: false,
+                        originalIdx,
+                      })),
+                    ].map((exp) => (
+                      <div
+                        key={`${exp.is_internship ? 'intern' : 'work'}-${exp.originalIdx}`}
+                        className="p-3 bg-[#181818] border border-[#303030] rounded-xl space-y-2 relative"
+                      >
                         <button
                           type="button"
-                          onClick={() => handleRemoveExperience(idx, exp.is_internship)}
+                          onClick={() => handleRemoveExperience(exp.originalIdx, exp.is_internship)}
                           className="absolute top-2.5 right-2.5 text-gray-500 hover:text-rose-400 p-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -1283,7 +1327,9 @@ export default function UploadResumePage() {
                             <input
                               type="text"
                               value={exp.role || ''}
-                              onChange={(e) => handleUpdateExperience(idx, 'role', e.target.value, exp.is_internship)}
+                              onChange={(e) =>
+                                handleUpdateExperience(exp.originalIdx, 'role', e.target.value, exp.is_internship)
+                              }
                               placeholder="Software Intern"
                               className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
                             />
@@ -1293,7 +1339,14 @@ export default function UploadResumePage() {
                             <input
                               type="text"
                               value={exp.organization || ''}
-                              onChange={(e) => handleUpdateExperience(idx, 'organization', e.target.value, exp.is_internship)}
+                              onChange={(e) =>
+                                handleUpdateExperience(
+                                  exp.originalIdx,
+                                  'organization',
+                                  e.target.value,
+                                  exp.is_internship
+                                )
+                              }
                               placeholder="Acme Corp"
                               className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
                             />
@@ -1305,7 +1358,9 @@ export default function UploadResumePage() {
                           <textarea
                             rows={2}
                             value={exp.description || ''}
-                            onChange={(e) => handleUpdateExperience(idx, 'description', e.target.value, exp.is_internship)}
+                            onChange={(e) =>
+                              handleUpdateExperience(exp.originalIdx, 'description', e.target.value, exp.is_internship)
+                            }
                             placeholder="Key responsibilities and achievements..."
                             className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
                           />
@@ -1478,7 +1533,9 @@ export default function UploadResumePage() {
                         {r.file_name}
                       </p>
                       <p className="text-[10px] text-gray-400">
-                        {r.uploaded_at ? new Date(r.uploaded_at).toLocaleDateString() : 'Recent'}
+                        {r.created_at || r.uploaded_at
+                          ? new Date(r.created_at || r.uploaded_at).toLocaleDateString()
+                          : 'Recent'}
                       </p>
                     </div>
 

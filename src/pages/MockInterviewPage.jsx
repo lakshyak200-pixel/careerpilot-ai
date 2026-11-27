@@ -36,8 +36,9 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 import SectionHeader from '../components/common/SectionHeader'
+import { API_BASE_URL } from '../utils/apiClient'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api'
+const FASTAPI_BASE_URL = API_BASE_URL
 
 const JOB_ROLES = [
   'Full Stack Developer',
@@ -242,12 +243,14 @@ export default function MockInterviewPage() {
     } catch {}
 
     try {
-      const histRes = await fetch(`${FASTAPI_BASE_URL}/interviews/history`, {
+      const histRes = await fetch(`${FASTAPI_BASE_URL}/interviews`, {
         headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid },
       })
       if (histRes.ok) {
         const hist = await histRes.json()
-        setPreviousSessions(hist)
+        if (Array.isArray(hist)) {
+          setPreviousSessions(hist)
+        }
       }
     } catch {}
   }
@@ -821,6 +824,18 @@ export default function MockInterviewPage() {
               rows={6}
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  (e.ctrlKey || e.metaKey) &&
+                  e.key === 'Enter' &&
+                  !isSubmittingAnswer &&
+                  latestEvaluation === null &&
+                  userAnswer.trim()
+                ) {
+                  e.preventDefault()
+                  handleSubmitAnswer()
+                }
+              }}
               disabled={isSubmittingAnswer || latestEvaluation !== null}
               placeholder="Structure your answer: 1) Core principle/definition, 2) Technical mechanics, 3) Real-world implementation, and 4) Trade-offs..."
               className="w-full text-xs bg-[#181818] border border-[#333333] rounded-xl p-4 font-normal text-white focus:outline-none focus:border-[#FF8C00] disabled:opacity-75 leading-relaxed"

@@ -1,150 +1,393 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Target,
   Sparkles,
   TrendingUp,
   CheckCircle2,
   AlertCircle,
   BookOpen,
-  ArrowRight,
-  ExternalLink,
-  Code,
-  Layers,
   ChevronRight,
-  Cpu,
+  RefreshCw,
+  Upload,
+  FileText,
+  Lightbulb,
 } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
+import { API_BASE_URL } from '../utils/apiClient'
 import SectionHeader from '../components/common/SectionHeader'
 
-const defaultRoleSkillData = {
-  frontend: {
-    title: 'Frontend Developer',
-    matchPercentage: 68,
-    skills: [
-      { name: 'JavaScript / ES6+', current: 85, required: 85, status: 'met', level: 'Advanced' },
-      { name: 'React.js & Hooks', current: 75, required: 80, status: 'close', level: 'Intermediate' },
-      { name: 'Tailwind CSS / UI', current: 90, required: 70, status: 'met', level: 'Advanced' },
-      { name: 'TypeScript', current: 30, required: 80, status: 'gap', level: 'Beginner' },
-      { name: 'Next.js & SSR', current: 20, required: 75, status: 'gap', level: 'Beginner' },
-      { name: 'State (Redux / Zustand)', current: 40, required: 75, status: 'gap', level: 'Beginner' },
-      { name: 'Testing (Jest/Vitest)', current: 25, required: 70, status: 'gap', level: 'Beginner' },
-      { name: 'REST APIs & Async', current: 80, required: 80, status: 'met', level: 'Advanced' },
-    ],
-    recommendations: [
-      {
-        skill: 'TypeScript Essentials',
-        timeEst: '2-3 weeks',
-        type: 'Core Gap',
-        desc: 'Learn static typing, interfaces, generics, and React component prop types.',
-        course: 'TypeScript Fundamentals for React Engineers (Free / Official Docs)',
-      },
-      {
-        skill: 'Next.js 14+ App Router',
-        timeEst: '1-2 weeks',
-        type: 'High Demand',
-        desc: 'Server vs Client components, routing, and API route generation.',
-        course: 'Official Next.js Learn interactive course',
-      },
-      {
-        skill: 'Frontend Unit Testing',
-        timeEst: '1 week',
-        type: 'Differentiator',
-        desc: 'Vitest, React Testing Library, and mocking API calls.',
-        course: 'Testing JavaScript Applications by Kent C. Dodds',
-      },
-    ],
-  },
-  backend: {
-    title: 'Backend Developer',
-    matchPercentage: 54,
-    skills: [
-      { name: 'Python / FastAPI', current: 70, required: 85, status: 'close', level: 'Intermediate' },
-      { name: 'SQL & PostgreSQL', current: 65, required: 80, status: 'close', level: 'Intermediate' },
-      { name: 'Docker & Containers', current: 20, required: 75, status: 'gap', level: 'Beginner' },
-      { name: 'Redis Caching', current: 15, required: 70, status: 'gap', level: 'Beginner' },
-      { name: 'System Design Basics', current: 35, required: 75, status: 'gap', level: 'Beginner' },
-      { name: 'Git & Linux CLI', current: 80, required: 80, status: 'met', level: 'Advanced' },
-    ],
-    recommendations: [
-      {
-        skill: 'Docker for Backend Engineers',
-        timeEst: '10 days',
-        type: 'Core Gap',
-        desc: 'Containerizing Python/Node services, multi-stage builds, and Docker Compose.',
-        course: 'Docker & Kubernetes: Practical Guide',
-      },
-      {
-        skill: 'Relational Database Indexing',
-        timeEst: '1 week',
-        type: 'Performance',
-        desc: 'PostgreSQL indexing, query plan analysis with EXPLAIN ANALYZE.',
-        course: 'Use The Index, Luke (Free Database Resource)',
-      },
-    ],
-  },
-  fullstack: {
-    title: 'Full Stack Developer',
-    matchPercentage: 62,
-    skills: [
-      { name: 'Frontend (React/HTML/CSS)', current: 85, required: 80, status: 'met', level: 'Advanced' },
-      { name: 'Backend API Design', current: 65, required: 80, status: 'close', level: 'Intermediate' },
-      { name: 'Databases & ORMs', current: 60, required: 75, status: 'close', level: 'Intermediate' },
-      { name: 'Authentication & Security', current: 40, required: 75, status: 'gap', level: 'Beginner' },
-      { name: 'DevOps / CI/CD', current: 20, required: 70, status: 'gap', level: 'Beginner' },
-    ],
-    recommendations: [
-      {
-        skill: 'JWT & OAuth2 Authentication',
-        timeEst: '1-2 weeks',
-        type: 'Security',
-        desc: 'Implementing secure auth with Supabase Auth or FastAPI JWT tokens.',
-        course: 'Modern Web Application Security & Tokens',
-      },
-      {
-        skill: 'CI/CD Pipelines (GitHub Actions)',
-        timeEst: '1 week',
-        type: 'DevOps',
-        desc: 'Automating linting, test suites, and container deployment.',
-        course: 'GitHub Actions Continuous Integration Course',
-      },
-    ],
-  },
+function toSlug(value) {
+  return (value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+}
+
+function buildResumeTextFallback(resumeRecord) {
+  if (!resumeRecord) return ''
+  if (resumeRecord.extracted_text && resumeRecord.extracted_text.trim()) {
+    return resumeRecord.extracted_text
+  }
+  const pd = resumeRecord.parsed_data
+  if (!pd) return ''
+  const parts = [
+    pd.full_name || '',
+    pd.summary || '',
+    (pd.technical_skills || []).length ? `Technical Skills: ${pd.technical_skills.join(', ')}` : '',
+    (pd.soft_skills || []).length ? `Soft Skills: ${pd.soft_skills.join(', ')}` : '',
+    ...(pd.projects || []).map(
+      (p) => `${p.title || ''} ${(p.technologies || []).join(' ')} ${p.description || ''}`
+    ),
+    ...(pd.internship_experience || []).map((e) => `${e.role || ''} ${e.organization || ''} ${e.description || ''}`),
+    ...(pd.work_experience || []).map((e) => `${e.role || ''} ${e.organization || ''} ${e.description || ''}`),
+  ].filter(Boolean)
+  return parts.join('\n')
 }
 
 export default function SkillGapPage() {
-  const [selectedRoleKey, setSelectedRoleKey] = useState('frontend')
-  const [dbJobRoles, setDbJobRoles] = useState([])
+  const { user, session, activeProfile, profile } = useAuth()
+
+  const [jobRoles, setJobRoles] = useState([])
+  const [selectedRoleSlug, setSelectedRoleSlug] = useState('')
+  const [resumes, setResumes] = useState([])
+  const [selectedResumeId, setSelectedResumeId] = useState('')
+  const [analysis, setAnalysis] = useState(null)
+
+  const [loadingRoles, setLoadingRoles] = useState(true)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
+
+  const getAuthToken = useCallback(async () => {
+    if (isSupabaseConfigured()) {
+      try {
+        const { data } = await supabase.auth.getSession()
+        if (data?.session?.access_token) return data.session.access_token
+      } catch {}
+    }
+    return session?.access_token || 'demo-token-' + (user?.id || 'guest')
+  }, [session?.access_token, user?.id])
+
+  // 1. Load curated job roles from GET /api/job-roles (with Supabase job_roles fallback)
+  useEffect(() => {
+    let active = true
+
+    async function loadRolesAndResumes() {
+      setLoadingRoles(true)
+      setErrorMsg('')
+      const token = await getAuthToken()
+      const uid = user?.id || 'guest'
+      const isLiveSupabaseUser =
+        isSupabaseConfigured() && uid && !uid.startsWith('demo-') && uid !== 'guest'
+
+      let loadedRoles = []
+      try {
+        const res = await fetch(`${API_BASE_URL}/job-roles`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (Array.isArray(data)) {
+            loadedRoles = data
+          }
+        }
+      } catch {}
+
+      if (loadedRoles.length === 0 && isSupabaseConfigured()) {
+        try {
+          const { data, error } = await supabase.from('job_roles').select('*')
+          if (!error && Array.isArray(data) && data.length > 0) {
+            loadedRoles = data.map((r) => ({
+              id: r.id,
+              slug: toSlug(r.role_name),
+              title: r.role_name,
+              category: r.category,
+              description: r.description,
+              required_skills: r.required_skills || [],
+              preferred_skills: r.preferred_skills || [],
+            }))
+          }
+        } catch (err) {
+          console.warn('Could not load roles from database:', err)
+        }
+      }
+
+      let loadedResumes = []
+      try {
+        const resRes = await fetch(`${API_BASE_URL}/resumes`, {
+          headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid },
+        })
+        if (resRes.ok) {
+          const data = await resRes.json()
+          if (Array.isArray(data)) loadedResumes = data
+        }
+      } catch {}
+
+      if (loadedResumes.length === 0 && isLiveSupabaseUser) {
+        try {
+          const { data } = await supabase
+            .from('resumes')
+            .select('*')
+            .eq('user_id', uid)
+            .order('created_at', { ascending: false })
+          if (Array.isArray(data)) loadedResumes = data
+        } catch {}
+      }
+
+      if (loadedResumes.length === 0) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('careerpilot_resumes_' + uid) || '[]')
+          if (Array.isArray(cached)) loadedResumes = cached
+        } catch {}
+      }
+
+      if (!active) return
+
+      setJobRoles(loadedRoles)
+      setResumes(loadedResumes)
+      if (loadedResumes.length > 0) {
+        setSelectedResumeId((prev) => prev || loadedResumes[0].id)
+      }
+
+      if (loadedRoles.length > 0) {
+        const preferredRoleName =
+          activeProfile?.target_job_role || profile?.target_job_role || ''
+        const preferredSlug = toSlug(preferredRoleName)
+        const matchedRole =
+          loadedRoles.find((r) => r.slug === preferredSlug) ||
+          loadedRoles.find((r) => toSlug(r.title).includes(preferredSlug) && preferredSlug) ||
+          loadedRoles[0]
+        setSelectedRoleSlug((prev) => prev || matchedRole.slug)
+      } else {
+        setErrorMsg(
+          'Could not load job role benchmarks. Please ensure the FastAPI backend is running or Supabase is configured.'
+        )
+      }
+
+      setLoadingRoles(false)
+    }
+
+    loadRolesAndResumes()
+    return () => {
+      active = false
+    }
+  }, [user?.id, activeProfile?.target_job_role, profile?.target_job_role, getAuthToken])
+
+  // Sync selectedRoleSlug when activeProfile changes after initial load
+  useEffect(() => {
+    if (!jobRoles.length || !activeProfile?.target_job_role) return
+    const targetSlug = toSlug(activeProfile.target_job_role)
+    const match =
+      jobRoles.find((r) => r.slug === targetSlug) ||
+      jobRoles.find((r) => toSlug(r.title).includes(targetSlug))
+    if (match) {
+      setSelectedRoleSlug(match.slug)
+    }
+  }, [activeProfile?.target_job_role, jobRoles])
+
+  const selectedResume = useMemo(
+    () => resumes.find((r) => r.id === selectedResumeId) || resumes[0] || null,
+    [resumes, selectedResumeId]
+  )
+
+  const selectedRoleObj = useMemo(
+    () => jobRoles.find((r) => r.slug === selectedRoleSlug) || jobRoles[0] || null,
+    [jobRoles, selectedRoleSlug]
+  )
+
+  // 2. Run POST /api/resumes/analyze whenever role or resume changes (if resume exists)
+  const runSkillGapAnalysis = useCallback(async () => {
+    if (!selectedRoleSlug || !selectedResume) {
+      setAnalysis(null)
+      return
+    }
+
+    setAnalyzing(true)
+    setErrorMsg('')
+    const token = await getAuthToken()
+    const uid = user?.id || 'guest'
+
+    try {
+      const resumeText = buildResumeTextFallback(selectedResume)
+      const res = await fetch(`${API_BASE_URL}/resumes/analyze`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid,
+        },
+        body: JSON.stringify({
+          resume_id: selectedResume.id,
+          resume_text: resumeText || null,
+          target_role_slug: selectedRoleSlug,
+        }),
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setAnalysis(data)
+        setAnalyzing(false)
+        return
+      } else {
+        const errJson = await res.json().catch(() => ({}))
+        setErrorMsg(errJson.detail || 'Could not analyze skill gaps for this role.')
+      }
+    } catch {
+      setErrorMsg(
+        'Skill gap analysis requires the FastAPI backend (`POST /api/resumes/analyze`) to be running.'
+      )
+    }
+
+    // Fallback to any matching saved Supabase analysis for this user/role if backend is offline
+    if (isSupabaseConfigured() && uid && !uid.startsWith('demo-') && uid !== 'guest') {
+      try {
+        const { data } = await supabase
+          .from('resume_analyses')
+          .select('*')
+          .eq('user_id', uid)
+          .order('created_at', { ascending: false })
+        if (Array.isArray(data) && data.length > 0) {
+          const matching = data.find(
+            (a) =>
+              toSlug(a.raw_ai_response?.target_role || '') === selectedRoleSlug ||
+              a.resume_id === selectedResume.id
+          )
+          if (matching?.raw_ai_response?.matched_skills) {
+            setAnalysis(matching.raw_ai_response)
+          }
+        }
+      } catch {}
+    }
+
+    setAnalyzing(false)
+  }, [selectedRoleSlug, selectedResume, getAuthToken, user?.id])
 
   useEffect(() => {
-    async function loadJobRoles() {
-      if (!isSupabaseConfigured()) return
-      try {
-        const { data, error } = await supabase.from('job_roles').select('*')
-        if (!error && data?.length) {
-          setDbJobRoles(data)
-        }
-      } catch (err) {
-        console.warn('Could not load roles from database:', err)
-      }
+    if (!loadingRoles && selectedRoleSlug && selectedResume) {
+      runSkillGapAnalysis()
     }
-    loadJobRoles()
-  }, [])
+  }, [loadingRoles, selectedRoleSlug, selectedResume, runSkillGapAnalysis])
 
-  const activeRole = defaultRoleSkillData[selectedRoleKey] || defaultRoleSkillData.frontend
+  // Build comparison matrix rows from real analysis response (or benchmark skills when no resume)
+  const skillMatrix = useMemo(() => {
+    if (analysis) {
+      const contextualMap = new Map(
+        (analysis.contextual_suggestions || []).map((c) => [c.skill.toLowerCase(), c])
+      )
+
+      const rows = []
+      for (const s of analysis.matched_skills || []) {
+        rows.push({
+          name: s.name,
+          category: s.category || (s.is_required ? 'Required' : 'Preferred'),
+          importance: s.is_required ? 'Required' : 'Preferred',
+          current: Math.round((s.confidence ?? 1) * 100),
+          required: 100,
+          status: 'met',
+          detail: s.evidence || `Matched via ${s.match_type || 'verified'} (${s.matched_candidate_term || s.name})`,
+        })
+      }
+
+      for (const s of analysis.missing_required_skills || []) {
+        const ctx = contextualMap.get(s.name.toLowerCase())
+        rows.push({
+          name: s.name,
+          category: s.category || 'Required',
+          importance: 'Required',
+          current: ctx ? Math.round((ctx.confidence_score ?? 0.55) * 100) : 0,
+          required: 100,
+          status: ctx ? 'close' : 'gap',
+          detail: ctx ? ctx.contextual_rationale : s.action_tip,
+        })
+      }
+
+      for (const s of analysis.missing_preferred_skills || []) {
+        const ctx = contextualMap.get(s.name.toLowerCase())
+        rows.push({
+          name: s.name,
+          category: s.category || 'Preferred',
+          importance: 'Preferred',
+          current: ctx ? Math.round((ctx.confidence_score ?? 0.5) * 100) : 0,
+          required: 100,
+          status: ctx ? 'close' : 'gap',
+          detail: ctx ? ctx.contextual_rationale : s.action_tip,
+        })
+      }
+
+      return rows
+    }
+
+    if (selectedRoleObj) {
+      return [
+        ...(selectedRoleObj.required_skills || []).map((s) => ({
+          name: s.name,
+          category: s.category || 'Required',
+          importance: 'Required',
+          current: 0,
+          required: 100,
+          status: 'pending',
+          detail: 'Upload a resume to evaluate documented evidence for this required skill.',
+        })),
+        ...(selectedRoleObj.preferred_skills || []).map((s) => ({
+          name: s.name,
+          category: s.category || 'Preferred',
+          importance: 'Preferred',
+          current: 0,
+          required: 100,
+          status: 'pending',
+          detail: 'Upload a resume to evaluate documented evidence for this preferred skill.',
+        })),
+      ]
+    }
+
+    return []
+  }, [analysis, selectedRoleObj])
+
+  // Build tailored recommendations from real missing skills & improvement suggestions
+  const recommendations = useMemo(() => {
+    if (!analysis) return []
+    const items = []
+    for (const s of analysis.missing_required_skills || []) {
+      items.push({
+        skill: s.name,
+        type: 'Required Gap',
+        category: s.category || 'Core Skill',
+        desc: s.action_tip || `Build practical project evidence demonstrating ${s.name}.`,
+      })
+    }
+    for (const s of analysis.missing_preferred_skills || []) {
+      items.push({
+        skill: s.name,
+        type: 'Preferred Bonus',
+        category: s.category || 'Differentiator',
+        desc: s.action_tip || `Adding ${s.name} strengthens your profile for ${analysis.target_role}.`,
+      })
+    }
+    return items.slice(0, 6)
+  }, [analysis])
+
+  const metCount = skillMatrix.filter((s) => s.status === 'met').length
+  const closeCount = skillMatrix.filter((s) => s.status === 'close').length
+  const gapCount = skillMatrix.filter((s) => s.status === 'gap').length
 
   const getStatusBadge = (status) => {
     switch (status) {
       case 'met':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-            <CheckCircle2 className="w-3 h-3" /> Met
+            <CheckCircle2 className="w-3 h-3" /> Verified
           </span>
         )
       case 'close':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
-            <TrendingUp className="w-3 h-3" /> Near Target
+            <TrendingUp className="w-3 h-3" /> Contextual Signal
+          </span>
+        )
+      case 'pending':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#252525] text-gray-300 border border-[#383838]">
+            Benchmark Skill
           </span>
         )
       case 'gap':
@@ -163,6 +406,8 @@ export default function SkillGapPage() {
         return 'bg-emerald-500'
       case 'close':
         return 'bg-[#FF8C00]'
+      case 'pending':
+        return 'bg-[#333333]'
       case 'gap':
       default:
         return 'bg-rose-500'
@@ -171,59 +416,111 @@ export default function SkillGapPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Page Header with Role Picker */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Page Header with Role & Resume Picker */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <SectionHeader
             title="Skill Gap Analysis"
             badge="Role Benchmarks"
           />
           <p className="text-xs text-[#A1A1AA] mt-1">
-            Compare your audited skills against live industry requirements for fresh graduates.
+            Compare your audited resume skills against live industry benchmarks via <code>GET /api/job-roles</code> and <code>POST /api/resumes/analyze</code>.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-bold text-gray-300">Target Role:</label>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {resumes.length > 0 && (
+            <select
+              value={selectedResume?.id || ''}
+              onChange={(e) => setSelectedResumeId(e.target.value)}
+              aria-label="Select Resume"
+              className="px-3.5 py-2 bg-[#202020] border border-[#333333] hover:border-[#FF8C00] rounded-xl text-xs font-semibold text-white focus:outline-none focus:border-[#FF8C00] shadow-sm cursor-pointer max-w-[200px]"
+            >
+              {resumes.map((r) => (
+                <option key={r.id} value={r.id} className="bg-[#202020] text-white">
+                  {r.file_name || 'Uploaded Resume'}
+                </option>
+              ))}
+            </select>
+          )}
+
           <select
-            value={selectedRoleKey}
-            onChange={(e) => setSelectedRoleKey(e.target.value)}
+            value={selectedRoleSlug}
+            onChange={(e) => setSelectedRoleSlug(e.target.value)}
+            disabled={loadingRoles || jobRoles.length === 0}
+            aria-label="Select Target Job Role"
             className="px-3.5 py-2 bg-[#202020] border border-[#333333] hover:border-[#FF8C00] rounded-xl text-xs font-bold text-white focus:outline-none focus:border-[#FF8C00] shadow-sm cursor-pointer"
           >
-            {dbJobRoles.length > 0 ? (
-              dbJobRoles.map((r) => (
-                <option
-                  key={r.id}
-                  value={
-                    r.role_name.toLowerCase().includes('backend')
-                      ? 'backend'
-                      : r.role_name.toLowerCase().includes('full')
-                      ? 'fullstack'
-                      : 'frontend'
-                  }
-                  className="bg-[#202020] text-white"
-                >
-                  {r.role_name}
-                </option>
-              ))
-            ) : (
-              <>
-                <option value="frontend" className="bg-[#202020] text-white">Frontend Developer (React)</option>
-                <option value="backend" className="bg-[#202020] text-white">Backend Developer (FastAPI/Python)</option>
-                <option value="fullstack" className="bg-[#202020] text-white">Full Stack Developer</option>
-              </>
-            )}
+            {jobRoles.map((r) => (
+              <option key={r.slug} value={r.slug} className="bg-[#202020] text-white">
+                {r.title}
+              </option>
+            ))}
           </select>
+
+          {selectedResume && (
+            <button
+              type="button"
+              onClick={runSkillGapAnalysis}
+              disabled={analyzing}
+              className="px-3.5 py-2 bg-[#FF8C00] hover:bg-[#FFA024] disabled:opacity-50 text-black text-xs font-black rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${analyzing ? 'animate-spin' : ''}`} />
+              <span>{analyzing ? 'Analyzing...' : 'Refresh'}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Backend Integration Note */}
+      {/* Live API Connection Banner */}
       <div className="p-3.5 bg-[#1A1A1A] border border-[#303030] rounded-xl flex items-start gap-3">
         <Sparkles className="w-4 h-4 text-[#FF8C00] shrink-0 mt-0.5" />
         <div className="text-xs text-[#A1A1AA] leading-relaxed">
-          <span className="font-bold text-white">Supabase PostgreSQL <code>job_roles</code> Table Connected:</span> Role requirements and skill benchmarks are loaded from your live database. Authenticated students can view benchmarks with Row Level Security.
+          <span className="font-bold text-white">Live Role Benchmark &amp; Resume Gap Engine:</span>{' '}
+          {selectedResume
+            ? `Evaluating "${selectedResume.file_name}" against ${selectedRoleObj?.title || 'target role'} requirements using canonical alias matching.`
+            : 'Showing official role benchmark requirements. Upload your resume to compute your personal skill match score.'}
         </div>
       </div>
+
+      {/* Error State */}
+      {errorMsg && (
+        <div className="p-3.5 bg-[#2B1717] border border-[#522525] rounded-xl flex items-center justify-between gap-3 text-xs text-rose-300">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+          {selectedResume && (
+            <button
+              type="button"
+              onClick={runSkillGapAnalysis}
+              className="px-3 py-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 rounded-lg text-xs font-bold text-rose-200 cursor-pointer"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* No Resume Uploaded Prompt */}
+      {!loadingRoles && !selectedResume && (
+        <div className="bg-[#181818] border border-dashed border-[#353535] rounded-2xl p-8 text-center space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-[#FF8C00]/15 text-[#FF8C00] flex items-center justify-center">
+            <FileText className="w-6 h-6" />
+          </div>
+          <h3 className="text-base font-black text-white">Upload a Resume to Evaluate Your Skill Gaps</h3>
+          <p className="text-xs text-[#A1A1AA] max-w-md mx-auto leading-relaxed">
+            No uploaded resume was found for your account. Upload your CV to replace benchmark previews with your verified match percentage and evidence.
+          </p>
+          <Link
+            to="/dashboard/upload-resume"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl transition-colors"
+          >
+            <Upload className="w-4 h-4" />
+            <span>Upload Resume</span>
+          </Link>
+        </div>
+      )}
 
       {/* Overview Cards: Match Score + Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -240,7 +537,7 @@ export default function SkillGapPage() {
               />
               <path
                 stroke="#FF8C00"
-                strokeDasharray={`${activeRole.matchPercentage}, 100`}
+                strokeDasharray={`${analysis ? analysis.match_score : 0}, 100`}
                 strokeWidth="3.8"
                 strokeLinecap="round"
                 fill="none"
@@ -248,14 +545,22 @@ export default function SkillGapPage() {
               />
             </svg>
             <div className="absolute flex flex-col items-center">
-              <span className="text-4xl font-black text-white">{activeRole.matchPercentage}%</span>
-              <span className="text-[10px] font-bold text-[#FF8C00] uppercase tracking-wider">Role Match</span>
+              <span className="text-4xl font-black text-white">
+                {analyzing ? '...' : analysis ? `${analysis.match_score}%` : '--'}
+              </span>
+              <span className="text-[10px] font-bold text-[#FF8C00] uppercase tracking-wider">
+                Role Match
+              </span>
             </div>
           </div>
 
-          <h3 className="text-base font-bold mt-1 text-white">{activeRole.title} Readiness</h3>
+          <h3 className="text-base font-bold mt-1 text-white">
+            {analysis?.target_role || selectedRoleObj?.title || 'Target Role'} Readiness
+          </h3>
           <p className="text-xs text-[#A1A1AA] mt-1 max-w-xs leading-relaxed">
-            Acquiring the 3 highlighted skills will lift your role match above 85%.
+            {analysis?.scoring_breakdown?.formula_explanation ||
+              selectedRoleObj?.description ||
+              'Select a role and upload your CV to calculate alignment.'}
           </p>
         </div>
 
@@ -263,12 +568,14 @@ export default function SkillGapPage() {
         <div className="lg:col-span-2 bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm flex flex-col justify-between">
           <div>
             <h3 className="text-base font-black text-white mb-1">Competency Summary</h3>
-            <p className="text-xs text-[#A1A1AA] mb-6">Distribution across verified vs needed technical topics</p>
+            <p className="text-xs text-[#A1A1AA] mb-6">
+              Distribution across verified resume skills, contextual signals, and missing requirements
+            </p>
 
             <div className="grid grid-cols-3 gap-4 text-center">
               <div className="p-4 rounded-xl bg-[#14261C] border border-[#234A34]">
                 <span className="text-2xl font-black text-emerald-400">
-                  {activeRole.skills.filter((s) => s.status === 'met').length}
+                  {analysis ? metCount : '--'}
                 </span>
                 <p className="text-xs font-bold text-white mt-1">Verified Strong</p>
                 <p className="text-[10px] text-emerald-400/80 mt-0.5">Resume supported</p>
@@ -276,24 +583,28 @@ export default function SkillGapPage() {
 
               <div className="p-4 rounded-xl bg-[#2B2314] border border-[#524122]">
                 <span className="text-2xl font-black text-[#FF8C00]">
-                  {activeRole.skills.filter((s) => s.status === 'close').length}
+                  {analysis ? closeCount : '--'}
                 </span>
-                <p className="text-xs font-bold text-white mt-1">Near Requirements</p>
-                <p className="text-[10px] text-[#FFA024]/80 mt-0.5">Quick polish needed</p>
+                <p className="text-xs font-bold text-white mt-1">Contextual Signals</p>
+                <p className="text-[10px] text-[#FFA024]/80 mt-0.5">Related experience found</p>
               </div>
 
               <div className="p-4 rounded-xl bg-[#2B1717] border border-[#522525]">
                 <span className="text-2xl font-black text-rose-400">
-                  {activeRole.skills.filter((s) => s.status === 'gap').length}
+                  {analysis ? gapCount : '--'}
                 </span>
-                <p className="text-xs font-bold text-white mt-1">Critical Gaps</p>
+                <p className="text-xs font-bold text-white mt-1">Skill Gaps</p>
                 <p className="text-[10px] text-rose-400/80 mt-0.5">Focus for learning</p>
               </div>
             </div>
           </div>
 
           <div className="mt-6 pt-4 border-t border-[#2C2C2C] flex items-center justify-between">
-            <span className="text-xs text-[#A1A1AA]">Benchmark based on 2,500+ junior tech job descriptions</span>
+            <span className="text-xs text-[#A1A1AA]">
+              {analysis?.nlp_model_used
+                ? `Engine: ${analysis.nlp_model_used}`
+                : 'Curated Entry-Level Benchmark'}
+            </span>
             <Link
               to="/dashboard/roadmap"
               className="text-xs font-black text-[#FF8C00] hover:text-[#FFA024] flex items-center gap-1 cursor-pointer transition-colors"
@@ -309,75 +620,102 @@ export default function SkillGapPage() {
       <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm space-y-5">
         <div>
           <h3 className="text-base font-black text-white">Skill Comparison Matrix</h3>
-          <p className="text-xs text-[#A1A1AA]">Visualizing your current skill level against the expected industry threshold</p>
+          <p className="text-xs text-[#A1A1AA]">
+            Visualizing documented evidence from your resume against {selectedRoleObj?.title || 'role'} requirements
+          </p>
         </div>
 
-        <div className="space-y-3.5">
-          {activeRole.skills.map((skill) => (
-            <div key={skill.name} className="p-3.5 rounded-xl bg-[#181818] border border-[#2D2D2D]">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-white">{skill.name}</span>
-                  <span className="text-[10px] text-gray-400 bg-[#222222] px-2 py-0.5 rounded border border-[#333333]">
-                    {skill.level}
-                  </span>
+        {loadingRoles || analyzing ? (
+          <div className="py-8 text-center text-xs text-gray-400">
+            Evaluating role skill matrix...
+          </div>
+        ) : skillMatrix.length === 0 ? (
+          <div className="py-8 text-center text-xs text-gray-400">
+            No benchmark skills available for the selected role.
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {skillMatrix.map((skill) => (
+              <div key={`${skill.importance}-${skill.name}`} className="p-3.5 rounded-xl bg-[#181818] border border-[#2D2D2D]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-white">{skill.name}</span>
+                    <span className="text-[10px] text-gray-400 bg-[#222222] px-2 py-0.5 rounded border border-[#333333]">
+                      {skill.importance} • {skill.category}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-[#A1A1AA]">
+                      Match: <strong className="text-white">{analysis ? `${skill.current}%` : '--'}</strong> | Target: <strong className="text-white">{skill.required}%</strong>
+                    </span>
+                    {getStatusBadge(skill.status)}
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-xs text-[#A1A1AA]">
-                    Your: <strong className="text-white">{skill.current}%</strong> | Target: <strong className="text-white">{skill.required}%</strong>
-                  </span>
-                  {getStatusBadge(skill.status)}
-                </div>
-              </div>
 
-              {/* Stacked comparison bar */}
-              <div className="relative w-full h-2.5 bg-[#121212] rounded-full overflow-hidden border border-[#2E2E2E]">
-                <div
-                  className="absolute top-0 bottom-0 w-1 bg-white z-10"
-                  style={{ left: `${skill.required}%` }}
-                  title={`Target Level: ${skill.required}%`}
-                />
-                <div
-                  className={`h-full ${getBarColor(skill.status)} rounded-full transition-all duration-500`}
-                  style={{ width: `${skill.current}%` }}
-                />
+                {/* Comparison bar */}
+                <div className="relative w-full h-2.5 bg-[#121212] rounded-full overflow-hidden border border-[#2E2E2E]">
+                  <div
+                    className={`h-full ${getBarColor(skill.status)} rounded-full transition-all duration-500`}
+                    style={{ width: `${skill.current}%` }}
+                  />
+                </div>
+
+                {skill.detail && (
+                  <p className="text-[11px] text-[#A1A1AA] mt-2 leading-relaxed">{skill.detail}</p>
+                )}
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Recommended Learning Modules for Identified Gaps */}
+      {/* Tailored Learning Recommendations for Identified Gaps */}
       <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm">
-        <h3 className="text-base font-black text-white mb-1">Tailored Learning Recommendations</h3>
-        <p className="text-xs text-[#A1A1AA] mb-6">Recommended curriculum to bridge your top identified gaps</p>
+        <h3 className="text-base font-black text-white mb-1">Tailored Gap Closure Recommendations</h3>
+        <p className="text-xs text-[#A1A1AA] mb-6">
+          Actionable next steps generated from your missing required and preferred skills
+        </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {activeRole.recommendations.map((rec) => (
-            <div
-              key={rec.skill}
-              className="bg-[#181818] rounded-xl p-5 border border-[#2D2D2D] flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
-                    {rec.type}
-                  </span>
-                  <span className="text-xs text-gray-400">Est. {rec.timeEst}</span>
+        {recommendations.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {recommendations.map((rec) => (
+              <div
+                key={`${rec.type}-${rec.skill}`}
+                className="bg-[#181818] rounded-xl p-5 border border-[#2D2D2D] flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
+                      {rec.type}
+                    </span>
+                    <span className="text-[11px] text-gray-400">{rec.category}</span>
+                  </div>
+                  <h4 className="text-sm font-bold text-white mb-1">{rec.skill}</h4>
+                  <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">{rec.desc}</p>
                 </div>
-                <h4 className="text-sm font-bold text-white mb-1">{rec.skill}</h4>
-                <p className="text-xs text-[#A1A1AA] leading-relaxed mb-3">{rec.desc}</p>
-              </div>
 
-              <div className="pt-3 border-t border-[#2A2A2A]">
-                <p className="text-[11px] font-medium text-gray-300 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-[#FF8C00]" />
-                  <span>{rec.course}</span>
-                </p>
+                <div className="pt-3 border-t border-[#2A2A2A]">
+                  <Link
+                    to="/dashboard/roadmap"
+                    className="text-[11px] font-medium text-[#FF8C00] hover:underline flex items-center gap-1.5"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span>View learning roadmap resources</span>
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="p-6 bg-[#181818] border border-[#2D2D2D] rounded-xl text-center text-xs text-[#A1A1AA] flex flex-col items-center gap-2">
+            <Lightbulb className="w-5 h-5 text-[#FF8C00]" />
+            <span>
+              {analysis
+                ? 'All benchmark skills for this role are verified in your resume!'
+                : 'Upload a resume and run analysis to receive tailored skill-gap recommendations.'}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

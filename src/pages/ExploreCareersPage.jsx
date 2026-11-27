@@ -161,12 +161,6 @@ export default function ExploreCareersPage() {
   const { user } = useAuth()
 
   const isInsideDashboard = location.pathname.startsWith('/dashboard')
-
-  // If user is authenticated and visits the public /explore-careers route, redirect into the unified dashboard layout
-  if (user && !isInsideDashboard) {
-    return <Navigate to={`/dashboard/explore-careers${location.search}`} replace />
-  }
-
   const queryParam = searchParams.get('search') || ''
   const [searchQuery, setSearchQuery] = useState(queryParam)
   const [selectedCategory, setSelectedCategory] = useState('All Roles')
@@ -175,8 +169,8 @@ export default function ExploreCareersPage() {
 
   useEffect(() => {
     const q = searchParams.get('search')
-    if (q !== null && q !== searchQuery) {
-      setSearchQuery(q)
+    if (q !== null) {
+      setSearchQuery((prev) => (prev !== q ? q : prev))
     }
   }, [searchParams])
 
@@ -198,6 +192,11 @@ export default function ExploreCareersPage() {
       return 0 // default catalog order
     })
   }, [searchQuery, selectedCategory, sortBy])
+
+  // If user is authenticated and visits the public /explore-careers route, redirect into the unified dashboard layout
+  if (user && !isInsideDashboard) {
+    return <Navigate to={`/dashboard/explore-careers${location.search}`} replace />
+  }
 
   const renderModal = () => (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 flex items-center justify-center p-4">

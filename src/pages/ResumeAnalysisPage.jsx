@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   FileText,
   CheckCircle2,
@@ -35,8 +35,31 @@ import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 import SectionHeader from '../components/common/SectionHeader'
 import AIRecommendationsView from '../components/common/AIRecommendationsView'
+import { API_BASE_URL } from '../utils/apiClient'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api'
+const FASTAPI_BASE_URL = API_BASE_URL
+
+const SLUG_TO_MODEL_ROLE = {
+  'software-developer': 'Software Engineer',
+  'software-engineer': 'Software Engineer',
+  'full-stack-developer': 'Full Stack Developer',
+  'data-analyst': 'Data Analyst',
+  'data-scientist': 'Data Scientist',
+  'machine-learning-engineer': 'ML Engineer',
+  'ml-engineer': 'ML Engineer',
+  'python-developer': 'Backend Developer',
+  'java-developer': 'Java Developer',
+  'frontend-developer': 'Frontend Developer',
+  'backend-developer': 'Backend Developer',
+  'cloud-engineer': 'Software Engineer',
+}
+
+function toSlug(roleStr) {
+  return (roleStr || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+}
 
 // Curated entry-level roles for Model V2 & V4.1
 const DEFAULT_SUPPORTED_ROLES = [
@@ -67,8 +90,11 @@ const CURATED_ENTRY_LEVEL_ROLES = [
 export default function ResumeAnalysisPage() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
   const fileInputRef = useRef(null)
   const { user, session, activeProfile, profile } = useAuth()
+
+  const roleParam = searchParams.get('role') || ''
 
   // Selection & Input State
   const [resumesList, setResumesList] = useState([])
@@ -76,16 +102,21 @@ export default function ResumeAnalysisPage() {
   const [selectedResumeRecord, setSelectedResumeRecord] = useState(null)
   const [selectedPdfFile, setSelectedPdfFile] = useState(null)
   const [supportedRoles, setSupportedRoles] = useState(DEFAULT_SUPPORTED_ROLES)
-  const [targetRole, setTargetRole] = useState('Frontend Developer')
-  const [learningTime, setLearningTime] = useState('2 hours per day')
-  const [careerGoal, setCareerGoal] = useState('Prepare for campus placements')
   const [roleMode, setRoleMode] = useState('curated') // 'curated' | 'custom'
   const [targetRoleSlug, setTargetRoleSlug] = useState(() => {
+    if (roleParam) return toSlug(roleParam)
     const active = activeProfile?.target_job_role || profile?.target_job_role
-    return active
-      ? active.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
-      : 'frontend-developer'
+    return active ? toSlug(active) : 'frontend-developer'
   })
+  const [targetRole, setTargetRole] = useState(() => {
+    if (roleParam) {
+      const slug = toSlug(roleParam)
+      return SLUG_TO_MODEL_ROLE[slug] || roleParam.replace(/-/g, ' ')
+    }
+    return activeProfile?.target_job_role || profile?.target_job_role || 'Frontend Developer'
+  })
+  const [learningTime, setLearningTime] = useState('2 hours per day')
+  const [careerGoal, setCareerGoal] = useState('Prepare for campus placements')
 
   // Pick up file or record passed from UploadResumePage
   useEffect(() => {
@@ -109,9 +140,6 @@ export default function ResumeAnalysisPage() {
           const roles = await res.json()
           if (Array.isArray(roles) && roles.length > 0) {
             setSupportedRoles(roles)
-            if (!roles.includes(targetRole)) {
-              setTargetRole(roles[0])
-            }
           }
         }
       } catch (err) {
@@ -121,20 +149,27 @@ export default function ResumeAnalysisPage() {
     fetchRoles()
   }, [])
 
-  // Sync role slug when active profile switches
+  // Sync role from ?role= query param first, otherwise from activeProfile
   useEffect(() => {
-    if (activeProfile?.target_job_role && roleMode === 'curated') {
-      const slug = activeProfile.target_job_role
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/(^-|-$)/g, '')
+    if (roleParam && roleMode === 'curated') {
+      const slug = toSlug(roleParam)
       setTargetRoleSlug(slug)
-      const matched = supportedRoles.find(
-        (r) => r.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug
-      )
+      const mapped =
+        SLUG_TO_MODEL_ROLE[slug] ||
+        supportedRoles.find((r) => toSlug(r) === slug)
+      if (mapped) setTargetRole(mapped)
+      return
+    }
+
+    if (activeProfile?.target_job_role && roleMode === 'curated') {
+      const slug = toSlug(activeProfile.target_job_role)
+      setTargetRoleSlug(slug)
+      const matched =
+        supportedRoles.find((r) => toSlug(r) === slug) ||
+        SLUG_TO_MODEL_ROLE[slug]
       if (matched) setTargetRole(matched)
     }
-  }, [activeProfile?.target_job_role, roleMode, supportedRoles])
+  }, [roleParam, activeProfile?.target_job_role, roleMode, supportedRoles])
   const [customJobDescription, setCustomJobDescription] = useState('')
   
   // Benchmark Config Modal
@@ -142,6 +177,7 @@ export default function ResumeAnalysisPage() {
   const [roleBenchmark, setRoleBenchmark] = useState(null)
   const [reqWeightPct, setReqWeightPct] = useState(70)
   const [prefWeightPct, setPrefWeightPct] = useState(30)
+  const [weightsCustomized, setWeightsCustomized] = useState(false)
 
   // Execution & Results State
   const [isAnalyzing, setIsAnalyzing] = useState(false)
@@ -216,12 +252,12 @@ export default function ResumeAnalysisPage() {
     }
   }
 
-  // Fetch Benchmark details when target role changes
+  // Fetch Benchmark details from GET /api/job-roles/{slug} when target role changes
   useEffect(() => {
     const fetchBenchmark = async () => {
       try {
         const token = await getAuthToken()
-        const res = await fetch(`${FASTAPI_BASE_URL}/analysis/benchmarks/${targetRoleSlug}`, {
+        const res = await fetch(`${FASTAPI_BASE_URL}/job-roles/${targetRoleSlug}`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -229,8 +265,11 @@ export default function ResumeAnalysisPage() {
         if (res.ok) {
           const data = await res.json()
           setRoleBenchmark(data)
-          if (data.weights) {
-            const req = Math.round((data.weights.required_weight || 0.7) * 100)
+          const weights = data.scoring_weights || data.weights
+          if (weights && !weightsCustomized) {
+            const req = Math.round(
+              (weights.required_percentage ?? weights.required_weight ?? 0.7) * 100
+            )
             setReqWeightPct(req)
             setPrefWeightPct(100 - req)
           }
@@ -241,7 +280,7 @@ export default function ResumeAnalysisPage() {
     if (roleMode === 'curated' && targetRoleSlug) {
       fetchBenchmark()
     }
-  }, [targetRoleSlug, roleMode])
+  }, [targetRoleSlug, roleMode, weightsCustomized])
 
   useEffect(() => {
     fetchResumes()
@@ -254,8 +293,13 @@ export default function ResumeAnalysisPage() {
     setSelectedResumeRecord(found || null)
   }
 
-  // Run Real FastAPI Analysis Pipeline with Trained Models V2 & V4.1
+  // Run Real FastAPI Analysis Pipeline (Model V2 & V4.1 or 9-step JD/Weight Analyzer)
   const handleRunAnalysis = async () => {
+    if (roleMode === 'custom' && !customJobDescription.trim()) {
+      setAnalysisError('Please paste a custom job description before running analysis.')
+      return
+    }
+
     setIsAnalyzing(true)
     setAnalysisError('')
 
@@ -281,8 +325,8 @@ export default function ResumeAnalysisPage() {
       }
     }
 
-    // 1. Try Trained AI Models Endpoint (Model V2 + V4.1)
-    if (fileToSend) {
+    // 1. Try Trained AI Models Endpoint (Model V2 + V4.1) when in curated mode with default weights
+    if (fileToSend && roleMode === 'curated' && !weightsCustomized) {
       try {
         const formData = new FormData()
         formData.append('file', fileToSend)
@@ -305,17 +349,23 @@ export default function ResumeAnalysisPage() {
           const data = await res.json()
           const matchedList = data.career_analysis?.matched_skills || []
           const inferredList = data.career_analysis?.inferred_skills || []
+          const rawScore = data.career_analysis?.match_score ?? data.match_score ?? 0
+          const strictScore = data.career_analysis?.strict_match_score
 
           const normalized = {
             ...data,
             target_role: data.career_analysis?.target_role || data.target_role || targetRole,
-            match_score: Math.round(data.career_analysis?.match_score ?? data.match_score ?? 85),
+            match_score: Math.round(rawScore),
             scoring_breakdown: {
-              overall_match_score: Math.round(data.career_analysis?.match_score ?? data.match_score ?? 85),
-              required_skills_score: Math.round(data.career_analysis?.match_score ?? 85),
-              preferred_skills_score: 80,
-              weights_applied: { required_weight: 0.7, preferred_weight: 0.3 },
-              formula_explanation: `Trained Model V2 calculated exact match score: ${data.career_analysis?.match_score ?? 85}% for ${data.career_analysis?.target_role || targetRole}.`,
+              overall_match_score: Math.round(rawScore),
+              required_skills_score: Math.round(
+                strictScore !== undefined ? strictScore : rawScore
+              ),
+              preferred_skills_score: null,
+              weights_applied: { required_weight: 1.0, preferred_weight: 0.0 },
+              formula_explanation: `Trained Model V2 calculated match score: ${rawScore}%${
+                strictScore !== undefined ? ` (strict explicit match: ${strictScore}%)` : ''
+              } for ${data.career_analysis?.target_role || targetRole}.`,
             },
             matched_skills: matchedList.map((s) => {
               const inf = inferredList.find(
@@ -358,16 +408,60 @@ export default function ResumeAnalysisPage() {
         }
       } catch (err) {
         console.warn('Failed to call trained AI models endpoint:', err)
-        setAnalysisError(err.message || 'Error communicating with AI analysis backend.')
       }
     }
 
-    // 2. Fallback to existing /resumes/analyze if no direct file available
+    // 2. Use /api/resumes/analyze (supports Custom JD, custom scoring weights, and stored/uploaded resumes)
+    let resolvedResumeId = selectedResumeId || (selectedResumeRecord?.id ?? null)
+    let resolvedResumeText = selectedResumeRecord?.extracted_text || null
+
+    if (!resolvedResumeId && !resolvedResumeText && selectedPdfFile) {
+      try {
+        const uploadForm = new FormData()
+        uploadForm.append('file', selectedPdfFile)
+        const uploadRes = await fetch(`${FASTAPI_BASE_URL}/resumes/upload`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'x-user-id': uid,
+            'x-user-email': user?.email || '',
+            'x-user-name': user?.user_metadata?.full_name || '',
+          },
+          body: uploadForm,
+        })
+        if (uploadRes.ok) {
+          const uploaded = await uploadRes.json()
+          resolvedResumeId = uploaded.id
+          resolvedResumeText = uploaded.extracted_text
+          setSelectedResumeId(uploaded.id)
+          setSelectedResumeRecord(uploaded)
+          fetchResumes()
+        }
+      } catch (uploadErr) {
+        console.warn('Could not upload local PDF before /resumes/analyze:', uploadErr)
+      }
+    }
+
+    if (!resolvedResumeText && selectedResumeRecord?.parsed_data) {
+      const pd = selectedResumeRecord.parsed_data
+      const parts = [
+        pd.full_name || '',
+        pd.summary || '',
+        (pd.technical_skills || []).length ? `Technical Skills: ${pd.technical_skills.join(', ')}` : '',
+        (pd.soft_skills || []).length ? `Soft Skills: ${pd.soft_skills.join(', ')}` : '',
+        ...(pd.projects || []).map((p) => `${p.title || ''} ${(p.technologies || []).join(' ')} ${p.description || ''}`),
+      ].filter(Boolean)
+      if (parts.length > 0) resolvedResumeText = parts.join('\n')
+    }
+
     const payload = {
-      resume_id: selectedResumeId || (selectedResumeRecord?.id ?? null),
+      resume_id: resolvedResumeId,
+      resume_text: resolvedResumeText,
       target_role_slug: roleMode === 'curated' ? targetRoleSlug : null,
       custom_job_description: roleMode === 'custom' ? customJobDescription : null,
       weights_override: {
+        required_percentage: reqWeightPct / 100,
+        preferred_percentage: prefWeightPct / 100,
         required_weight: reqWeightPct / 100,
         preferred_weight: prefWeightPct / 100,
       },
@@ -379,35 +473,32 @@ export default function ResumeAnalysisPage() {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-          'x-user-id': user?.id || 'guest',
+          'x-user-id': uid,
         },
         body: JSON.stringify(payload),
       })
 
       if (res.ok) {
         const data = await res.json()
+        setAnalysisError('')
         setAnalysisData(data)
         setIsAnalyzing(false)
         return
       } else {
         const errJson = await res.json().catch(() => ({}))
         const msg = errJson.detail || 'Analysis request returned an error.'
-        console.warn('FastAPI analysis error:', msg)
+        setAnalysisError(msg)
       }
     } catch (err) {
-      console.warn('FastAPI server unreachable, generating client-side fallback analysis:', err)
+      console.warn('FastAPI /resumes/analyze unreachable:', err)
+      setAnalysisError(
+        'Could not reach the FastAPI analysis backend at ' +
+          FASTAPI_BASE_URL +
+          '. Please ensure the backend server is running and try again.'
+      )
     }
 
-    // Client-side Fallback Simulation if backend is unreachable
-    setTimeout(() => {
-      const mockResult = generateFallbackAnalysis(
-        selectedResumeRecord,
-        roleMode === 'curated' ? targetRoleSlug : 'Custom Role',
-        customJobDescription
-      )
-      setAnalysisData(mockResult)
-      setIsAnalyzing(false)
-    }, 700)
+    setIsAnalyzing(false)
   }
 
   const toggleSection = (id) => {
@@ -610,27 +701,78 @@ export default function ResumeAnalysisPage() {
             </p>
           </div>
 
-          {/* Step 2: Target Career Role & Model Inputs */}
+          {/* Step 2: Target Career Role, Custom JD & Scoring Weights */}
           <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1.5">
-                2. Target Career Role
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
+                2. Target Benchmark
               </label>
-              <select
-                value={targetRole}
-                onChange={(e) => {
-                  setTargetRole(e.target.value)
-                  setTargetRoleSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
-                }}
-                className="w-full text-xs bg-[#181818] border border-[#333333] text-white rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:border-[#FF8C00]"
-              >
-                {supportedRoles.map((role) => (
-                  <option key={role} value={role} className="bg-[#181818] text-white">
-                    {role}
-                  </option>
-                ))}
-              </select>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRoleMode('curated')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    roleMode === 'curated'
+                      ? 'bg-[#FF8C00] text-black'
+                      : 'bg-[#181818] text-gray-400 border border-[#303030] hover:text-white'
+                  }`}
+                >
+                  Curated Role
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRoleMode('custom')}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    roleMode === 'custom'
+                      ? 'bg-[#FF8C00] text-black'
+                      : 'bg-[#181818] text-gray-400 border border-[#303030] hover:text-white'
+                  }`}
+                >
+                  Custom JD
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowConfigModal(true)}
+                  title="Configure Scoring Weights"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#181818] hover:bg-[#252525] text-gray-300 hover:text-[#FF8C00] border border-[#303030] flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <Sliders className="w-3 h-3" />
+                  <span>Weights ({reqWeightPct}/{prefWeightPct})</span>
+                </button>
+              </div>
             </div>
+
+            {roleMode === 'curated' ? (
+              <div>
+                <select
+                  value={targetRole}
+                  onChange={(e) => {
+                    setTargetRole(e.target.value)
+                    setTargetRoleSlug(toSlug(e.target.value))
+                  }}
+                  className="w-full text-xs bg-[#181818] border border-[#333333] text-white rounded-xl px-3.5 py-2.5 font-bold focus:outline-none focus:border-[#FF8C00]"
+                >
+                  {supportedRoles.map((role) => (
+                    <option key={role} value={role} className="bg-[#181818] text-white">
+                      {role}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <textarea
+                  rows={4}
+                  value={customJobDescription}
+                  onChange={(e) => setCustomJobDescription(e.target.value)}
+                  placeholder="Paste the full job description here (requirements, preferred skills, responsibilities)..."
+                  className="w-full text-xs bg-[#181818] border border-[#333333] text-white rounded-xl p-3 font-normal focus:outline-none focus:border-[#FF8C00]"
+                />
+                <p className="text-[11px] text-[#A1A1AA] mt-1">
+                  Uses the 9-step NLP Job Description parser &amp; weighted skill gap scorer.
+                </p>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -739,9 +881,10 @@ export default function ResumeAnalysisPage() {
                   max="90"
                   value={reqWeightPct}
                   onChange={(e) => {
-                    const req = parseInt(e.target.value)
+                    const req = parseInt(e.target.value, 10)
                     setReqWeightPct(req)
                     setPrefWeightPct(100 - req)
+                    setWeightsCustomized(true)
                   }}
                   className="w-full accent-[#FF8C00]"
                 />
@@ -758,9 +901,10 @@ export default function ResumeAnalysisPage() {
                   max="50"
                   value={prefWeightPct}
                   onChange={(e) => {
-                    const pref = parseInt(e.target.value)
+                    const pref = parseInt(e.target.value, 10)
                     setPrefWeightPct(pref)
                     setReqWeightPct(100 - pref)
+                    setWeightsCustomized(true)
                   }}
                   className="w-full accent-[#FF8C00]"
                 />
@@ -929,35 +1073,41 @@ export default function ResumeAnalysisPage() {
                     Required Skills Alignment (Weight: {reqWeightPct}%)
                   </span>
                   <span className="text-white font-black">
-                    {analysisData?.scoring_breakdown?.required_skills_score ?? 82}%
+                    {analysisData?.scoring_breakdown?.required_skills_score !== null &&
+                    analysisData?.scoring_breakdown?.required_skills_score !== undefined
+                      ? `${analysisData.scoring_breakdown.required_skills_score}%`
+                      : 'N/A'}
                   </span>
                 </div>
                 <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
                   <div
                     className="h-full bg-emerald-500 rounded-full transition-all duration-700"
-                    style={{ width: `${analysisData?.scoring_breakdown?.required_skills_score ?? 82}%` }}
+                    style={{ width: `${analysisData?.scoring_breakdown?.required_skills_score ?? 0}%` }}
                   />
                 </div>
               </div>
 
               {/* Preferred Skills Match */}
-              <div>
-                <div className="flex justify-between items-center text-xs font-semibold mb-1">
-                  <span className="text-gray-200 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-[#FF8C00]" />
-                    Preferred / Differentiator Skills Alignment (Weight: {prefWeightPct}%)
-                  </span>
-                  <span className="text-white font-black">
-                    {analysisData?.scoring_breakdown?.preferred_skills_score ?? 68}%
-                  </span>
-                </div>
-                <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
-                  <div
-                    className="h-full bg-[#FF8C00] rounded-full transition-all duration-700"
-                    style={{ width: `${analysisData?.scoring_breakdown?.preferred_skills_score ?? 68}%` }}
-                  />
-                </div>
-              </div>
+              {analysisData?.scoring_breakdown?.preferred_skills_score !== null &&
+                analysisData?.scoring_breakdown?.preferred_skills_score !== undefined && (
+                  <div>
+                    <div className="flex justify-between items-center text-xs font-semibold mb-1">
+                      <span className="text-gray-200 flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-[#FF8C00]" />
+                        Preferred / Differentiator Skills Alignment (Weight: {prefWeightPct}%)
+                      </span>
+                      <span className="text-white font-black">
+                        {analysisData.scoring_breakdown.preferred_skills_score}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
+                      <div
+                        className="h-full bg-[#FF8C00] rounded-full transition-all duration-700"
+                        style={{ width: `${analysisData.scoring_breakdown.preferred_skills_score}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
 
               {/* Formula Callout */}
               <div className="p-3 bg-[#181818] rounded-xl border border-[#303030] text-xs font-mono text-[#A1A1AA]">
@@ -993,7 +1143,7 @@ export default function ResumeAnalysisPage() {
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               <h3 className="text-sm font-black text-white">
-                Matched Skills ({analysisData?.matched_skills?.length ?? 8})
+                Matched Skills ({analysisData?.matched_skills?.length ?? 0})
               </h3>
             </div>
             <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
@@ -1006,16 +1156,10 @@ export default function ResumeAnalysisPage() {
           </p>
 
           <div className="flex flex-wrap gap-2 pt-1">
-            {(
-              analysisData?.matched_skills || [
-                { name: 'JavaScript', match_type: 'exact', evidence: 'Engineered web components using JavaScript ES6' },
-                { name: 'React.js', match_type: 'alias', evidence: 'Built dashboard in React.js with hooks' },
-                { name: 'PostgreSQL', match_type: 'alias', evidence: 'Optimized schema queries in PostgreSQL' },
-                { name: 'RESTful APIs', match_type: 'canonical', evidence: 'Architected REST APIs with FastAPI' },
-                { name: 'Git', match_type: 'exact', evidence: 'Collaborated via Git and GitHub PR workflows' },
-                { name: 'Python', match_type: 'exact', evidence: 'Backend data processing scripts in Python 3' },
-              ]
-            ).map((skill, idx) => (
+            {(analysisData?.matched_skills || []).length === 0 ? (
+              <p className="text-xs text-gray-500 italic">No matched skills detected for this benchmark.</p>
+            ) : (
+              (analysisData?.matched_skills || []).map((skill, idx) => (
               <div key={idx} className="relative group">
                 <button
                   type="button"
@@ -1046,7 +1190,8 @@ export default function ResumeAnalysisPage() {
                   </div>
                 )}
               </div>
-            ))}
+              ))
+            )}
           </div>
 
           <div className="pt-2 text-[11px] text-gray-500 flex items-center gap-1">
@@ -1073,22 +1218,21 @@ export default function ResumeAnalysisPage() {
                 <XCircle className="w-3.5 h-3.5 text-rose-500" /> Missing Required Skills
               </span>
               <div className="flex flex-wrap gap-2">
-                {(
-                  analysisData?.missing_required_skills || [
-                    { name: 'TypeScript', category: 'Frontend', action_tip: 'Add a project demonstrating type safety' },
-                    { name: 'HTML5 & CSS3', category: 'Frontend', action_tip: 'Explicitly specify markup & styles' },
-                  ]
-                ).map((skill, idx) => (
-                  <div
-                    key={idx}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#2B1717] border border-[#522525] text-rose-300 flex items-center gap-1.5"
-                  >
-                    <span>{skill.name}</span>
-                    <span className="text-[9px] bg-rose-500/30 text-rose-300 px-1.5 py-0.2 rounded font-bold">
-                      Critical
-                    </span>
-                  </div>
-                ))}
+                {(analysisData?.missing_required_skills || []).length === 0 ? (
+                  <p className="text-xs text-emerald-400">No missing required skills detected.</p>
+                ) : (
+                  (analysisData?.missing_required_skills || []).map((skill, idx) => (
+                    <div
+                      key={idx}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#2B1717] border border-[#522525] text-rose-300 flex items-center gap-1.5"
+                    >
+                      <span>{skill.name}</span>
+                      <span className="text-[9px] bg-rose-500/30 text-rose-300 px-1.5 py-0.2 rounded font-bold">
+                        Critical
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -1098,22 +1242,19 @@ export default function ResumeAnalysisPage() {
                 <Award className="w-3.5 h-3.5 text-[#FF8C00]" /> Missing Preferred Skills (Bonus)
               </span>
               <div className="flex flex-wrap gap-2">
-                {(
-                  analysisData?.missing_preferred_skills || [
-                    { name: 'Docker', category: 'DevOps' },
-                    { name: 'Tailwind CSS', category: 'Frontend' },
-                    { name: 'Redis', category: 'Database' },
-                    { name: 'CI/CD Pipelines', category: 'DevOps' },
-                  ]
-                ).map((skill, idx) => (
-                  <div
-                    key={idx}
-                    className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#181818] border border-[#303030] text-gray-300 flex items-center gap-1"
-                  >
-                    <span>{skill.name}</span>
-                    <span className="text-[9px] bg-[#2A2A2A] text-gray-400 px-1.5 py-0.2 rounded">Bonus</span>
-                  </div>
-                ))}
+                {(analysisData?.missing_preferred_skills || []).length === 0 ? (
+                  <p className="text-xs text-gray-500 italic">None flagged.</p>
+                ) : (
+                  (analysisData?.missing_preferred_skills || []).map((skill, idx) => (
+                    <div
+                      key={idx}
+                      className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#181818] border border-[#303030] text-gray-300 flex items-center gap-1"
+                    >
+                      <span>{skill.name}</span>
+                      <span className="text-[9px] bg-[#2A2A2A] text-gray-400 px-1.5 py-0.2 rounded">Bonus</span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           </div>
@@ -1163,132 +1304,112 @@ export default function ResumeAnalysisPage() {
         />
       )}
 
-      {/* Accordion Findings: Strengths, Improvements, Roadmap */}
-      <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm space-y-4">
-        <h3 className="text-base font-black text-white mb-2">Detailed AI Audit Findings</h3>
+      {/* Accordion Findings: Strengths, Improvements, Roadmap (from /api/resumes/analyze) */}
+      {(analysisData?.strengths?.length > 0 ||
+        analysisData?.improvement_suggestions?.length > 0 ||
+        analysisData?.next_steps?.length > 0) && (
+        <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm space-y-4">
+          <h3 className="text-base font-black text-white mb-2">Detailed AI Audit Findings</h3>
 
-        {/* Strengths Accordion */}
-        <div className="border border-[#2C4835] rounded-xl overflow-hidden bg-[#16231A]">
-          <button
-            type="button"
-            onClick={() => toggleSection('strengths')}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-[#1C2C21] transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div>
-                <h4 className="text-sm font-bold text-white">
-                  Key Strengths ({analysisData?.strengths?.length ?? 3})
-                </h4>
-                <p className="text-xs text-[#A1A1AA]">Verified core aspects that positively impress hiring managers</p>
-              </div>
-            </div>
-            {openSection === 'strengths' ? (
-              <ChevronUp className="w-5 h-5 text-gray-400" />
-            ) : (
-              <ChevronDown className="w-5 h-5 text-gray-400" />
-            )}
-          </button>
-
-          {openSection === 'strengths' && (
-            <div className="p-4 pt-0 space-y-3 border-t border-[#2C4835]">
-              {(
-                analysisData?.strengths || [
-                  {
-                    title: 'Strong Foundation in Web & API Stack',
-                    description: 'Demonstrates verified alignment in JavaScript, React, PostgreSQL, and RESTful APIs.',
-                  },
-                  {
-                    title: 'Direct Resume Evidence',
-                    description: 'Bullet points specifically mention deploying backend endpoints and designing component architecture.',
-                  },
-                ]
-              ).map((s, i) => (
-                <div key={i} className="bg-[#121212] p-3.5 rounded-lg border border-[#2C4835]">
-                  <h5 className="text-xs font-bold text-emerald-400">{s.title}</h5>
-                  <p className="text-xs text-gray-300 mt-1 leading-relaxed">{s.description}</p>
+          {/* Strengths Accordion */}
+          {analysisData?.strengths?.length > 0 && (
+            <div className="border border-[#2C4835] rounded-xl overflow-hidden bg-[#16231A]">
+              <button
+                type="button"
+                onClick={() => toggleSection('strengths')}
+                className="w-full p-4 flex items-center justify-between text-left hover:bg-[#1C2C21] transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <div>
+                    <h4 className="text-sm font-bold text-white">
+                      Key Strengths ({analysisData.strengths.length})
+                    </h4>
+                    <p className="text-xs text-[#A1A1AA]">Verified core aspects that positively impress hiring managers</p>
+                  </div>
                 </div>
-              ))}
+                {openSection === 'strengths' ? (
+                  <ChevronUp className="w-5 h-5 text-gray-400" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-gray-400" />
+                )}
+              </button>
+
+              {openSection === 'strengths' && (
+                <div className="p-4 pt-0 space-y-3 border-t border-[#2C4835]">
+                  {analysisData.strengths.map((s, i) => (
+                    <div key={i} className="bg-[#121212] p-3.5 rounded-lg border border-[#2C4835]">
+                      <h5 className="text-xs font-bold text-emerald-400">{s.title}</h5>
+                      <p className="text-xs text-gray-300 mt-1 leading-relaxed">{s.description}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Improvements Accordion */}
+          {analysisData?.improvement_suggestions?.length > 0 && (
+            <div className="border border-[#524122] rounded-xl overflow-hidden bg-[#2B2314]">
+              <button
+                type="button"
+                onClick={() => toggleSection('improvements')}
+                className="w-full p-4 flex items-center justify-between text-left hover:bg-[#382E1A] transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <AlertTriangle className="w-5 h-5 text-[#FF8C00] shrink-0" />
+                  <div>
+                    <h4 className="text-sm font-bold text-white">
+                      Recommended Improvements ({analysisData.improvement_suggestions.length})
+                    </h4>
+                    <p className="text-xs text-[#A1A1AA]">Actionable revisions to raise your alignment score</p>
+                  </div>
+                </div>
+                {openSection === 'improvements' ? (
+                  <ChevronUp className="w-5 h-5 text-gray-400" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-gray-400" />
+                )}
+              </button>
+
+              {openSection === 'improvements' && (
+                <div className="p-4 pt-0 space-y-3 border-t border-[#524122]">
+                  {analysisData.improvement_suggestions.map((item, i) => (
+                    <div key={i} className="bg-[#181818] p-3.5 rounded-lg border border-[#524122]">
+                      <h5 className="text-xs font-bold text-[#FFA024]">{item.title}</h5>
+                      <p className="text-xs text-gray-300 mt-1 leading-relaxed">{item.description}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Personalized Next Steps Roadmap */}
+          {analysisData?.next_steps?.length > 0 && (
+            <div className="border border-[#353535] rounded-xl overflow-hidden bg-[#181818]">
+              <div className="p-4 flex items-center gap-3 border-b border-[#2C2C2C]">
+                <Target className="w-5 h-5 text-[#FF8C00] shrink-0" />
+                <div>
+                  <h4 className="text-sm font-bold text-white">Personalized Next Steps Roadmap</h4>
+                  <p className="text-xs text-[#A1A1AA]">Step-by-step career navigation based on your skill gap analysis</p>
+                </div>
+              </div>
+
+              <div className="p-4 space-y-3">
+                {analysisData.next_steps.map((step, idx) => (
+                  <div key={idx} className="bg-[#202020] p-3 rounded-lg border border-[#303030] flex items-start gap-2.5">
+                    <span className="w-5 h-5 rounded-full bg-[#FF8C00] text-black text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                      {idx + 1}
+                    </span>
+                    <span className="text-xs text-gray-200 font-medium leading-relaxed">{step.replace(/^\d+\.\s*/, '')}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
-
-        {/* Improvements Accordion */}
-        <div className="border border-[#524122] rounded-xl overflow-hidden bg-[#2B2314]">
-          <button
-            type="button"
-            onClick={() => toggleSection('improvements')}
-            className="w-full p-4 flex items-center justify-between text-left hover:bg-[#382E1A] transition-colors"
-          >
-            <div className="flex items-center gap-3">
-              <AlertTriangle className="w-5 h-5 text-[#FF8C00] shrink-0" />
-              <div>
-                <h4 className="text-sm font-bold text-white">
-                  Recommended Improvements ({analysisData?.improvement_suggestions?.length ?? 2})
-                </h4>
-                <p className="text-xs text-[#A1A1AA]">Actionable revisions to raise your alignment score above 85%</p>
-              </div>
-            </div>
-            {openSection === 'improvements' ? (
-              <ChevronUp className="w-5 h-5 text-gray-400" />
-            ) : (
-              <ChevronDown className="w-5 h-5 text-gray-400" />
-            )}
-          </button>
-
-          {openSection === 'improvements' && (
-            <div className="p-4 pt-0 space-y-3 border-t border-[#524122]">
-              {(
-                analysisData?.improvement_suggestions || [
-                  {
-                    title: 'Include More Quantitative Engineering Outcomes',
-                    description: 'Specify metrics like "Reduced database query time by 30% using index optimization".',
-                  },
-                  {
-                    title: 'Add Containerization to Backend Projects',
-                    description: 'Target roles highly value Docker experience. Containerize your capstone API.',
-                  },
-                ]
-              ).map((item, i) => (
-                <div key={i} className="bg-[#181818] p-3.5 rounded-lg border border-[#524122]">
-                  <h5 className="text-xs font-bold text-[#FFA024]">{item.title}</h5>
-                  <p className="text-xs text-gray-300 mt-1 leading-relaxed">{item.description}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Personalized Next Steps Roadmap */}
-        <div className="border border-[#353535] rounded-xl overflow-hidden bg-[#181818]">
-          <div className="p-4 flex items-center gap-3 border-b border-[#2C2C2C]">
-            <Target className="w-5 h-5 text-[#FF8C00] shrink-0" />
-            <div>
-              <h4 className="text-sm font-bold text-white">Personalized Next Steps Roadmap</h4>
-              <p className="text-xs text-[#A1A1AA]">Step-by-step career navigation based on your skill gap analysis</p>
-            </div>
-          </div>
-
-          <div className="p-4 space-y-3">
-            {(
-              analysisData?.next_steps || [
-                '1. Build or expand a project that visibly demonstrates hands-on implementation of TypeScript & Docker.',
-                '2. Ensure all project repositories have public GitHub links and clear README documentation.',
-                `3. Practice an AI Mock Technical Interview tailored to ${
-                  analysisData?.target_role || 'Full Stack Developer'
-                } to test conceptual depth and problem solving.`,
-              ]
-            ).map((step, idx) => (
-              <div key={idx} className="bg-[#202020] p-3 rounded-lg border border-[#303030] flex items-start gap-2.5">
-                <span className="w-5 h-5 rounded-full bg-[#FF8C00] text-black text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
-                  {idx + 1}
-                </span>
-                <span className="text-xs text-gray-200 font-medium leading-relaxed">{step.replace(/^\d+\.\s*/, '')}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      )}
         </>
       ) : (
         /* Empty State before Running Analysis */
@@ -1335,73 +1456,4 @@ export default function ResumeAnalysisPage() {
       </div>
     </div>
   )
-}
-
-// Client-side fallback analyzer if backend server is starting up or offline
-function generateFallbackAnalysis(resumeRecord, targetRole, customJd) {
-  const isCustom = !targetRole || targetRole === 'Custom Role'
-  const roleTitle = isCustom ? 'Custom Role' : targetRole.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-
-  return {
-    id: 'analysis-local-' + Date.now(),
-    target_role: roleTitle,
-    match_score: 76,
-    scoring_breakdown: {
-      overall_match_score: 76,
-      required_skills_score: 83.3,
-      preferred_skills_score: 60.0,
-      weights_applied: { required_weight: 0.7, preferred_weight: 0.3 },
-      formula_explanation: 'Score = (70% × Required Match 83.3%) + (30% × Preferred Match 60%) = 76%.',
-    },
-    matched_skills: [
-      { name: 'JavaScript', match_type: 'exact', evidence: 'Developed responsive client interfaces using JavaScript ES6+' },
-      { name: 'React.js', match_type: 'alias', evidence: 'Architected single-page web app with React.js and hooks' },
-      { name: 'Node.js', match_type: 'alias', evidence: 'Engineered backend microservices in Node.js' },
-      { name: 'PostgreSQL', match_type: 'alias', evidence: 'Managed database schema and relational queries in PostgreSQL' },
-      { name: 'RESTful APIs', match_type: 'canonical', evidence: 'Designed REST endpoints with JWT authorization' },
-      { name: 'Git', match_type: 'exact', evidence: 'Version control workflows and pull requests via Git' },
-    ],
-    missing_required_skills: [
-      { name: 'TypeScript', category: 'Frontend', action_tip: 'Refactor components with TypeScript interfaces' },
-    ],
-    missing_preferred_skills: [
-      { name: 'Docker', category: 'DevOps', action_tip: 'Containerize application with Dockerfile' },
-      { name: 'Tailwind CSS', category: 'Frontend', action_tip: 'Adopt utility-first CSS framework' },
-      { name: 'Redis', category: 'Database', action_tip: 'Implement in-memory cache for high-throughput routes' },
-    ],
-    strengths: [
-      {
-        title: 'Strong Core Stack Alignment',
-        description: 'Demonstrated solid proficiency in React, Node, PostgreSQL, and REST API development.',
-      },
-      {
-        title: 'Documented Project Evidence',
-        description: 'Resume contains descriptive bullet points with actionable architectural accomplishments.',
-      },
-    ],
-    improvement_suggestions: [
-      {
-        title: 'Add TypeScript Experience',
-        description: 'Most modern web engineering roles require TypeScript for type safety and maintainability.',
-      },
-      {
-        title: 'Demonstrate Containerization',
-        description: 'Add a Dockerfile and docker-compose setup to your capstone project repository.',
-      },
-    ],
-    contextual_suggestions: [
-      {
-        skill: 'Docker',
-        confidence_score: 0.82,
-        contextual_rationale:
-          'Your resume mentions backend server deployment and microservices. Adding Docker containerization will close a key preferred skill gap.',
-      },
-    ],
-    next_steps: [
-      '1. Build or expand a project that visibly demonstrates hands-on implementation of TypeScript & Docker.',
-      '2. Ensure all project repositories have public GitHub links and clear README documentation.',
-      `3. Practice an AI Mock Technical Interview tailored to ${roleTitle} to test conceptual depth.`,
-    ],
-    nlp_model_used: 'SentenceTransformer & Rule-Based Matcher',
-  }
 }

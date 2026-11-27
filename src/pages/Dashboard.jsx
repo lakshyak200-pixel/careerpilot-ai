@@ -47,8 +47,9 @@ import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 import StatsCard from '../components/common/StatsCard'
 import SectionHeader from '../components/common/SectionHeader'
 import ProgressBar from '../components/common/ProgressBar'
+import { API_BASE_URL } from '../utils/apiClient'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api/resumes'
+const FASTAPI_BASE_URL = `${API_BASE_URL}/resumes`
 
 // Recommended Career Roles
 const RECOMMENDED_ROLES = [
@@ -84,7 +85,11 @@ export default function Dashboard() {
 
     try {
       let combinedResumes = []
+      let loadedAnalyses = []
+      let loadedInterviews = []
+      let loadedRoadmaps = []
       const token = session?.access_token || 'demo-token-' + user.id
+      const isLiveSupabaseUser = isSupabaseConfigured() && !user.id.startsWith('demo-')
 
       // 1a. Try fetching from FastAPI backend (/api/resumes)
       try {
@@ -102,12 +107,12 @@ export default function Dashboard() {
             combinedResumes = [...apiResumes]
           }
         }
-      } catch (backendErr) {
+      } catch {
         // FastAPI offline fallback
       }
 
-      // 1b. Fetch from Supabase PostgreSQL (if configured)
-      if (isSupabaseConfigured()) {
+      // 1b. Fetch from Supabase PostgreSQL (if configured for non-demo users)
+      if (isLiveSupabaseUser) {
         try {
           const { data: resumesData, error: resumesErr } = await supabase
             .from('resumes')
@@ -146,70 +151,75 @@ export default function Dashboard() {
 
       // 2. Fetch latest resume analyses
       try {
-        const resAnalyses = await fetch('http://localhost:8000/api/resumes/analyses', {
+        const resAnalyses = await fetch(`${API_BASE_URL}/resumes/analyses`, {
           headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
         })
         if (resAnalyses.ok) {
           const data = await resAnalyses.json()
-          if (Array.isArray(data)) setAnalyses(data)
+          if (Array.isArray(data)) loadedAnalyses = data
         }
       } catch {}
 
-      if (isSupabaseConfigured() && analyses.length === 0) {
+      if (isLiveSupabaseUser && loadedAnalyses.length === 0) {
         try {
           const { data: analysesData } = await supabase
             .from('resume_analyses')
             .select('*')
             .eq('user_id', user.id)
             .order('created_at', { ascending: false })
-          if (analysesData) setAnalyses(analysesData)
+          if (Array.isArray(analysesData)) loadedAnalyses = analysesData
         } catch {}
       }
+      setAnalyses(loadedAnalyses)
 
       // 3. Fetch interview sessions
       try {
-        const resIv = await fetch('http://localhost:8000/api/interviews', {
+        const resIv = await fetch(`${API_BASE_URL}/interviews`, {
           headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
         })
         if (resIv.ok) {
           const ivs = await resIv.json()
-          if (Array.isArray(ivs)) setInterviews(ivs)
+          if (Array.isArray(ivs)) loadedInterviews = ivs
         }
       } catch {}
 
-      if (isSupabaseConfigured() && interviews.length === 0) {
+      if (isLiveSupabaseUser && loadedInterviews.length === 0) {
         try {
           const { data: interviewData } = await supabase
             .from('interview_sessions')
             .select('*')
             .eq('user_id', user.id)
             .order('created_at', { ascending: false })
-          if (interviewData) setInterviews(interviewData)
+          if (Array.isArray(interviewData)) loadedInterviews = interviewData
         } catch {}
       }
+      setInterviews(loadedInterviews)
 
-      // 4. Fetch learning roadmap milestones
+      // 4. Fetch learning roadmap milestones (synced via careerpilot_roadmap_progress & Supabase)
       try {
-        const cachedRoadmap = localStorage.getItem('careerpilot_roadmap_' + user.id)
+        const cachedRoadmap = localStorage.getItem('careerpilot_roadmap_progress')
         if (cachedRoadmap) {
           const parsed = JSON.parse(cachedRoadmap)
-          if (parsed?.weekly_milestones) setRoadmaps(parsed.weekly_milestones)
+          if (Array.isArray(parsed?.weekly_milestones) && parsed.weekly_milestones.length > 0) {
+            loadedRoadmaps = parsed.weekly_milestones
+          }
         }
       } catch {}
 
-      if (isSupabaseConfigured() && roadmaps.length === 0) {
+      if (isLiveSupabaseUser && loadedRoadmaps.length === 0) {
         try {
           const { data: roadmapData } = await supabase
             .from('learning_roadmaps')
             .select('*')
             .eq('user_id', user.id)
             .order('phase_number', { ascending: true })
-          if (roadmapData) setRoadmaps(roadmapData)
+          if (Array.isArray(roadmapData)) loadedRoadmaps = roadmapData
         } catch {}
       }
+      setRoadmaps(loadedRoadmaps)
 
       // 5. Fetch user activity log
-      if (isSupabaseConfigured()) {
+      if (isLiveSupabaseUser) {
         try {
           const { data: activityData } = await supabase
             .from('user_activity')
@@ -217,7 +227,7 @@ export default function Dashboard() {
             .eq('user_id', user.id)
             .order('created_at', { ascending: false })
             .limit(6)
-          if (activityData) setActivities(activityData)
+          if (Array.isArray(activityData)) setActivities(activityData)
         } catch {}
       }
     } catch (err) {
@@ -245,7 +255,18 @@ export default function Dashboard() {
 
   // Latest Analysis metrics
   const latestAnalysis = analyses[0] || null
-  const latestResumeScore = latestAnalysis ? latestAnalysis.match_score : null
+  const previousAnalysis = analyses[1] || null
+  const latestResumeScore =
+    latestAnalysis && latestAnalysis.match_score !== undefined && latestAnalysis.match_score !== null
+      ? latestAnalysis.match_score
+      : null
+  const scoreDelta =
+    latestResumeScore !== null &&
+    previousAnalysis &&
+    previousAnalysis.match_score !== undefined &&
+    previousAnalysis.match_score !== null
+      ? latestResumeScore - previousAnalysis.match_score
+      : null
   const missingSkillsList = latestAnalysis?.missing_skills
     ? Array.isArray(latestAnalysis.missing_skills)
       ? latestAnalysis.missing_skills.slice(0, 6)
@@ -264,27 +285,33 @@ export default function Dashboard() {
   }, [latestAnalysis, resumes])
 
   // Completed interviews
-  const completedInterviews = interviews.filter((i) => i.status === 'completed' || i.overall_score)
-  const avgInterviewScore = completedInterviews.length
+  const completedInterviews = interviews.filter(
+    (i) => i.status === 'completed' || i.overall_score != null
+  )
+  const scoredInterviews = completedInterviews.filter((i) => i.overall_score != null)
+  const avgInterviewScore = scoredInterviews.length
     ? Math.round(
-        completedInterviews.reduce((acc, curr) => acc + (Number(curr.overall_score) || 0), 0) /
-          completedInterviews.length
+        scoredInterviews.reduce((acc, curr) => acc + Number(curr.overall_score), 0) /
+          scoredInterviews.length
       )
     : null
 
-  // Roadmap completion
+  // Roadmap completion (synchronized with RoadmapPage's careerpilot_roadmap_progress key)
   const roadmapCompletion = useMemo(() => {
     try {
-      const cached = localStorage.getItem('careerpilot_roadmap_' + user?.id)
+      const cached = localStorage.getItem('careerpilot_roadmap_progress')
       if (cached) {
         const parsed = JSON.parse(cached)
-        return parsed.overall_completion_percentage || 0
+        const pct = parsed.completion_percentage ?? parsed.overall_completion_percentage
+        if (typeof pct === 'number') return pct
       }
     } catch {}
     if (!roadmaps.length) return 0
-    const done = roadmaps.filter((m) => m.completion_status === 'completed' || m.status === 'completed').length
+    const done = roadmaps.filter(
+      (m) => m.completion_status === 'completed' || m.status === 'completed'
+    ).length
     return Math.round((done / roadmaps.length) * 100)
-  }, [roadmaps, user])
+  }, [roadmaps])
 
   // Recharts: Skill match trend data
   const scoreTrendData = useMemo(() => {
@@ -294,11 +321,18 @@ export default function Dashboard() {
         .map((a, idx) => ({
           name: `Scan ${idx + 1}`,
           score: a.match_score,
-          date: new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+          date: a.created_at
+            ? new Date(a.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+            : `Scan ${idx + 1}`,
         }))
     }
     return []
   }, [analyses])
+
+  const totalScoreGrowth = useMemo(() => {
+    if (scoreTrendData.length < 2) return null
+    return scoreTrendData[scoreTrendData.length - 1].score - scoreTrendData[0].score
+  }, [scoreTrendData])
 
   // Download resume file
   const handleDownloadResume = async (resume) => {
@@ -447,7 +481,13 @@ export default function Dashboard() {
           title="Resume Match Score"
           value={latestResumeScore !== null ? `${latestResumeScore}%` : '--'}
           subtext={latestResumeScore !== null ? 'Documented ATS alignment' : 'Upload CV to calculate'}
-          trend={latestResumeScore !== null ? '+8% this month' : 'Pending'}
+          trend={
+            scoreDelta !== null
+              ? `${scoreDelta >= 0 ? '+' : ''}${scoreDelta}% vs prev`
+              : latestResumeScore !== null
+              ? 'Baseline'
+              : 'Pending'
+          }
           highlight={latestResumeScore !== null}
         />
         <StatsCard
@@ -523,16 +563,29 @@ export default function Dashboard() {
                   <div className="sm:col-span-2 space-y-3">
                     <ProgressBar
                       label="Required Core Skills Match"
-                      value={latestAnalysis?.scoring_breakdown?.required_skills_score || latestAnalysis?.match_score || 0}
+                      value={
+                        latestAnalysis?.scoring_breakdown?.required_skills_score ??
+                        latestAnalysis?.raw_ai_response?.scoring_breakdown?.required_skills_score ??
+                        latestAnalysis?.content_score ??
+                        latestAnalysis?.match_score ??
+                        0
+                      }
                       color="bg-emerald-500"
                     />
                     <ProgressBar
                       label="Preferred / Differentiator Skills Match"
-                      value={latestAnalysis?.scoring_breakdown?.preferred_skills_score || 0}
+                      value={
+                        latestAnalysis?.scoring_breakdown?.preferred_skills_score ??
+                        latestAnalysis?.raw_ai_response?.scoring_breakdown?.preferred_skills_score ??
+                        latestAnalysis?.keywords_score ??
+                        0
+                      }
                       color="bg-[#FF8C00]"
                     />
                     <p className="text-[11px] text-[#A1A1AA] pt-1">
-                      Formula: (70% × Required Match) + (30% × Preferred Match). Documented skills verified.
+                      {latestAnalysis?.scoring_breakdown?.formula_explanation ||
+                        latestAnalysis?.raw_ai_response?.scoring_breakdown?.formula_explanation ||
+                        'Documented skills verified against target benchmark.'}
                     </p>
                   </div>
                 </div>
@@ -591,9 +644,15 @@ export default function Dashboard() {
                 </h3>
                 <p className="text-[11px] text-[#A1A1AA]">ATS compatibility improvement over time</p>
               </div>
-              {scoreTrendData.length > 1 && (
-                <span className="text-xs font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  +23% Total Growth
+              {totalScoreGrowth !== null && (
+                <span
+                  className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${
+                    totalScoreGrowth >= 0
+                      ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
+                      : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                  }`}
+                >
+                  {totalScoreGrowth >= 0 ? `+${totalScoreGrowth}%` : `${totalScoreGrowth}%`} Total Change
                 </span>
               )}
             </div>
@@ -828,7 +887,9 @@ export default function Dashboard() {
                         {iv.difficulty || 'Intermediate'} • {iv.interview_type || 'Mixed'}
                       </span>
                     </div>
-                    <span className="text-sm font-black text-[#FF8C00]">{Math.round(iv.overall_score || 75)}%</span>
+                    <span className="text-sm font-black text-[#FF8C00]">
+                      {iv.overall_score != null ? `${Math.round(iv.overall_score)}%` : 'Pending'}
+                    </span>
                   </div>
                 ))
               ) : (

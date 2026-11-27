@@ -38,6 +38,18 @@ export function AuthProvider({ children }) {
 
   const isConfigured = isSupabaseConfigured()
 
+  // Helper to generate UUID v4 compatible IDs for Supabase tables
+  const generateUuid = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0
+      const v = c === 'x' ? r : (r & 0x3) | 0x8
+      return v.toString(16)
+    })
+  }
+
   // Helper to load multiple target profiles
   const loadTargetProfiles = useCallback(async (userId, currentUser, mainProfile) => {
     if (!userId) return
@@ -82,7 +94,7 @@ export function AuthProvider({ children }) {
       // If user has a preexisting non-null target role from previous sessions
       if (existingRole && existingRole !== 'None' && existingRole !== '') {
         const initialProfile = {
-          id: 'prof-' + Date.now(),
+          id: generateUuid(),
           user_id: userId,
           profile_name: `${existingRole} Track`,
           target_job_role: existingRole,
@@ -113,7 +125,7 @@ export function AuthProvider({ children }) {
   const logActivity = useCallback(async (userId, activityType, metadata = {}) => {
     if (!isConfigured || !userId || userId.startsWith('demo-')) return
     try {
-      await supabase.from('user_activity_logs').insert([
+      await supabase.from('user_activity').insert([
         {
           user_id: userId,
           activity_type: activityType,
@@ -459,7 +471,7 @@ export function AuthProvider({ children }) {
   const updateProfile = async (updates) => {
     if (!user?.id) return { data: null, error: new Error('User not authenticated') }
 
-    if (!isConfigured) {
+    if (!isConfigured || user.id.startsWith('demo-')) {
       const updated = { ...profile, ...updates }
       setProfile(updated)
       localStorage.setItem(
@@ -499,7 +511,7 @@ export function AuthProvider({ children }) {
     const storageKey = `careerpilot_target_profiles_${user.id}`
 
     const newProfile = {
-      id: 'prof-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+      id: generateUuid(),
       user_id: user.id,
       profile_name: cleanName,
       target_job_role: cleanRole,
@@ -523,7 +535,7 @@ export function AuthProvider({ children }) {
     } catch {}
 
     // Persist to Supabase if configured
-    if (isConfigured) {
+    if (isConfigured && !user.id.startsWith('demo-')) {
       try {
         if (set_active) {
           await supabase
@@ -566,7 +578,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem(storageKey, JSON.stringify(updatedList))
     } catch {}
 
-    if (isConfigured) {
+    if (isConfigured && !user.id.startsWith('demo-')) {
       try {
         await supabase
           .from('user_target_profiles')
@@ -614,7 +626,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem(storageKey, JSON.stringify(remaining))
     } catch {}
 
-    if (isConfigured && user?.id) {
+    if (isConfigured && user?.id && !user.id.startsWith('demo-')) {
       try {
         await supabase.from('user_target_profiles').delete().eq('id', profileId)
         if (wasActive) {
@@ -655,7 +667,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem(storageKey, JSON.stringify(updatedList))
     } catch {}
 
-    if (isConfigured && user?.id) {
+    if (isConfigured && user?.id && !user.id.startsWith('demo-')) {
       try {
         await supabase.from('user_target_profiles').update(updates).eq('id', profileId)
       } catch (err) {}
