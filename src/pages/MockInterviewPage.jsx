@@ -490,7 +490,7 @@ export default function MockInterviewPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
       {stage === 'configure' && (
         <div className="space-y-6">
           <SectionHeader
@@ -500,7 +500,7 @@ export default function MockInterviewPage() {
             icon={MessageSquare}
             action={
               previousSessions.length > 0 ? (
-                <div className="text-xs text-ink-secondary bg-surface px-3.5 py-2 rounded-xl border border-border">
+                <div className="text-[15px] text-[var(--text-secondary)] bg-surface px-3.5 py-2 rounded-xl border border-border">
                   Recorded Sessions:{' '}
                   <strong className="text-ink-primary">{previousSessions.length}</strong>
                 </div>
@@ -521,7 +521,7 @@ export default function MockInterviewPage() {
           {/* Setup Card */}
           <div className="saas-card p-6 sm:p-8 space-y-6">
             <div>
-              <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2">
+              <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-2">
                 1. Target Job Role
               </label>
               <select
@@ -538,7 +538,7 @@ export default function MockInterviewPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2.5">
+              <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-2.5">
                 2. Interview Type
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -556,16 +556,16 @@ export default function MockInterviewPage() {
                     <div className="flex items-center justify-between mb-1">
                       <span
                         className={`text-xs font-semibold ${
-                          selectedType === t.id ? 'text-brand-400' : 'text-ink-primary'
+                          selectedType === t.id ? 'text-[var(--cp-cyan-bright)]' : 'text-ink-primary'
                         }`}
                       >
                         {t.name}
                       </span>
                       {selectedType === t.id && (
-                        <CheckCircle2 className="w-4 h-4 text-brand-400 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0" />
                       )}
                     </div>
-                    <p className="text-[11px] text-ink-secondary leading-relaxed">{t.desc}</p>
+                    <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">{t.desc}</p>
                   </button>
                 ))}
               </div>
@@ -573,7 +573,7 @@ export default function MockInterviewPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
               <div>
-                <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2.5">
+                <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-2.5">
                   3. Difficulty Level
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -582,9 +582,9 @@ export default function MockInterviewPage() {
                       key={d.id}
                       type="button"
                       onClick={() => setSelectedDifficulty(d.id)}
-                      className={`py-3 px-2 rounded-xl text-center border text-xs font-semibold transition-all cursor-pointer ${
+                      className={`py-3 px-2 rounded-xl text-center border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                         selectedDifficulty === d.id
-                          ? 'border-brand-500 bg-brand-500 text-white'
+                          ? 'border-[var(--accent-primary)] bg-[var(--ui-surface-raised)] text-[var(--accent-primary)]'
                           : 'border-border bg-surface-inset text-ink-secondary hover:border-border-strong'
                       }`}
                     >
@@ -595,7 +595,7 @@ export default function MockInterviewPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-2.5">
+                <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-2.5">
                   4. Question Count
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -604,14 +604,14 @@ export default function MockInterviewPage() {
                       key={count}
                       type="button"
                       onClick={() => setQuestionCount(count)}
-                      className={`py-2.5 px-2 rounded-xl text-center border text-xs font-semibold transition-all cursor-pointer ${
+                      className={`py-2.5 px-2 rounded-xl text-center border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                         questionCount === count
-                          ? 'border-brand-500 bg-brand-500 text-white'
+                          ? 'border-[var(--accent-primary)] bg-[var(--ui-surface-raised)] text-[var(--accent-primary)]'
                           : 'border-border bg-surface-inset text-ink-secondary hover:border-border-strong'
                       }`}
                     >
                       {count} Questions
-                      <span className="block text-[10px] font-normal opacity-80 mt-0.5">
+                      <span className="block text-xs font-normal opacity-80 mt-0.5">
                         {count === 5 ? '~10 mins' : count === 10 ? '~20 mins' : '~35 mins'}
                       </span>
                     </button>
@@ -622,12 +622,12 @@ export default function MockInterviewPage() {
 
             <div className="p-4 bg-surface-inset rounded-xl border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <FileText className="w-5 h-5 text-brand-400 shrink-0" />
+                <FileText className="w-5 h-5 text-[var(--cp-cyan-bright)] shrink-0" />
                 <div>
                   <h4 className="text-xs font-semibold text-ink-primary">
                     Resume Context Personalization
                   </h4>
-                  <p className="text-[11px] text-ink-secondary">
+                  <p className="text-[15px] text-[var(--text-secondary)]">
                     Reference projects, verified skills, and detected skill gaps from your uploaded
                     CV.
                   </p>
@@ -650,7 +650,7 @@ export default function MockInterviewPage() {
               ) : (
                 <Link
                   to="/dashboard/upload-resume"
-                  className="text-xs font-semibold text-brand-400 hover:underline shrink-0"
+                  className="text-xs font-semibold text-[var(--cp-cyan-bright)] hover:underline shrink-0"
                 >
                   Attach CV →
                 </Link>
@@ -658,8 +658,8 @@ export default function MockInterviewPage() {
             </div>
 
             <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs text-ink-secondary flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-brand-400" />
+              <div className="text-[15px] text-[var(--text-secondary)] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
                 <span>Written &amp; voice response • Genuine backend rubric evaluation</span>
               </div>
 
@@ -667,7 +667,7 @@ export default function MockInterviewPage() {
                 type="button"
                 onClick={handleStartInterview}
                 disabled={isStarting}
-                className="w-full sm:w-auto px-7 py-3 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20 transition-all cursor-pointer"
+                className="w-full sm:w-auto cosmic-btn-primary px-7 py-3 text-sm disabled:opacity-50 cursor-pointer"
               >
                 {isStarting ? (
                   <>
@@ -688,13 +688,13 @@ export default function MockInterviewPage() {
           <div className="saas-card p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-brand-400" />
-                <h3 className="text-sm font-semibold text-ink-primary">Interview History</h3>
+                <History className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
+                <h3 className="type-card-title text-[var(--text-primary)]">Interview History</h3>
               </div>
               <button
                 type="button"
                 onClick={fetchResumesAndHistory}
-                className="text-xs font-semibold text-ink-muted hover:text-brand-400 flex items-center gap-1 cursor-pointer"
+                className="text-xs font-semibold text-ink-muted hover:text-[var(--cp-cyan-bright)] flex items-center gap-1 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Refresh</span>
@@ -702,7 +702,7 @@ export default function MockInterviewPage() {
             </div>
 
             {previousSessions.length === 0 ? (
-              <p className="text-xs text-ink-muted text-center py-6">
+              <p className="text-[15px] text-[var(--text-muted)] text-center py-6">
                 No recorded interview sessions yet. Start a simulation above to track history and
                 rubric scores.
               </p>
@@ -717,7 +717,7 @@ export default function MockInterviewPage() {
                       <h4 className="text-xs font-semibold text-ink-primary truncate">
                         {sess.job_role || 'Mock Interview'}
                       </h4>
-                      <p className="text-[11px] text-ink-muted font-mono mt-0.5">
+                      <p className="text-[15px] text-[var(--text-muted)] font-mono mt-0.5">
                         {sess.difficulty || 'Intermediate'} • {sess.interview_type || 'Mixed'} •{' '}
                         {sess.created_at
                           ? new Date(sess.created_at).toLocaleDateString()
@@ -726,7 +726,7 @@ export default function MockInterviewPage() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-sm font-bold text-brand-400">
+                      <span className="text-sm font-bold text-[var(--cp-cyan-bright)]">
                         {sess.overall_score != null ? `${Math.round(sess.overall_score)}%` : 'Saved'}
                       </span>
                       {Array.isArray(sess.questions_feedback) &&
@@ -737,7 +737,7 @@ export default function MockInterviewPage() {
                               setFinalReport(sess)
                               setStage('report')
                             }}
-                            className="px-2.5 py-1 rounded-lg border border-border-strong bg-surface text-[11px] font-semibold text-ink-primary hover:border-brand-500/50 cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg border border-border-strong bg-surface text-xs font-semibold text-ink-primary hover:border-brand-500/50 cursor-pointer"
                           >
                             View Report
                           </button>
@@ -760,13 +760,13 @@ export default function MockInterviewPage() {
                 <span>
                   Question {currentQuestionNumber} of {totalQuestions}
                 </span>
-                <span className="text-brand-400">
+                <span className="text-[var(--cp-cyan-bright)]">
                   {Math.round((currentQuestionNumber / totalQuestions) * 100)}%
                 </span>
               </div>
               <div className="w-full h-2 bg-surface-inset rounded-full overflow-hidden border border-border">
                 <div
-                  className="h-full bg-gradient-to-r from-brand-500 to-amber-400 rounded-full transition-all duration-500"
+                  className="h-full bg-gradient-to-r from-[#39C5FF] via-[#347DFF] to-[#8174FF] rounded-full transition-all duration-500"
                   style={{ width: `${(currentQuestionNumber / totalQuestions) * 100}%` }}
                 />
               </div>
@@ -774,14 +774,14 @@ export default function MockInterviewPage() {
 
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-inset border border-border rounded-xl text-xs font-mono text-ink-primary">
-                <Clock className="w-4 h-4 text-brand-400" />
+                <Clock className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
                 <span>{formatTime(elapsedSeconds)}</span>
               </div>
 
               <button
                 type="button"
                 onClick={() => setTimerRunning((r) => !r)}
-                className="text-xs text-ink-secondary hover:text-ink-primary underline cursor-pointer"
+                className="text-[15px] text-[var(--text-secondary)] hover:text-ink-primary underline cursor-pointer"
               >
                 {timerRunning ? 'Pause' : 'Resume'}
               </button>
@@ -813,7 +813,7 @@ export default function MockInterviewPage() {
                 <span className="saas-badge-brand">
                   {currentQuestion.category || 'Interview Question'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-md bg-surface-inset border border-border text-ink-secondary text-[10px] font-semibold uppercase">
+                <span className="px-2.5 py-0.5 rounded-md bg-surface-inset border border-border text-ink-secondary text-xs font-semibold uppercase">
                   {currentQuestion.difficulty || selectedDifficulty}
                 </span>
               </div>
@@ -837,17 +837,17 @@ export default function MockInterviewPage() {
               </button>
             </div>
 
-            <h2 className="text-base sm:text-lg font-semibold text-ink-primary leading-relaxed">
+            <h2 className="font-heading text-base sm:text-lg font-semibold text-[var(--cp-text-primary)] leading-relaxed">
               {currentQuestion.question_text}
             </h2>
 
             {currentQuestion.key_competencies?.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[11px] text-ink-muted font-semibold mr-1">Focus Areas:</span>
+                <span className="text-[14px] text-[var(--text-muted)] font-semibold mr-1">Focus Areas:</span>
                 {currentQuestion.key_competencies.map((comp, idx) => (
                   <span
                     key={idx}
-                    className="px-2 py-0.5 bg-surface-inset border border-border rounded-md text-[10px] text-ink-secondary font-medium"
+                    className="px-2 py-0.5 bg-surface-inset border border-border rounded-md text-xs text-ink-secondary font-medium"
                   >
                     {comp}
                   </span>
@@ -861,7 +861,7 @@ export default function MockInterviewPage() {
               <Sparkles className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
               <div>
                 <h4 className="text-xs font-semibold text-indigo-300">AI Follow-Up Question</h4>
-                <p className="text-xs text-ink-primary mt-0.5 leading-relaxed">{followUpBanner}</p>
+                <p className="text-[15px] text-ink-primary mt-0.5 leading-relaxed">{followUpBanner}</p>
               </div>
             </div>
           )}
@@ -869,8 +869,8 @@ export default function MockInterviewPage() {
           {/* Answer Composer */}
           <div className="saas-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-ink-primary uppercase tracking-wider flex items-center gap-1.5">
-                <User className="w-4 h-4 text-brand-400" />
+              <label className="text-[15px] font-medium text-ink-primary uppercase tracking-wider flex items-center gap-1.5">
+                <User className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
                 <span>Your Response</span>
               </label>
 
@@ -922,7 +922,7 @@ export default function MockInterviewPage() {
                   type="button"
                   onClick={handleSubmitAnswer}
                   disabled={isSubmittingAnswer || !userAnswer.trim()}
-                  className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
+                  className="cosmic-btn-primary px-6 py-2.5 text-sm disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmittingAnswer ? (
                     <>
@@ -940,7 +940,7 @@ export default function MockInterviewPage() {
                 <button
                   type="button"
                   onClick={handleNextQuestion}
-                  className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
+                  className="cosmic-btn-primary px-6 py-2.5 text-sm cursor-pointer"
                 >
                   <span>{isLastQuestion ? 'Complete Interview & View Report' : 'Next Question'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -953,12 +953,12 @@ export default function MockInterviewPage() {
             <div className="saas-card p-6 space-y-4 animate-fade-in">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-brand-400" />
-                  <h3 className="text-sm font-semibold text-ink-primary">AI Answer Evaluation</h3>
+                  <Award className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
+                  <h3 className="type-card-title text-[var(--text-primary)]">AI Answer Evaluation</h3>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-ink-muted">Question Score:</span>
-                  <span className="text-lg font-bold text-brand-400">
+                  <span className="text-[14px] text-[var(--text-muted)]">Question Score:</span>
+                  <span className="text-lg font-bold text-[var(--cp-cyan-bright)]">
                     {latestEvaluation.score} / 10
                   </span>
                 </div>
@@ -975,7 +975,7 @@ export default function MockInterviewPage() {
                     key={metric.label}
                     className="p-2.5 bg-surface-inset border border-border rounded-xl text-center"
                   >
-                    <span className="text-[10px] text-ink-muted block uppercase font-semibold">
+                    <span className="text-[14px] text-[var(--text-muted)] block uppercase font-semibold">
                       {metric.label}
                     </span>
                     <span className="text-sm font-bold text-ink-primary">
@@ -985,25 +985,25 @@ export default function MockInterviewPage() {
                 ))}
               </div>
 
-              <p className="text-xs text-ink-secondary leading-relaxed">
+              <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
                 {latestEvaluation.feedback}
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 <div className="p-3 bg-emerald-500/8 border border-emerald-500/25 rounded-xl space-y-1">
-                  <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
+                  <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
                     <ThumbsUp className="w-3.5 h-3.5" /> Key Strengths
                   </span>
-                  <p className="text-xs text-ink-primary leading-relaxed">
+                  <p className="text-[15px] text-ink-primary leading-relaxed">
                     {latestEvaluation.strengths}
                   </p>
                 </div>
 
                 <div className="p-3 bg-amber-500/8 border border-amber-500/25 rounded-xl space-y-1">
-                  <span className="text-[11px] font-semibold text-brand-400 flex items-center gap-1">
+                  <span className="text-xs font-semibold text-[var(--cp-cyan-bright)] flex items-center gap-1">
                     <ThumbsDown className="w-3.5 h-3.5" /> Areas for Improvement
                   </span>
-                  <p className="text-xs text-ink-primary leading-relaxed">
+                  <p className="text-[15px] text-ink-primary leading-relaxed">
                     {latestEvaluation.areas_for_improvement}
                   </p>
                 </div>
@@ -1011,10 +1011,10 @@ export default function MockInterviewPage() {
 
               {latestEvaluation.suggested_improved_answer && (
                 <div className="p-4 bg-surface-inset border border-brand-500/25 rounded-xl space-y-1">
-                  <span className="text-xs font-semibold text-brand-400 flex items-center gap-1">
+                  <span className="text-xs font-semibold text-[var(--cp-cyan-bright)] flex items-center gap-1">
                     <Sparkles className="w-3.5 h-3.5" /> Suggested Model Answer
                   </span>
-                  <p className="text-xs text-ink-secondary leading-relaxed italic">
+                  <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed italic">
                     &ldquo;{latestEvaluation.suggested_improved_answer}&rdquo;
                   </p>
                 </div>
@@ -1039,13 +1039,13 @@ export default function MockInterviewPage() {
                   onClick={handleExportReport}
                   className="px-4 py-2 border border-border-strong bg-surface hover:bg-surface-elevated text-ink-primary text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-brand-400" />
+                  <Download className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
                   <span>Export Report (JSON)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setStage('configure')}
-                  className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="cosmic-btn-primary px-4 py-2 text-sm cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Practice Another</span>
@@ -1065,20 +1065,22 @@ export default function MockInterviewPage() {
                     fill="none"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   />
-                  <path
-                    stroke="#f97316"
-                    strokeDasharray={`${finalReport.overall_score ?? 0}, 100`}
-                    strokeWidth="3.4"
-                    strokeLinecap="round"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
+                  {Number(finalReport.overall_score) > 0 && (
+                    <path
+                      stroke="#39C5FF"
+                      strokeDasharray={`${finalReport.overall_score}, 100`}
+                      strokeWidth="3.4"
+                      strokeLinecap="round"
+                      fill="none"
+                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                    />
+                  )}
                 </svg>
                 <div className="absolute flex flex-col items-center">
-                  <span className="text-3xl font-bold text-ink-primary">
+                  <span className="font-heading text-3xl font-bold text-[var(--cp-text-primary)] tabular-nums">
                     {finalReport.overall_score ?? '--'}
                   </span>
-                  <span className="text-[10px] font-semibold text-ink-muted uppercase tracking-widest mt-0.5">
+                  <span className="text-xs font-semibold text-ink-muted uppercase tracking-widest mt-0.5">
                     Overall
                   </span>
                 </div>
@@ -1091,7 +1093,7 @@ export default function MockInterviewPage() {
                   ? 'Promising Performance'
                   : 'Needs Further Practice'}
               </h3>
-              <p className="text-xs text-ink-secondary mt-1 max-w-xs">
+              <p className="text-[15px] text-[var(--text-secondary)] mt-1 max-w-xs">
                 {finalReport.summary_feedback}
               </p>
             </div>
@@ -1101,7 +1103,7 @@ export default function MockInterviewPage() {
                 <h3 className="text-base font-semibold text-ink-primary mb-1">
                   Competency Performance
                 </h3>
-                <p className="text-xs text-ink-secondary mb-6">
+                <p className="text-[15px] text-[var(--text-secondary)] mb-6">
                   Aggregated across evaluated interview questions
                 </p>
 
@@ -1142,7 +1144,7 @@ export default function MockInterviewPage() {
 
               {finalReport.topics_to_revise?.length > 0 && (
                 <div className="mt-6 pt-4 border-t border-border">
-                  <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider block mb-2">
+                  <span className="text-[14px] font-semibold text-[var(--text-secondary)] block mb-2">
                     Topics to Revise
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -1162,7 +1164,7 @@ export default function MockInterviewPage() {
 
           {finalReport.questions_feedback?.length > 0 && (
             <div className="saas-card p-6 space-y-4">
-              <h3 className="text-base font-semibold text-ink-primary">Question-by-Question Audit</h3>
+              <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">Question-by-Question Audit</h3>
 
               <div className="space-y-3">
                 {finalReport.questions_feedback.map((item, idx) => (
@@ -1183,7 +1185,7 @@ export default function MockInterviewPage() {
                           <h4 className="text-xs font-semibold text-ink-primary truncate">
                             {item.question_text}
                           </h4>
-                          <span className="text-[11px] text-ink-muted">
+                          <span className="text-[14px] text-[var(--text-muted)]">
                             Score: {item.score} / 10
                           </span>
                         </div>
@@ -1198,10 +1200,10 @@ export default function MockInterviewPage() {
                     {openAccordion === idx && (
                       <div className="p-4 pt-3 space-y-3 border-t border-border bg-surface">
                         <div>
-                          <span className="text-[11px] font-semibold text-ink-muted block uppercase mb-1">
+                          <span className="text-xs font-semibold text-ink-muted block uppercase mb-1">
                             Your Answer
                           </span>
-                          <p className="text-xs text-ink-primary bg-surface-inset p-3 rounded-lg border border-border leading-relaxed italic">
+                          <p className="text-[15px] text-ink-primary bg-surface-inset p-3 rounded-lg border border-border leading-relaxed italic">
                             &ldquo;{item.user_answer}&rdquo;
                           </p>
                         </div>
@@ -1214,7 +1216,7 @@ export default function MockInterviewPage() {
                             <p className="text-ink-secondary leading-relaxed">{item.strengths}</p>
                           </div>
                           <div className="bg-amber-500/8 p-3 rounded-lg border border-amber-500/25">
-                            <strong className="text-brand-400 font-semibold block mb-0.5">
+                            <strong className="text-[var(--cp-cyan-bright)] font-semibold block mb-0.5">
                               Room to Grow
                             </strong>
                             <p className="text-ink-secondary leading-relaxed">
@@ -1225,7 +1227,7 @@ export default function MockInterviewPage() {
 
                         {item.suggested_improved_answer && (
                           <div className="p-3 bg-surface-inset border border-brand-500/25 rounded-lg text-xs space-y-1">
-                            <strong className="text-brand-400 font-semibold block">
+                            <strong className="text-[var(--cp-cyan-bright)] font-semibold block">
                               Suggested Model Answer
                             </strong>
                             <p className="text-ink-secondary leading-relaxed">
@@ -1244,14 +1246,14 @@ export default function MockInterviewPage() {
           {finalReport.recommended_next_interview && (
             <div className="saas-card saas-gradient-hero p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-xs font-semibold text-brand-400 uppercase tracking-widest flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-[var(--cp-cyan-bright)] uppercase tracking-widest flex items-center gap-1.5">
                   <Target className="w-4 h-4" /> Recommended Next Session
                 </span>
-                <h3 className="text-base font-semibold text-ink-primary">
+                <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
                   {finalReport.recommended_next_interview.interview_type} (
                   {finalReport.recommended_next_interview.difficulty})
                 </h3>
-                <p className="text-xs text-ink-secondary max-w-xl leading-relaxed">
+                <p className="text-[15px] text-[var(--text-secondary)] max-w-xl leading-relaxed">
                   {finalReport.recommended_next_interview.rationale}
                 </p>
               </div>
@@ -1264,7 +1266,7 @@ export default function MockInterviewPage() {
                   )
                   setStage('configure')
                 }}
-                className="px-6 py-3 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl shrink-0 transition-colors cursor-pointer"
+                className="cosmic-btn-primary px-6 py-3 text-sm shrink-0 cursor-pointer"
               >
                 Configure Next Session →
               </button>

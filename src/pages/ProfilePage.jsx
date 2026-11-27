@@ -242,7 +242,7 @@ export default function ProfilePage() {
       .toUpperCase() || 'ST'
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
       <SectionHeader
         badge={isConfigured && !user?.id?.startsWith('demo-') ? 'Supabase Auth' : 'Demo Session'}
         title="Profile & Account Settings"
@@ -251,8 +251,8 @@ export default function ProfilePage() {
       />
 
       <div className="saas-card p-4 flex items-start gap-3">
-        <Sparkles className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-        <div className="text-xs text-ink-secondary leading-relaxed">
+        <Sparkles className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0 mt-0.5" />
+        <div className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
           <strong className="text-ink-primary">Supabase Row-Level Security:</strong> Account updates
           sync to <code>public.profiles</code> when authenticated via Supabase Auth. Demo sessions
           persist locally in browser storage.
@@ -273,14 +273,14 @@ export default function ProfilePage() {
         {/* Left Sidebar Card */}
         <div className="space-y-5">
           <div className="saas-card p-6 text-center">
-            <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-slate-950 flex items-center justify-center text-xl font-bold shadow-lg shadow-brand-500/20">
+            <div className="w-20 h-20 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#39C5FF] via-[#347DFF] to-[#6957E8] text-[#F4F7FF] flex items-center justify-center text-xl font-bold shadow-[0_0_24px_rgba(65,105,255,0.35)]">
               {initials}
             </div>
 
-            <h2 className="text-base font-semibold text-ink-primary">
+            <h2 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
               {formData.fullName || 'Student'}
             </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
+            <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">
               {user?.email || 'No email connected'}
             </p>
 
@@ -291,22 +291,22 @@ export default function ProfilePage() {
 
             <div className="mt-5 pt-5 border-t border-border text-left space-y-2.5 text-xs">
               <div className="flex items-center gap-2.5 text-ink-secondary">
-                <GraduationCap className="w-4 h-4 text-brand-400 shrink-0" />
+                <GraduationCap className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0" />
                 <span className="truncate">{formData.college || 'College not specified'}</span>
               </div>
               <div className="flex items-center gap-2.5 text-ink-secondary">
-                <Building className="w-4 h-4 text-brand-400 shrink-0" />
+                <Building className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0" />
                 <span className="truncate">
                   {formData.degree || 'Degree not set'}
                   {formData.branch ? ` • ${formData.branch}` : ''}
                 </span>
               </div>
               <div className="flex items-center gap-2.5 text-ink-secondary">
-                <Calendar className="w-4 h-4 text-brand-400 shrink-0" />
+                <Calendar className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0" />
                 <span>Class of {formData.graduationYear || '--'}</span>
               </div>
               <div className="flex items-center gap-2.5 text-ink-secondary">
-                <Target className="w-4 h-4 text-brand-400 shrink-0" />
+                <Target className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0" />
                 <span className="truncate">
                   {activeProfile?.target_job_role || formData.targetJobRole || 'Role not set'}
                 </span>
@@ -331,7 +331,7 @@ export default function ProfilePage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     active
-                      ? 'bg-brand-500/15 text-brand-400 border-l-4 border-brand-500'
+                      ? 'bg-brand-500/15 text-[var(--cp-cyan-bright)] border-l-4 border-brand-500'
                       : 'text-ink-secondary hover:text-ink-primary hover:bg-surface-elevated/60'
                   }`}
                 >
@@ -348,13 +348,13 @@ export default function ProfilePage() {
           <div className="saas-card p-6 sm:p-7">
             {activeTab === 'personal' && (
               <form onSubmit={handleProfileSave} className="space-y-4">
-                <h3 className="text-sm font-semibold text-ink-primary mb-2">
+                <h3 className="text-[16px] font-semibold text-[var(--text-primary)] mb-2">
                   Academic &amp; Profile Details
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                    <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                       Full Name
                     </label>
                     <input
@@ -366,7 +366,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                    <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                       Email Address (Auth Managed)
                     </label>
                     <input
@@ -380,7 +380,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                    <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                       College or University
                     </label>
                     <input
@@ -393,7 +393,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                    <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                       Graduation Year
                     </label>
                     <select
@@ -412,7 +412,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                    <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                       Degree
                     </label>
                     <input
@@ -424,7 +424,7 @@ export default function ProfilePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                    <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                       Branch / Specialization
                     </label>
                     <input
@@ -438,7 +438,7 @@ export default function ProfilePage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5">
+                  <label className="block text-[14px] font-semibold text-[var(--text-secondary)] mb-1.5">
                     Default Target Job Role
                   </label>
                   <input
@@ -454,7 +454,7 @@ export default function ProfilePage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-semibold rounded-xl text-xs flex items-center gap-2 transition-colors cursor-pointer"
+                    className="cosmic-btn-primary px-6 py-2.5 text-sm disabled:opacity-50 cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
                     <span>{saving ? 'Saving...' : 'Save Changes'}</span>
@@ -467,11 +467,11 @@ export default function ProfilePage() {
               <div className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink-primary flex items-center gap-2">
-                      <Target className="w-4 h-4 text-brand-400" />
+                    <h3 className="text-[16px] font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                      <Target className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
                       <span>Target Career Profiles</span>
                     </h3>
-                    <p className="text-xs text-ink-secondary mt-0.5">
+                    <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">
                       Track separate career roles under your account without overwriting earlier
                       targets.
                     </p>
@@ -480,7 +480,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(true)}
-                    className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                    className="cosmic-btn-primary px-4 py-2 text-sm shrink-0 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Target Profile</span>
@@ -502,16 +502,16 @@ export default function ProfilePage() {
                         <div className="space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
                             <div>
-                              <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
+                              <span className="text-[14px] font-semibold tracking-normal text-ink-muted block">
                                 Profile Name
                               </span>
-                              <h4 className="text-sm font-semibold text-ink-primary">
+                              <h4 className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                                 {tp.profile_name}
                               </h4>
                             </div>
 
                             {isActive ? (
-                              <span className="px-2.5 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1 shrink-0">
+                              <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#39C5FF] to-[#6957E8] text-[#F4F7FF] text-xs font-bold uppercase tracking-wider flex items-center gap-1 shrink-0">
                                 <Check className="w-3 h-3" /> Active
                               </span>
                             ) : (
@@ -529,17 +529,17 @@ export default function ProfilePage() {
                           </div>
 
                           <div className="p-3 bg-surface rounded-lg border border-border">
-                            <span className="text-[10px] text-ink-muted font-semibold uppercase tracking-wider block mb-0.5">
+                            <span className="text-[14px] text-[var(--text-muted)] font-semibold uppercase tracking-wider block mb-0.5">
                               Target Job Benchmark
                             </span>
-                            <span className="text-xs font-semibold text-brand-400 flex items-center gap-1.5">
+                            <span className="text-xs font-semibold text-[var(--cp-cyan-bright)] flex items-center gap-1.5">
                               <Target className="w-3.5 h-3.5" />
                               <span>{tp.target_job_role}</span>
                             </span>
                           </div>
                         </div>
 
-                        <div className="pt-3 mt-3 border-t border-border flex items-center justify-between text-[11px] text-ink-muted">
+                        <div className="pt-3 mt-3 border-t border-border flex items-center justify-between text-xs text-ink-muted">
                           <span>1 Target Role</span>
                           {targetProfiles.length > 1 && (
                             <button
@@ -563,16 +563,16 @@ export default function ProfilePage() {
               <div className="space-y-6">
                 <div className="flex items-center justify-between border-b border-border pb-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink-primary">
+                    <h3 className="type-card-title text-[var(--text-primary)]">
                       Skills &amp; Stored Resumes
                     </h3>
-                    <p className="text-xs text-ink-secondary mt-0.5">
+                    <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">
                       Aggregated directly from your parsed resume documents.
                     </p>
                   </div>
                   <Link
                     to="/dashboard/upload-resume"
-                    className="text-xs font-semibold text-brand-400 hover:underline"
+                    className="text-xs font-semibold text-[var(--cp-cyan-bright)] hover:underline"
                   >
                     Manage Resumes →
                   </Link>
@@ -580,7 +580,7 @@ export default function ProfilePage() {
 
                 <div className="space-y-4">
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
+                    <h4 className="text-[14px] font-semibold tracking-normal text-ink-muted mb-2">
                       Extracted Technical Skills ({extractedSkillSummary.technical.length})
                     </h4>
                     {extractedSkillSummary.technical.length > 0 ? (
@@ -595,7 +595,7 @@ export default function ProfilePage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-ink-muted italic">
+                      <p className="text-[15px] text-[var(--text-muted)] italic">
                         No extracted technical skills yet. Upload and parse a resume to populate
                         this list.
                       </p>
@@ -604,7 +604,7 @@ export default function ProfilePage() {
 
                   {extractedSkillSummary.soft.length > 0 && (
                     <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
+                      <h4 className="text-[14px] font-semibold tracking-normal text-ink-muted mb-2">
                         Extracted Soft Skills ({extractedSkillSummary.soft.length})
                       </h4>
                       <div className="flex flex-wrap gap-2">
@@ -621,7 +621,7 @@ export default function ProfilePage() {
                   )}
 
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted mb-2">
+                    <h4 className="text-[14px] font-semibold tracking-normal text-ink-muted mb-2">
                       Uploaded Resumes ({userResumes.length})
                     </h4>
                     {userResumes.length > 0 ? (
@@ -643,7 +643,7 @@ export default function ProfilePage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-ink-muted italic">No resumes stored yet.</p>
+                      <p className="text-[15px] text-[var(--text-muted)] italic">No resumes stored yet.</p>
                     )}
                   </div>
                 </div>
@@ -652,7 +652,7 @@ export default function ProfilePage() {
 
             {activeTab === 'notifications' && (
               <div className="space-y-4">
-                <h3 className="text-sm font-semibold text-ink-primary mb-2">
+                <h3 className="text-[16px] font-semibold text-[var(--text-primary)] mb-2">
                   Workspace Preferences
                 </h3>
 
@@ -680,7 +680,7 @@ export default function ProfilePage() {
                     >
                       <div>
                         <h4 className="text-xs font-semibold text-ink-primary">{item.title}</h4>
-                        <p className="text-[11px] text-ink-secondary mt-0.5">{item.desc}</p>
+                        <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">{item.desc}</p>
                       </div>
                       <input
                         type="checkbox"
@@ -688,7 +688,7 @@ export default function ProfilePage() {
                         onChange={(e) =>
                           setNotifications({ ...notifications, [item.key]: e.target.checked })
                         }
-                        className="w-4 h-4 rounded text-brand-500 border-border focus:ring-brand-500/40"
+                        className="w-4 h-4 rounded text-[var(--cp-cyan)] border-border focus:ring-brand-500/40"
                       />
                     </label>
                   ))}
@@ -698,7 +698,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={handleSavePreferences}
-                    className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl text-xs flex items-center gap-2 transition-colors cursor-pointer"
+                    className="cosmic-btn-primary px-6 py-2.5 text-sm cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
                     <span>Save Preferences</span>
@@ -709,7 +709,7 @@ export default function ProfilePage() {
 
             {activeTab === 'security' && (
               <div className="space-y-5">
-                <h3 className="text-sm font-semibold text-ink-primary">
+                <h3 className="type-card-title text-[var(--text-primary)]">
                   Security &amp; Password Management
                 </h3>
 
@@ -731,12 +731,12 @@ export default function ProfilePage() {
                   onSubmit={handlePasswordChange}
                   className="space-y-4 pb-5 border-b border-border"
                 >
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                  <h4 className="text-[14px] font-semibold tracking-normal text-ink-muted">
                     Update Password
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
                         New Password
                       </label>
                       <input
@@ -751,7 +751,7 @@ export default function ProfilePage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
                         Confirm New Password
                       </label>
                       <input
@@ -768,16 +768,16 @@ export default function ProfilePage() {
                   </div>
                   <button
                     type="submit"
-                    className="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                    className="cosmic-btn-primary px-5 py-2.5 text-sm cursor-pointer"
                   >
                     Save New Password
                   </button>
                 </form>
 
-                <div className="text-xs text-ink-secondary space-y-1.5">
+                <div className="text-[15px] text-[var(--text-secondary)] space-y-1.5">
                   <p>
                     <strong className="text-ink-primary">User ID:</strong>{' '}
-                    <code className="bg-surface-inset px-1.5 py-0.5 rounded text-[11px] border border-border text-brand-400">
+                    <code className="bg-surface-inset px-1.5 py-0.5 rounded text-xs border border-border text-[var(--cp-cyan-bright)]">
                       {user?.id || 'demo-user'}
                     </code>
                   </p>

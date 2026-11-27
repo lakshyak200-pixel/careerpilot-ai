@@ -513,13 +513,13 @@ export default function ResumeAnalysisPage() {
     }
     if (score >= 60) {
       return {
-        stroke: '#f97316',
+        stroke: '#39C5FF',
         verdict: 'Moderate Alignment (Bridge Gaps)',
         desc: 'You possess foundational skills but should address a few core and preferred gaps.',
       }
     }
     return {
-      stroke: '#f59e0b',
+      stroke: '#8174FF',
       verdict: 'Early Stage Alignment',
       desc: 'Targeted project work and technical practice recommended to meet role expectations.',
     }
@@ -529,7 +529,7 @@ export default function ResumeAnalysisPage() {
   const scoreTheme = getScoreTheme(activeScore)
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
       <SectionHeader
         badge="Explainable NLP & Weights"
         title="AI Resume Analysis & Role Alignment"
@@ -542,15 +542,15 @@ export default function ResumeAnalysisPage() {
               onClick={handleExportReport}
               className="px-3.5 py-2 border border-border-strong bg-surface hover:bg-surface-elevated text-ink-primary text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-brand-400" />
+              <Download className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
               <span>Export JSON</span>
             </button>
             <button
               type="button"
               onClick={() => navigate('/dashboard/upload-resume')}
-              className="px-3.5 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="cosmic-btn-primary px-4 py-2 text-sm cursor-pointer"
             >
-              <UploadCloud className="w-3.5 h-3.5" />
+              <UploadCloud className="w-4 h-4" />
               <span>Upload New CV</span>
             </button>
           </div>
@@ -558,10 +558,10 @@ export default function ResumeAnalysisPage() {
       />
 
       {/* Disclaimer */}
-      <div className="saas-card border-amber-500/30 bg-amber-500/8 p-4 flex items-start gap-3">
-        <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-        <div className="text-xs text-amber-100/90 leading-relaxed">
-          <strong className="font-semibold text-amber-200">Skill Alignment Notice:</strong> Match
+      <div className="cosmic-panel-quiet border-[var(--border-subtle)] bg-[var(--ui-surface)]/90 p-4 flex items-start gap-3">
+        <Info className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" />
+        <div className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
+          <strong className="font-semibold text-[#F4F7FF]">Skill Alignment Notice:</strong> Match
           scores quantify documented keyword and evidence alignment in your CV. They do not
           guarantee interview selection or hiring outcomes.
         </div>
@@ -571,18 +571,18 @@ export default function ResumeAnalysisPage() {
       <div className="saas-card p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
           <div className="flex flex-wrap items-center gap-2">
-            <Cpu className="w-4 h-4 text-brand-400" />
+            <Cpu className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
             <span className="text-xs font-semibold text-ink-primary uppercase tracking-wider">
               AI Pipeline:
             </span>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
               Model V2 (spaCy NER)
             </span>
-            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-500/15 text-brand-400 border border-brand-500/25">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/25">
               Model V4.1 (Qwen2.5-1.5B LoRA)
             </span>
           </div>
-          <span className="text-[11px] text-ink-muted">Local FastAPI inference</span>
+          <span className="text-[14px] text-[var(--text-muted)]">Local FastAPI inference</span>
         </div>
 
         <input
@@ -605,7 +605,7 @@ export default function ResumeAnalysisPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {/* Step 1: Resume Selection */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-ink-muted uppercase tracking-wider">
+            <label className="block text-[14px] font-semibold text-[var(--text-secondary)]">
               1. Resume PDF Document
             </label>
 
@@ -616,10 +616,10 @@ export default function ResumeAnalysisPage() {
                     <FileText className="w-4 h-4" />
                   </div>
                   <div className="truncate">
-                    <p className="text-xs font-semibold text-ink-primary truncate">
+                    <p className="text-[15px] font-semibold text-ink-primary truncate">
                       {selectedPdfFile.name}
                     </p>
-                    <p className="text-[10px] text-ink-muted">
+                    <p className="text-[15px] text-[var(--text-muted)]">
                       {(selectedPdfFile.size / 1024).toFixed(0)} KB • Ready for Model V2 extraction
                     </p>
                   </div>
@@ -650,12 +650,12 @@ export default function ResumeAnalysisPage() {
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center justify-between text-[11px] text-ink-muted">
+                <div className="flex items-center justify-between text-xs text-ink-muted">
                   <span>Or analyze a local PDF directly:</span>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-brand-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[var(--cp-cyan-bright)] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <UploadCloud className="w-3.5 h-3.5" /> Select Local PDF
                   </button>
@@ -663,7 +663,7 @@ export default function ResumeAnalysisPage() {
               </div>
             ) : (
               <div className="p-3.5 bg-surface-inset border border-dashed border-border-strong hover:border-brand-500/60 rounded-xl flex items-center justify-between transition-colors">
-                <span className="text-xs text-ink-secondary">
+                <span className="text-[15px] text-[var(--text-secondary)]">
                   Select a resume PDF to run AI analysis
                 </span>
                 <button
@@ -675,7 +675,7 @@ export default function ResumeAnalysisPage() {
                 </button>
               </div>
             )}
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-[15px] text-[var(--text-muted)]">
               Model V2 parses name, CGPA, education, projects, and skills from your document.
             </p>
           </div>
@@ -683,17 +683,17 @@ export default function ResumeAnalysisPage() {
           {/* Step 2: Benchmark & Weights */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider">
+              <span className="text-[14px] font-semibold text-[var(--text-secondary)]">
                 2. Target Benchmark
               </span>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setRoleMode('curated')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     roleMode === 'curated'
-                      ? 'bg-brand-500 text-white'
-                      : 'bg-surface-inset text-ink-secondary border border-border hover:text-ink-primary'
+                      ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--accent-primary)]'
+                      : 'bg-[var(--ui-bg)] text-ink-secondary border border-[var(--border-subtle)] hover:text-ink-primary'
                   }`}
                 >
                   Curated Role
@@ -701,10 +701,10 @@ export default function ResumeAnalysisPage() {
                 <button
                   type="button"
                   onClick={() => setRoleMode('custom')}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     roleMode === 'custom'
-                      ? 'bg-brand-500 text-white'
-                      : 'bg-surface-inset text-ink-secondary border border-border hover:text-ink-primary'
+                      ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--accent-primary)]'
+                      : 'bg-[var(--ui-bg)] text-ink-secondary border border-[var(--border-subtle)] hover:text-ink-primary'
                   }`}
                 >
                   Custom JD
@@ -713,7 +713,7 @@ export default function ResumeAnalysisPage() {
                   type="button"
                   onClick={() => setShowConfigModal(true)}
                   title="Configure Scoring Weights"
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-surface-inset hover:bg-surface-elevated text-ink-secondary hover:text-brand-400 border border-border flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-surface-inset hover:bg-surface-elevated text-ink-secondary hover:text-[var(--cp-cyan-bright)] border border-border flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Sliders className="w-3 h-3" />
                   <span>
@@ -748,7 +748,7 @@ export default function ResumeAnalysisPage() {
                   placeholder="Paste the full job description here (required skills, preferred skills, responsibilities)..."
                   className="w-full text-xs bg-surface-inset border border-border text-ink-primary rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
-                <p className="text-[11px] text-ink-muted mt-1">
+                <p className="text-[15px] text-[var(--text-muted)] mt-1">
                   Analyzed via <code>POST /api/resumes/analyze</code> JD parser and configurable
                   scoring weights.
                 </p>
@@ -757,7 +757,7 @@ export default function ResumeAnalysisPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-1">
+                <label className="block text-[15px] font-medium text-ink-muted uppercase tracking-wider mb-1">
                   Daily Learning Time
                 </label>
                 <select
@@ -773,7 +773,7 @@ export default function ResumeAnalysisPage() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-ink-muted uppercase tracking-wider mb-1">
+                <label className="block text-[15px] font-medium text-ink-muted uppercase tracking-wider mb-1">
                   Career Objective
                 </label>
                 <select
@@ -802,8 +802,8 @@ export default function ResumeAnalysisPage() {
         )}
 
         <div className="flex flex-col sm:flex-row items-center justify-between pt-3 border-t border-border gap-4">
-          <div className="text-xs text-ink-secondary flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-brand-400" />
+          <div className="text-[15px] text-[var(--text-secondary)] flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
             <span>Uses spaCy NER V2 &amp; Qwen2.5-1.5B LoRA V4.1 or weighted role scoring</span>
           </div>
 
@@ -811,7 +811,7 @@ export default function ResumeAnalysisPage() {
             type="button"
             onClick={handleRunAnalysis}
             disabled={isAnalyzing}
-            className="w-full sm:w-auto px-7 py-3 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20 transition-all cursor-pointer"
+            className="w-full sm:w-auto cosmic-btn-primary px-7 py-3 text-sm disabled:opacity-50 cursor-pointer"
           >
             {isAnalyzing ? (
               <>
@@ -844,8 +844,8 @@ export default function ResumeAnalysisPage() {
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-brand-400" />
-                <h3 id="weights-modal-title" className="text-sm font-semibold text-ink-primary">
+                <Sliders className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
+                <h3 id="weights-modal-title" className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                   Role Benchmark: {roleBenchmark?.title || 'Scoring Configuration'}
                 </h3>
               </div>
@@ -859,7 +859,7 @@ export default function ResumeAnalysisPage() {
               </button>
             </div>
 
-            <p className="text-xs text-ink-secondary">
+            <p className="text-[15px] text-[var(--text-secondary)]">
               Customize scoring weights applied during <code>/api/resumes/analyze</code>. Required
               and preferred percentages always sum to 100%.
             </p>
@@ -868,7 +868,7 @@ export default function ResumeAnalysisPage() {
               <div>
                 <div className="flex justify-between text-xs font-semibold text-ink-primary mb-1">
                   <span>Required Skills Weight Factor</span>
-                  <span className="text-brand-400">{reqWeightPct}%</span>
+                  <span className="text-[var(--cp-cyan-bright)]">{reqWeightPct}%</span>
                 </div>
                 <input
                   type="range"
@@ -888,7 +888,7 @@ export default function ResumeAnalysisPage() {
               <div>
                 <div className="flex justify-between text-xs font-semibold text-ink-primary mb-1">
                   <span>Preferred Skills Weight Factor</span>
-                  <span className="text-brand-400">{prefWeightPct}%</span>
+                  <span className="text-[var(--cp-cyan-bright)]">{prefWeightPct}%</span>
                 </div>
                 <input
                   type="range"
@@ -914,7 +914,7 @@ export default function ResumeAnalysisPage() {
                     {roleBenchmark.required_skills?.map((s, i) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 bg-surface-elevated border border-border rounded text-[11px] font-medium text-ink-primary"
+                        className="px-2 py-0.5 bg-surface-elevated border border-border rounded text-[15px] font-medium text-[var(--text-primary)]"
                       >
                         {s.name}
                       </span>
@@ -928,7 +928,7 @@ export default function ResumeAnalysisPage() {
                     {roleBenchmark.preferred_skills?.map((s, i) => (
                       <span
                         key={i}
-                        className="px-2 py-0.5 bg-surface-elevated border border-border rounded text-[11px] text-ink-muted"
+                        className="px-2 py-0.5 bg-surface-elevated border border-border rounded text-xs text-ink-muted"
                       >
                         {s.name}
                       </span>
@@ -953,7 +953,7 @@ export default function ResumeAnalysisPage() {
               <button
                 type="button"
                 onClick={() => setShowConfigModal(false)}
-                className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                className="cosmic-btn-primary px-4 py-2 text-xs cursor-pointer"
               >
                 Apply Weights
               </button>
@@ -968,10 +968,10 @@ export default function ResumeAnalysisPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-sm font-semibold text-ink-primary">
+              <h3 className="type-card-title text-[var(--text-primary)]">
                 Candidate Profile Verified by Model V2
               </h3>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
                 spaCy Custom NER
               </span>
             </div>
@@ -984,7 +984,7 @@ export default function ResumeAnalysisPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div>
-              <span className="text-ink-muted block text-[11px] uppercase tracking-wider mb-0.5">
+              <span className="text-ink-muted block text-[13px] font-medium mb-0.5">
                 Candidate Name
               </span>
               <span className="font-semibold text-ink-primary text-sm">
@@ -992,7 +992,7 @@ export default function ResumeAnalysisPage() {
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block text-[11px] uppercase tracking-wider mb-0.5">
+              <span className="text-ink-muted block text-[13px] font-medium mb-0.5">
                 Contact
               </span>
               <span className="font-medium text-ink-secondary">
@@ -1003,7 +1003,7 @@ export default function ResumeAnalysisPage() {
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block text-[11px] uppercase tracking-wider mb-0.5">
+              <span className="text-ink-muted block text-[13px] font-medium mb-0.5">
                 Institution
               </span>
               <span className="font-medium text-ink-secondary truncate block">
@@ -1016,14 +1016,14 @@ export default function ResumeAnalysisPage() {
 
           {analysisData.student_information.projects?.length > 0 && (
             <div className="pt-2 border-t border-border">
-              <span className="text-ink-muted text-[11px] font-semibold uppercase tracking-wider block mb-1.5">
+              <span className="text-ink-muted text-[14px] font-semibold tracking-normal block mb-1.5">
                 Extracted Project Evidence
               </span>
               <div className="space-y-1.5">
                 {analysisData.student_information.projects.slice(0, 3).map((p, i) => (
                   <p
                     key={i}
-                    className="text-xs text-ink-secondary italic bg-surface-inset px-3 py-1.5 rounded-lg border border-border"
+                    className="text-[15px] text-[var(--text-secondary)] italic bg-surface-inset px-3 py-1.5 rounded-lg border border-border"
                   >
                     &ldquo;{p}&rdquo;
                   </p>
@@ -1036,12 +1036,12 @@ export default function ResumeAnalysisPage() {
 
       {/* Analysis Results vs Loading vs Empty State */}
       {isAnalyzing ? (
-        <div className="saas-card p-10 text-center space-y-3">
-          <RefreshCw className="w-8 h-8 text-brand-400 animate-spin mx-auto" />
-          <h3 className="text-base font-semibold text-ink-primary">
+        <div className="saas-card p-6 text-center space-y-3">
+          <RefreshCw className="w-8 h-8 text-[var(--cp-cyan-bright)] animate-spin mx-auto" />
+          <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
             Running NLP &amp; Role Alignment Engine...
           </h3>
-          <p className="text-xs text-ink-secondary max-w-md mx-auto">
+          <p className="text-[15px] text-[var(--text-secondary)] max-w-md mx-auto">
             Extracting candidate evidence and evaluating alignment against your target criteria.
           </p>
         </div>
@@ -1075,20 +1075,20 @@ export default function ResumeAnalysisPage() {
                   <span className="text-4xl font-bold tracking-tight text-ink-primary">
                     {activeScore}%
                   </span>
-                  <span className="text-[10px] font-semibold text-ink-muted uppercase tracking-widest mt-0.5">
+                  <span className="text-xs font-semibold text-ink-muted uppercase tracking-widest mt-0.5">
                     Skill Match
                   </span>
                 </div>
               </div>
 
               <h3 className="text-base font-semibold mt-1 text-ink-primary">{scoreTheme.verdict}</h3>
-              <p className="text-xs text-ink-secondary mt-1 max-w-xs leading-relaxed">
+              <p className="text-[15px] text-[var(--text-secondary)] mt-1 max-w-xs leading-relaxed">
                 {scoreTheme.desc}
               </p>
 
               <div className="mt-4 pt-3 border-t border-border w-full flex items-center justify-center gap-1.5 text-xs text-ink-secondary font-medium">
                 <span>Target Role:</span>
-                <span className="text-brand-400 font-semibold">
+                <span className="text-[var(--cp-cyan-bright)] font-semibold">
                   {analysisData?.target_role || targetRole}
                 </span>
               </div>
@@ -1098,14 +1098,14 @@ export default function ResumeAnalysisPage() {
             <div className="lg:col-span-2 saas-card p-6 flex flex-col justify-between">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                  <h3 className="text-base font-semibold text-ink-primary">
+                  <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
                     Transparent Scoring Breakdown
                   </h3>
-                  <span className="text-xs text-ink-muted font-mono">
+                  <span className="text-[14px] text-[var(--text-muted)] font-mono">
                     {analysisData?.nlp_model_used || 'Explainable Rule + Embeddings'}
                   </span>
                 </div>
-                <p className="text-xs text-ink-secondary mb-5">
+                <p className="text-[15px] text-[var(--text-secondary)] mb-5">
                   Computed from verified skill evidence and weighted benchmark tiers.
                 </p>
 
@@ -1164,14 +1164,14 @@ export default function ResumeAnalysisPage() {
               </div>
 
               <div className="mt-6 pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-                <span className="text-xs text-ink-secondary">
+                <span className="text-[15px] text-[var(--text-secondary)]">
                   Validate your conceptual depth in an interactive simulation.
                 </span>
                 <Link
                   to={`/dashboard/mock-interview?role=${encodeURIComponent(
                     analysisData?.target_role || targetRole
                   )}`}
-                  className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-colors"
+                  className="cosmic-btn-primary px-4 py-2 text-xs"
                 >
                   <Terminal className="w-4 h-4" />
                   <span>Start Mock Interview →</span>
@@ -1186,22 +1186,22 @@ export default function ResumeAnalysisPage() {
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-sm font-semibold text-ink-primary">
+                  <h3 className="type-card-title text-[var(--text-primary)]">
                     Matched Skills ({analysisData?.matched_skills?.length ?? 0})
                   </h3>
                 </div>
-                <span className="text-[10px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2.5 py-0.5 rounded-full font-semibold">
+                <span className="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2.5 py-0.5 rounded-full font-semibold">
                   Verified in CV
                 </span>
               </div>
 
-              <p className="text-xs text-ink-secondary">
+              <p className="text-[15px] text-[var(--text-secondary)]">
                 Confirmed via exact keyword match or canonical alias resolution.
               </p>
 
               <div className="flex flex-wrap gap-2 pt-1">
                 {(analysisData?.matched_skills || []).length === 0 ? (
-                  <p className="text-xs text-ink-muted italic">
+                  <p className="text-[15px] text-[var(--text-muted)] italic">
                     No matched skills detected for this benchmark.
                   </p>
                 ) : (
@@ -1221,17 +1221,17 @@ export default function ResumeAnalysisPage() {
                         }`}
                       >
                         <span>{skill.name}</span>
-                        <span className="text-[10px] opacity-75 font-mono">
+                        <span className="text-xs opacity-75 font-mono">
                           [{skill.match_type === 'exact' ? 'Exact' : 'Alias'}]
                         </span>
                       </button>
 
                       {activeEvidenceSkill === skill.name && skill.evidence && (
                         <div className="mt-2 p-3 bg-surface-inset border border-border-strong text-ink-primary rounded-xl shadow-lg text-xs space-y-1">
-                          <div className="font-semibold text-brand-400 flex items-center gap-1">
+                          <div className="font-semibold text-[var(--cp-cyan-bright)] flex items-center gap-1">
                             <FileText className="w-3.5 h-3.5" /> Evidence in Resume:
                           </div>
-                          <p className="text-ink-secondary text-[11px] italic leading-relaxed">
+                          <p className="text-ink-secondary text-xs italic leading-relaxed">
                             &ldquo;{skill.evidence}&rdquo;
                           </p>
                         </div>
@@ -1241,7 +1241,7 @@ export default function ResumeAnalysisPage() {
                 )}
               </div>
 
-              <div className="pt-2 text-[11px] text-ink-muted flex items-center gap-1">
+              <div className="pt-2 text-xs text-ink-muted flex items-center gap-1">
                 <Info className="w-3.5 h-3.5" />
                 <span>Click any matched skill badge to inspect extracted CV evidence.</span>
               </div>
@@ -1250,10 +1250,10 @@ export default function ResumeAnalysisPage() {
             <div className="saas-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-brand-400" />
-                  <h3 className="text-sm font-semibold text-ink-primary">Detected Skill Gaps</h3>
+                  <AlertTriangle className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
+                  <h3 className="type-card-title text-[var(--text-primary)]">Detected Skill Gaps</h3>
                 </div>
-                <span className="text-[10px] bg-brand-500/15 text-brand-400 border border-brand-500/25 px-2.5 py-0.5 rounded-full font-semibold">
+                <span className="text-xs bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/25 px-2.5 py-0.5 rounded-full font-semibold">
                   Priority Focus
                 </span>
               </div>
@@ -1265,7 +1265,7 @@ export default function ResumeAnalysisPage() {
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {(analysisData?.missing_required_skills || []).length === 0 ? (
-                      <p className="text-xs text-emerald-400">
+                      <p className="text-[15px] text-emerald-400">
                         No missing required skills detected.
                       </p>
                     ) : (
@@ -1285,12 +1285,12 @@ export default function ResumeAnalysisPage() {
                 </div>
 
                 <div>
-                  <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider flex items-center gap-1 mb-2">
-                    <Award className="w-3.5 h-3.5 text-brand-400" /> Missing Preferred Skills
+                  <span className="text-[14px] font-semibold text-[var(--text-secondary)] flex items-center gap-1 mb-2">
+                    <Award className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" /> Missing Preferred Skills
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {(analysisData?.missing_preferred_skills || []).length === 0 ? (
-                      <p className="text-xs text-ink-muted italic">None flagged.</p>
+                      <p className="text-[15px] text-[var(--text-muted)] italic">None flagged.</p>
                     ) : (
                       (analysisData?.missing_preferred_skills || []).map((skill, idx) => (
                         <div
@@ -1313,16 +1313,16 @@ export default function ResumeAnalysisPage() {
           {analysisData?.contextual_suggestions?.length > 0 && (
             <div className="saas-card p-6 space-y-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-brand-400" />
-                <h3 className="text-sm font-semibold text-ink-primary">
+                <Sparkles className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
+                <h3 className="type-card-title text-[var(--text-primary)]">
                   Contextual Semantic Suggestions
                 </h3>
-                <span className="text-[10px] bg-brand-500/15 text-brand-400 border border-brand-500/25 px-2 py-0.5 rounded font-mono">
+                <span className="text-xs bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/25 px-2 py-0.5 rounded font-mono">
                   Sentence Transformers
                 </span>
               </div>
 
-              <p className="text-xs text-ink-secondary leading-relaxed">
+              <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
                 Related competencies inferred from project context that were not listed explicitly:
               </p>
 
@@ -1334,11 +1334,11 @@ export default function ResumeAnalysisPage() {
                   >
                     <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
                       <span>{item.skill}</span>
-                      <span className="text-[10px] text-brand-400 font-mono">
+                      <span className="text-xs text-[var(--cp-cyan-bright)] font-mono">
                         Confidence: {Math.round(item.confidence_score * 100)}%
                       </span>
                     </div>
-                    <p className="text-xs text-ink-secondary leading-relaxed">
+                    <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
                       {item.contextual_rationale}
                     </p>
                   </div>
@@ -1359,7 +1359,7 @@ export default function ResumeAnalysisPage() {
             analysisData?.improvement_suggestions?.length > 0 ||
             analysisData?.next_steps?.length > 0) && (
             <div className="saas-card p-6 space-y-4">
-              <h3 className="text-base font-semibold text-ink-primary">Detailed Audit Findings</h3>
+              <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">Detailed Audit Findings</h3>
 
               {analysisData?.strengths?.length > 0 && (
                 <div className="border border-emerald-500/25 rounded-xl overflow-hidden bg-emerald-500/5">
@@ -1371,10 +1371,10 @@ export default function ResumeAnalysisPage() {
                     <div className="flex items-center gap-3">
                       <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                       <div>
-                        <h4 className="text-sm font-semibold text-ink-primary">
+                        <h4 className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                           Key Strengths ({analysisData.strengths.length})
                         </h4>
-                        <p className="text-xs text-ink-secondary">
+                        <p className="text-[15px] text-[var(--text-secondary)]">
                           Verified strong areas in your document
                         </p>
                       </div>
@@ -1394,7 +1394,7 @@ export default function ResumeAnalysisPage() {
                           className="bg-surface p-3.5 rounded-lg border border-emerald-500/20"
                         >
                           <h5 className="text-xs font-semibold text-emerald-400">{s.title}</h5>
-                          <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
+                          <p className="text-[15px] text-[var(--text-secondary)] mt-1 leading-relaxed">
                             {s.description}
                           </p>
                         </div>
@@ -1412,12 +1412,12 @@ export default function ResumeAnalysisPage() {
                     className="w-full p-4 flex items-center justify-between text-left hover:bg-amber-500/10 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <AlertTriangle className="w-5 h-5 text-brand-400 shrink-0" />
+                      <AlertTriangle className="w-5 h-5 text-[var(--cp-cyan-bright)] shrink-0" />
                       <div>
-                        <h4 className="text-sm font-semibold text-ink-primary">
+                        <h4 className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                           Recommended Improvements ({analysisData.improvement_suggestions.length})
                         </h4>
-                        <p className="text-xs text-ink-secondary">
+                        <p className="text-[15px] text-[var(--text-secondary)]">
                           Actionable revisions to strengthen your resume
                         </p>
                       </div>
@@ -1437,7 +1437,7 @@ export default function ResumeAnalysisPage() {
                           className="bg-surface p-3.5 rounded-lg border border-amber-500/20"
                         >
                           <h5 className="text-xs font-semibold text-brand-300">{item.title}</h5>
-                          <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
+                          <p className="text-[15px] text-[var(--text-secondary)] mt-1 leading-relaxed">
                             {item.description}
                           </p>
                         </div>
@@ -1450,12 +1450,12 @@ export default function ResumeAnalysisPage() {
               {analysisData?.next_steps?.length > 0 && (
                 <div className="border border-border rounded-xl overflow-hidden bg-surface-inset/60">
                   <div className="p-4 flex items-center gap-3 border-b border-border">
-                    <Target className="w-5 h-5 text-brand-400 shrink-0" />
+                    <Target className="w-5 h-5 text-[var(--cp-cyan-bright)] shrink-0" />
                     <div>
-                      <h4 className="text-sm font-semibold text-ink-primary">
+                      <h4 className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                         Recommended Next Steps
                       </h4>
-                      <p className="text-xs text-ink-secondary">
+                      <p className="text-[15px] text-[var(--text-secondary)]">
                         Prioritized actions derived from your skill gap audit
                       </p>
                     </div>
@@ -1467,7 +1467,7 @@ export default function ResumeAnalysisPage() {
                         key={idx}
                         className="bg-surface p-3 rounded-lg border border-border flex items-start gap-2.5"
                       >
-                        <span className="w-5 h-5 rounded-full bg-brand-500 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-5 h-5 rounded-full bg-brand-500 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
                         <span className="text-xs text-ink-primary font-medium leading-relaxed">
@@ -1483,14 +1483,14 @@ export default function ResumeAnalysisPage() {
         </>
       ) : (
         <div className="saas-card border-dashed border-border-strong p-10 sm:p-14 text-center space-y-4">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-brand-500/12 border border-brand-500/25 text-brand-400 flex items-center justify-center">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] flex items-center justify-center">
             <Sparkles className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-ink-primary">No Resume Analysis Run Yet</h3>
-            <p className="text-xs text-ink-secondary max-w-lg mx-auto mt-1.5 leading-relaxed">
+            <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">No Resume Analysis Run Yet</h3>
+            <p className="text-[15px] text-[var(--text-secondary)] max-w-lg mx-auto mt-1.5 leading-relaxed">
               Select a resume document and choose a curated role or custom Job Description above,
-              then click <strong className="text-brand-400">Run AI Analysis</strong> to view
+              then click <strong className="text-[var(--cp-cyan-bright)]">Run AI Analysis</strong> to view
               authentic scoring and skill gap evidence.
             </p>
           </div>
@@ -1499,10 +1499,10 @@ export default function ResumeAnalysisPage() {
 
       <div className="saas-card saas-gradient-hero p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <h3 className="text-base font-semibold text-ink-primary">
+          <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
             Ready to practice interview responses?
           </h3>
-          <p className="text-xs text-ink-secondary mt-1">
+          <p className="text-[15px] text-[var(--text-secondary)] mt-1">
             Simulate role-specific technical and behavioral interviews with structured feedback.
           </p>
         </div>
@@ -1510,7 +1510,7 @@ export default function ResumeAnalysisPage() {
           to={`/dashboard/mock-interview?role=${encodeURIComponent(
             analysisData?.target_role || targetRole
           )}`}
-          className="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2 shrink-0 transition-colors"
+          className="cosmic-btn-primary px-5 py-2.5 text-sm shrink-0"
         >
           <Terminal className="w-4 h-4" />
           <span>Start Mock Interview →</span>

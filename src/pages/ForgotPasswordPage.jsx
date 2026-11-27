@@ -1,7 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, CheckCircle2, Compass, Mail, Send } from 'lucide-react'
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  Info,
+  Loader2,
+  Mail,
+  Rocket,
+  Send,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import CosmicBackground from '../components/cosmic/CosmicBackground'
 
 export default function ForgotPasswordPage() {
   const { resetPassword, isConfigured } = useAuth()
@@ -36,60 +46,84 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col justify-center px-4 py-12 relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-28 left-1/2 -translate-x-1/2 h-72 w-96 rounded-full bg-brand-500/12 blur-3xl" />
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-10 overflow-x-hidden">
+      <CosmicBackground variant="hero" />
+
+      <div className="relative z-10 w-full max-w-[520px] mb-3.5 sm:mb-4 flex items-center justify-between">
+        <Link
+          to="/login"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A9B8D0] hover:text-[#F4F7FF] transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 text-[#55D6FF]" />
+          Back to Sign In
+        </Link>
       </div>
 
-      <div className="relative mx-auto w-full max-w-md space-y-6">
-        <div className="flex justify-center">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/25">
-              <Compass className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-ink-primary">
-              CareerPilot <span className="text-brand-400">AI</span>
-            </span>
-          </Link>
-        </div>
+      <main className="relative z-10 w-full max-w-[520px] animate-fade-in">
+        <section
+          aria-label="Reset password for CareerPilot AI"
+          className="earth-glass-panel px-6 py-8 sm:px-11 sm:py-10"
+        >
+          {/* Centered CareerPilot AI Crest */}
+          <div className="text-center mb-6 sm:mb-7">
+            <Link to="/" className="inline-flex flex-col items-center group focus:outline-none">
+              <div className="relative flex items-center justify-center w-14 h-14 mb-3.5">
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#55D6FF]/30 via-[#347DFF]/20 to-[#6957E8]/30 blur-md opacity-85 group-hover:opacity-100 transition-opacity"
+                />
+                <span className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-b from-[#10264B]/95 to-[#08142A]/95 border border-[#55D6FF]/45 shadow-[0_0_24px_rgba(57,197,255,0.28),inset_0_1px_0_rgba(186,236,255,0.4)] group-hover:border-[#55D6FF]/75 transition-all">
+                  <Rocket
+                    className="w-6 h-6 text-[#55D6FF] drop-shadow-[0_0_10px_rgba(85,214,255,0.65)]"
+                    strokeWidth={2}
+                  />
+                </span>
+              </div>
+              <span className="font-heading text-xl font-bold tracking-[-0.02em] text-[#F4F7FF]">
+                CareerPilot{' '}
+                <span className="bg-gradient-to-r from-[#55D6FF] via-[#7CCBFF] to-[#9E94FF] bg-clip-text text-transparent">
+                  AI
+                </span>
+              </span>
+            </Link>
+          </div>
 
-        <div className="saas-card p-7 sm:p-8 space-y-6">
           {submitted ? (
-            <div className="text-center space-y-4">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/12 text-emerald-400">
+            <div className="text-center space-y-5">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#55D6FF]/35 bg-[#39C5FF]/12 text-[#55D6FF]">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
-              <div className="space-y-1.5">
-                <h1 className="text-xl font-bold text-ink-primary">Check your inbox</h1>
-                <p className="text-sm text-ink-secondary leading-relaxed">
-                  If an account matches <strong className="text-ink-primary">{email}</strong>, we
-                  sent a password reset link. Follow that link to choose a new password.
+              <div className="space-y-2">
+                <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F4F7FF]">
+                  Check your inbox
+                </h1>
+                <p className="text-[15px] text-[#A9B8D0] leading-relaxed">
+                  If an account matches <strong className="text-[#F4F7FF]">{email}</strong>, we
+                  sent a password reset link. Open it to set a new password.
                 </p>
               </div>
-              <Link
-                to="/login"
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
-              >
+              <Link to="/login" className="earth-btn-primary w-full h-[50px] text-base">
                 <ArrowLeft className="h-4 w-4" />
                 <span>Back to Sign In</span>
               </Link>
             </div>
           ) : (
             <>
-              <div className="space-y-1.5">
-                <h1 className="text-xl font-bold text-ink-primary">Reset your password</h1>
-                <p className="text-sm text-ink-secondary">
-                  Enter the email address registered with CareerPilot AI and we&apos;ll send a
-                  recovery link.
+              <div className="text-center space-y-1.5 mb-6">
+                <h1 className="type-page-title text-[#F4F7FF]">
+                  Reset password
+                </h1>
+                <p className="text-[15px] text-[#A9B8D0] leading-relaxed">
+                  Enter your registered email address and we&apos;ll send a recovery link.
                 </p>
               </div>
 
               {!isConfigured && (
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+                <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#08142A]/75 border border-[#4BADFF]/25 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#A9B8D0]">
+                  <Info className="h-4 w-4 shrink-0 text-[var(--accent-warm)] mt-0.5" />
                   <span>
-                    Supabase Auth is not configured in this environment, so password reset emails
-                    cannot be dispatched.
+                    Supabase Auth is not configured in this environment, so recovery emails cannot
+                    be sent.
                   </span>
                 </div>
               )}
@@ -97,58 +131,65 @@ export default function ForgotPasswordPage() {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex items-start gap-2.5"
+                  className="mb-5 flex items-start gap-2.5 rounded-xl bg-rose-500/14 border border-rose-400/40 px-3.5 py-2.5 text-sm text-rose-100"
                 >
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-300 mt-0.5" />
                   <span>{error}</span>
                 </div>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="forgot-email"
-                    className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5"
-                  >
-                    Email Address
+                <div className="relative">
+                  <label htmlFor="forgot-email" className="sr-only">
+                    Email address
                   </label>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
-                    <input
-                      id="forgot-email"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-border bg-surface-inset pl-10 pr-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-                    />
-                  </div>
+                  <Mail
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#A9B8D0]"
+                    strokeWidth={1.9}
+                  />
+                  <input
+                    id="forgot-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@university.edu"
+                    className="earth-input w-full h-[50px] sm:h-[54px] rounded-xl pl-12 pr-4 text-base"
+                  />
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:opacity-60 px-5 py-3 text-sm font-semibold text-white transition-colors"
+                  className="earth-btn-primary w-full h-[50px] sm:h-[54px] text-base disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  <Send className="h-4 w-4" />
-                  <span>{loading ? 'Sending Reset Link...' : 'Send Reset Link'}</span>
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Sending Reset Link...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      <span>Send Reset Link</span>
+                    </>
+                  )}
                 </button>
               </form>
 
-              <div className="pt-2 border-t border-border text-center">
+              <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] text-center text-[15px] text-[#A9B8D0]">
+                Remembered your password?{' '}
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary hover:text-ink-primary transition-colors"
+                  className="font-semibold text-[#55D6FF] hover:text-[#F4F7FF] transition-colors"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  <span>Back to Sign In</span>
+                  Sign in
                 </Link>
               </div>
             </>
           )}
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   )
 }

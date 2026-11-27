@@ -145,7 +145,7 @@ export function ToastProvider({ children }) {
 
                   <div className="min-w-0 flex-1">
                     {item.title && (
-                      <p className="text-sm font-semibold leading-snug text-ink-primary">
+                      <p className="text-[15.5px] font-semibold leading-snug text-ink-primary">
                         {item.title}
                       </p>
                     )}

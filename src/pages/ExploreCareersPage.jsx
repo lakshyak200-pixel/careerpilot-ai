@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
+import CosmicBackground from '../components/cosmic/CosmicBackground'
 import SearchBar from '../components/common/SearchBar'
 import CareerCard from '../components/common/CareerCard'
 import SectionHeader from '../components/common/SectionHeader'
@@ -43,7 +44,7 @@ export default function ExploreCareersPage() {
 
   const isInsideDashboard = location.pathname.startsWith('/dashboard')
 
-  // All hooks must remain above the authenticated public-route redirect.
+  // All hooks must remain above the authenticated redirect.
   const [roles, setRoles] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -193,29 +194,29 @@ export default function ExploreCareersPage() {
       className={
         isInsideDashboard
           ? 'space-y-6'
-          : 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8'
+          : 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-28 pb-16 space-y-8'
       }
     >
       <SectionHeader
         badge="Backend Role Catalog"
         title="Explore Target Career Roles"
-        subtitle="Inspect structured role definitions, required vs. preferred skills, and scoring weights loaded directly from GET /api/job-roles."
+        subtitle="Browse curated role benchmarks, required and preferred skills, and scoring weights fetched from GET /api/job-roles."
         icon={Compass}
         action={
           <button
             type="button"
             onClick={fetchRoles}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface hover:bg-surface-elevated px-3.5 py-2 text-xs font-semibold text-ink-primary disabled:opacity-60 transition-colors"
+            className="cosmic-btn-secondary px-4 py-2 text-sm disabled:opacity-60 cursor-pointer"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh Catalog</span>
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </button>
         }
       />
 
-      {/* Search & Controls Panel */}
-      <div className="saas-card p-4 sm:p-5 space-y-4">
+      {/* Filter Bar */}
+      <div className="cosmic-surface p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-center">
           <div className="lg:col-span-6">
             <SearchBar
@@ -227,12 +228,12 @@ export default function ExploreCareersPage() {
           </div>
 
           <div className="lg:col-span-3 flex items-center gap-2">
-            <Filter className="h-4 w-4 text-ink-muted shrink-0" />
+            <Filter className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
             <select
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
               aria-label="Filter by experience level"
-              className="w-full rounded-xl border border-border bg-surface-inset px-3 py-2.5 text-sm text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="earth-input text-[15px]"
             >
               {difficulties.map((level) => (
                 <option key={level} value={level}>
@@ -243,12 +244,12 @@ export default function ExploreCareersPage() {
           </div>
 
           <div className="lg:col-span-3 flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-ink-muted shrink-0" />
+            <SlidersHorizontal className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort roles"
-              className="w-full rounded-xl border border-border bg-surface-inset px-3 py-2.5 text-sm text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="earth-input text-[15px]"
             >
               <option value="title">Sort: Title (A–Z)</option>
               <option value="skills-desc">Sort: Most Skills First</option>
@@ -257,9 +258,8 @@ export default function ExploreCareersPage() {
           </div>
         </div>
 
-        {/* Dynamic Category Chips */}
         {categories.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-border/70">
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[var(--border-subtle)]">
             {categories.map((category) => {
               const isSelected = selectedCategory === category
               return (
@@ -267,10 +267,10 @@ export default function ExploreCareersPage() {
                   key={category}
                   type="button"
                   onClick={() => setSelectedCategory(category)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  className={`rounded-lg px-3.5 py-2 min-h-[38px] text-sm font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-brand-500 text-white shadow-sm'
-                      : 'border border-border bg-surface-elevated/60 text-ink-secondary hover:text-ink-primary hover:border-border-strong'
+                      ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--border-strong)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] border border-transparent'
                   }`}
                 >
                   {category}
@@ -281,24 +281,21 @@ export default function ExploreCareersPage() {
         )}
       </div>
 
-      {/* States: Loading / Error / Empty / Grid */}
       {loading ? (
-        <LoadingSkeleton count={6} className="h-48" />
+        <LoadingSkeleton count={6} className="h-52" />
       ) : error ? (
-        <div className="saas-card border-rose-500/30 bg-rose-500/5 p-8 text-center space-y-4">
+        <div className="cosmic-surface border-rose-500/30 bg-rose-500/8 p-8 text-center space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
             <AlertCircle className="h-6 w-6" />
           </div>
           <div className="max-w-lg mx-auto space-y-1.5">
-            <h3 className="text-base font-semibold text-ink-primary">
-              Could not load job roles catalog
-            </h3>
-            <p className="text-sm text-ink-secondary">{error}</p>
+            <h3 className="type-card-title text-ink-primary">Could not load job roles catalog</h3>
+            <p className="type-supporting text-[var(--cp-text-secondary)]">{error}</p>
           </div>
           <button
             type="button"
             onClick={fetchRoles}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors"
+            className="cosmic-btn-primary px-5 py-2.5 text-sm cursor-pointer"
           >
             <RefreshCw className="h-4 w-4" />
             <span>Retry Request</span>
@@ -308,21 +305,19 @@ export default function ExploreCareersPage() {
         <EmptyState
           icon={Compass}
           title={
-            roles.length === 0
-              ? 'No career roles available'
-              : 'No roles match your current filters'
+            roles.length === 0 ? 'No career roles available' : 'No roles match your filters'
           }
           description={
             roles.length === 0
               ? 'The backend returned an empty role catalog.'
-              : 'Try clearing your search term or switching category and experience filters.'
+              : 'Clear your search query or change the selected category or experience filters.'
           }
           action={
             roles.length > 0 ? (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors"
+                className="cosmic-btn-primary px-5 py-2.5 text-sm cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -331,23 +326,23 @@ export default function ExploreCareersPage() {
         />
       ) : (
         <>
-          <div className="flex items-center justify-between text-xs text-ink-muted px-1">
+          <div className="flex items-center justify-between text-sm text-ink-muted px-1">
             <span>
               Showing <strong className="text-ink-primary">{filteredRoles.length}</strong> of{' '}
-              <strong className="text-ink-primary">{roles.length}</strong> backend role definitions
+              <strong className="text-ink-primary">{roles.length}</strong> roles
             </span>
             {(searchQuery || selectedCategory !== 'All Roles' || selectedDifficulty !== 'All') && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+                className="font-medium text-[#72CFFF] hover:underline cursor-pointer"
               >
                 Clear filters
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredRoles.map((role) => (
               <CareerCard
                 key={role.slug}
@@ -368,25 +363,25 @@ export default function ExploreCareersPage() {
       {/* Role Detail Modal */}
       {activeRole && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#020817]/82 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="role-modal-title"
           onClick={() => setActiveRole(null)}
         >
           <div
-            className="saas-card w-full max-w-2xl max-h-[88vh] overflow-y-auto bg-surface border border-border-strong shadow-2xl"
+            className="earth-glass-panel w-full max-w-2xl max-h-[88vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-border bg-surface/95 backdrop-blur px-6 py-4">
+            <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--ui-surface)]/95 backdrop-blur px-6 py-5">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="saas-badge-brand">{activeRole.category || 'Role'}</span>
-                  <span className="rounded-md border border-border bg-surface-elevated px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                  <span className="cosmic-badge-cyan">{activeRole.category || 'Role'}</span>
+                  <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--ui-bg)] px-2.5 py-0.5 text-xs text-ink-secondary">
                     {formatExperienceLevel(activeRole.experience_level)}
                   </span>
                 </div>
-                <h2 id="role-modal-title" className="text-xl font-bold text-ink-primary">
+                <h2 id="role-modal-title" className="font-heading text-xl sm:text-2xl font-semibold text-[var(--cp-text-primary)]">
                   {activeRole.title}
                 </h2>
               </div>
@@ -395,7 +390,7 @@ export default function ExploreCareersPage() {
                 type="button"
                 onClick={() => setActiveRole(null)}
                 aria-label="Close role details"
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-elevated hover:text-ink-primary transition-colors"
+                className="rounded-lg p-1.5 text-ink-muted hover:bg-[var(--ui-surface-raised)] hover:text-ink-primary transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -403,37 +398,31 @@ export default function ExploreCareersPage() {
 
             <div className="p-6 space-y-6">
               {activeRole.description && (
-                <p className="text-sm text-ink-secondary leading-relaxed">
+                <p className="type-supporting text-[var(--cp-text-secondary)] leading-relaxed">
                   {activeRole.description}
                 </p>
               )}
 
-              {/* Scoring Weights */}
               {activeRole.scoring_weights && (
-                <div className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface-inset p-4">
+                <div className="grid grid-cols-2 gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--ui-bg)]/90 p-4">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                      Required Skills Weight
-                    </p>
-                    <p className="mt-1 text-lg font-bold text-brand-400">
+                    <p className="text-[15px] font-medium text-ink-muted">Required Skills Weight</p>
+                    <p className="mt-1 text-xl font-bold text-[var(--accent-primary)]">
                       {Math.round((activeRole.scoring_weights.required_percentage || 0) * 100)}%
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                      Preferred Skills Weight
-                    </p>
-                    <p className="mt-1 text-lg font-bold text-ink-primary">
+                    <p className="text-[15px] font-medium text-ink-muted">Preferred Skills Weight</p>
+                    <p className="mt-1 text-xl font-bold text-[#8174FF]">
                       {Math.round((activeRole.scoring_weights.preferred_percentage || 0) * 100)}%
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* Required Skills */}
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                  <CheckCircle2 className="h-4 w-4 text-brand-400" />
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-sm font-medium text-ink-primary">
+                  <CheckCircle2 className="h-4 w-4 text-[var(--accent-primary)]" />
                   <span>
                     Required Skills ({normalizeSkillNames(activeRole.required_skills).length})
                   </span>
@@ -442,7 +431,7 @@ export default function ExploreCareersPage() {
                   {normalizeSkillNames(activeRole.required_skills).map((skill) => (
                     <span
                       key={skill}
-                      className="rounded-lg border border-brand-500/30 bg-brand-500/10 px-2.5 py-1 text-xs font-medium text-brand-300"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[rgba(101,201,232,0.12)] px-3 py-1 text-sm text-[var(--text-primary)]"
                     >
                       {skill}
                     </span>
@@ -450,11 +439,10 @@ export default function ExploreCareersPage() {
                 </div>
               </div>
 
-              {/* Preferred Skills */}
               {normalizeSkillNames(activeRole.preferred_skills).length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    <Sparkles className="h-4 w-4 text-emerald-400" />
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-ink-primary">
+                    <Sparkles className="h-4 w-4 text-[#8174FF]" />
                     <span>
                       Preferred Skills ({normalizeSkillNames(activeRole.preferred_skills).length})
                     </span>
@@ -463,7 +451,7 @@ export default function ExploreCareersPage() {
                     {normalizeSkillNames(activeRole.preferred_skills).map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-lg border border-border bg-surface-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary"
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--ui-bg)] px-3 py-1 text-sm text-ink-secondary"
                       >
                         {skill}
                       </span>
@@ -472,13 +460,13 @@ export default function ExploreCareersPage() {
                 </div>
               )}
 
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-border">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-[var(--border-subtle)]">
                 <Link
                   to={user ? '/dashboard/skill-gap' : '/login'}
                   onClick={() => setActiveRole(null)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated hover:bg-surface px-4 py-2.5 text-xs font-semibold text-ink-primary transition-colors"
+                  className="cosmic-btn-secondary px-4 py-2.5 text-sm"
                 >
-                  <Target className="h-4 w-4 text-brand-400" />
+                  <Target className="h-4 w-4 text-[var(--accent-primary)]" />
                   <span>Check Skill Gap</span>
                 </Link>
                 <Link
@@ -488,7 +476,7 @@ export default function ExploreCareersPage() {
                       : '/login'
                   }
                   onClick={() => setActiveRole(null)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-5 py-2.5 text-xs font-semibold text-white transition-colors"
+                  className="cosmic-btn-primary px-5 py-2.5 text-sm"
                 >
                   <span>Analyze Resume for This Role</span>
                   <ArrowRight className="h-4 w-4" />
@@ -506,9 +494,10 @@ export default function ExploreCareersPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink-primary">
+    <div className="relative min-h-screen flex flex-col bg-canvas text-ink-primary">
+      <CosmicBackground variant="workspace" />
       <Navbar />
-      <main className="flex-1">{pageBody}</main>
+      <main className="relative z-10 flex-1">{pageBody}</main>
       <Footer />
     </div>
   )

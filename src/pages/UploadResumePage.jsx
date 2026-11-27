@@ -720,7 +720,7 @@ export default function UploadResumePage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
       <SectionHeader
         badge="PyMuPDF + spaCy NER"
         title="CV Upload & Resume Parser"
@@ -733,7 +733,7 @@ export default function UploadResumePage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface hover:bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-primary transition-colors cursor-pointer"
           >
             <span>Go to AI Analysis</span>
-            <ChevronRight className="w-3.5 h-3.5 text-brand-400" />
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
           </button>
         }
       />
@@ -741,9 +741,9 @@ export default function UploadResumePage() {
       {/* Pipeline Info Banner */}
       <div className="saas-card p-4 flex items-start gap-3">
         <div className="w-8 h-8 rounded-xl bg-brand-500/12 border border-brand-500/25 flex items-center justify-center shrink-0">
-          <Cpu className="w-4 h-4 text-brand-400" />
+          <Cpu className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
         </div>
-        <div className="text-xs text-ink-secondary leading-relaxed">
+        <div className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
           <strong className="text-ink-primary">FastAPI + Supabase Storage Pipeline:</strong> Uploaded
           resumes are checked against a 5 MB limit, stored under user-scoped paths (
           <code className="text-brand-300 bg-surface-inset px-1.5 py-0.5 rounded border border-border">
@@ -790,7 +790,7 @@ export default function UploadResumePage() {
                 fileInputRef.current?.click()
               }
             }}
-            className={`rounded-2xl border-2 border-dashed p-10 text-center cursor-pointer transition-all ${
+            className={`rounded-2xl border-2 border-dashed p-7 text-center cursor-pointer transition-all ${
               isDragging
                 ? 'border-brand-500 bg-brand-500/10 scale-[0.99]'
                 : 'border-border-strong bg-surface hover:border-brand-500/60 hover:bg-surface-elevated/60'
@@ -804,18 +804,18 @@ export default function UploadResumePage() {
               className="hidden"
             />
 
-            <div className="w-16 h-16 rounded-2xl bg-brand-500/12 border border-brand-500/25 text-brand-400 mx-auto flex items-center justify-center mb-4">
+            <div className="w-16 h-16 rounded-2xl bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] mx-auto flex items-center justify-center mb-4">
               <UploadCloud className="w-8 h-8" />
             </div>
 
-            <h3 className="text-base font-semibold text-ink-primary">
+            <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
               Drag and drop your resume file here
             </h3>
-            <p className="text-xs text-ink-secondary mt-1.5">
-              or <span className="text-brand-400 font-semibold underline">browse from device</span>
+            <p className="text-[15px] text-[var(--text-secondary)] mt-1.5">
+              or <span className="text-[var(--cp-cyan-bright)] font-semibold underline">browse from device</span>
             </p>
 
-            <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 bg-surface-inset border border-border rounded-full text-[11px] text-ink-muted">
+            <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 bg-surface-inset border border-border rounded-full text-[14px] text-[var(--text-secondary)]">
               <span>PDF, DOCX, TXT</span>
               <span>•</span>
               <span>Max 5 MB</span>
@@ -824,19 +824,71 @@ export default function UploadResumePage() {
             </div>
           </div>
 
+          {/* 3-Stage Parsing Overview (fills left column cleanly before a file is selected) */}
+          {!selectedFile && !extractedData && (
+            <div className="saas-card p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                <h3 className="type-card-title text-[var(--text-primary)]">
+                  How CV Parsing &amp; Extraction Works
+                </h3>
+                <span className="text-[13px] font-mono text-[var(--accent-primary)]">
+                  3-Step Pipeline
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  {
+                    step: '01',
+                    title: 'Document Parsing',
+                    desc: 'Extracts raw layout text cleanly from PDF, DOCX, or TXT files.',
+                    color: 'text-[#5cd4f5] border-[rgba(92,212,245,0.28)] bg-[rgba(92,212,245,0.10)]',
+                  },
+                  {
+                    step: '02',
+                    title: 'spaCy NER V2',
+                    desc: 'Identifies technical skills, degrees, projects, and experience.',
+                    color: 'text-[#a78bfa] border-[rgba(167,139,250,0.28)] bg-[rgba(167,139,250,0.10)]',
+                  },
+                  {
+                    step: '03',
+                    title: 'Review & Sync',
+                    desc: 'Edit any extracted field before saving to your active profile.',
+                    color: 'text-[#4ade9a] border-[rgba(74,222,154,0.28)] bg-[rgba(74,222,154,0.10)]',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--ui-bg)] p-4 space-y-2"
+                  >
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-md border font-mono text-xs font-semibold ${item.color}`}>
+                      Step {item.step}
+                    </span>
+                    <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                      {item.title}
+                    </h4>
+                    <p className="text-[14.5px] text-[var(--text-secondary)] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Selected File Upload Card */}
           {selectedFile && (
             <div className="saas-card p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-brand-500/12 border border-brand-500/25 text-brand-400 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="text-sm font-semibold text-ink-primary truncate">
+                    <h4 className="text-[16px] font-semibold text-[var(--text-primary)] truncate">
                       {selectedFile.name}
                     </h4>
-                    <p className="text-xs text-ink-muted">
+                    <p className="text-[15px] text-[var(--text-muted)]">
                       {selectedFile.size} • {selectedFile.uploadedAt}
                     </p>
                   </div>
@@ -860,11 +912,11 @@ export default function UploadResumePage() {
                 <div className="space-y-1.5 pt-1">
                   <div className="flex justify-between text-xs text-ink-secondary font-medium">
                     <span>{uploadStage || 'Processing document...'}</span>
-                    <span className="font-bold text-brand-400">{uploadProgress}%</span>
+                    <span className="font-bold text-[var(--cp-cyan-bright)]">{uploadProgress}%</span>
                   </div>
                   <div className="w-full h-2 bg-surface-inset rounded-full overflow-hidden border border-border">
                     <div
-                      className="h-full bg-gradient-to-r from-brand-500 to-amber-400 rounded-full transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-[#39C5FF] via-[#347DFF] to-[#8174FF] rounded-full transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -876,7 +928,7 @@ export default function UploadResumePage() {
                   type="button"
                   onClick={handleUploadAndParse}
                   disabled={isUploading}
-                  className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold text-xs rounded-xl shadow-lg shadow-brand-500/20 transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="cosmic-btn-primary px-6 py-3 text-sm disabled:opacity-50 cursor-pointer"
                 >
                   {isUploading ? (
                     <>
@@ -901,15 +953,15 @@ export default function UploadResumePage() {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-semibold text-ink-primary">
+                    <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
                       Review &amp; Correct Extracted Details
                     </h3>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-brand-500/15 text-brand-400 border border-brand-500/30">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/30">
                       Editable
                     </span>
                     {activeResumeRecord?.processing_status && (
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${
                           activeResumeRecord.processing_status === 'completed'
                             ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                             : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
@@ -919,7 +971,7 @@ export default function UploadResumePage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-ink-secondary mt-1">
+                  <p className="text-[15px] text-[var(--text-secondary)] mt-1">
                     Verify extracted skills, education, projects, and work experience before running
                     role alignment analysis.
                   </p>
@@ -935,7 +987,7 @@ export default function UploadResumePage() {
                     {isSavingCorrections ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Save className="w-3.5 h-3.5 text-brand-400" />
+                      <Save className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                     )}
                     <span>Save Corrections</span>
                   </button>
@@ -950,7 +1002,7 @@ export default function UploadResumePage() {
                         },
                       })
                     }
-                    className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="cosmic-btn-primary px-4 py-2 text-xs cursor-pointer"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Run AI Analysis</span>
@@ -974,7 +1026,7 @@ export default function UploadResumePage() {
                 </div>
               )}
 
-              <div className="flex gap-2 border-b border-border pb-2.5">
+              <div className="flex gap-2 border-b border-[rgba(164,179,204,0.14)] pb-2.5">
                 {[
                   { id: 'review', label: 'Structured Form View' },
                   { id: 'json', label: 'Raw JSON Metadata' },
@@ -983,10 +1035,10 @@ export default function UploadResumePage() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                       activeTab === tab.id
-                        ? 'bg-brand-500 text-white'
-                        : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
+                        ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--accent-primary)]'
+                        : 'text-ink-muted hover:text-ink-primary hover:bg-[var(--ui-surface)]'
                     }`}
                   >
                     {tab.label}
@@ -999,7 +1051,7 @@ export default function UploadResumePage() {
                   {/* Contact */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
                         Full Name
                       </label>
                       <input
@@ -1013,7 +1065,7 @@ export default function UploadResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
                         Email Address
                       </label>
                       <input
@@ -1027,7 +1079,7 @@ export default function UploadResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-ink-muted mb-1">
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
                         Phone Number
                       </label>
                       <input
@@ -1046,10 +1098,10 @@ export default function UploadResumePage() {
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-brand-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Technical Skills ({extractedData.technical_skills?.length || 0})</span>
                       </span>
-                      <span className="text-[11px] text-ink-muted">Click × to remove</span>
+                      <span className="text-[14px] text-[var(--text-muted)]">Click × to remove</span>
                     </div>
 
                     <div className="flex flex-wrap gap-2 p-3 bg-surface-inset border border-border rounded-xl min-h-[52px]">
@@ -1063,7 +1115,7 @@ export default function UploadResumePage() {
                             type="button"
                             onClick={() => handleRemoveSkill(skill, 'tech')}
                             aria-label={`Remove ${skill}`}
-                            className="text-ink-muted hover:text-brand-400 cursor-pointer"
+                            className="text-ink-muted hover:text-[var(--cp-cyan-bright)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1072,7 +1124,7 @@ export default function UploadResumePage() {
 
                       {(!extractedData.technical_skills ||
                         extractedData.technical_skills.length === 0) && (
-                        <span className="text-xs text-ink-muted italic py-1">
+                        <span className="text-[14px] text-[var(--text-muted)] italic py-1">
                           No technical skills detected. Add skills below.
                         </span>
                       )}
@@ -1094,7 +1146,7 @@ export default function UploadResumePage() {
                         onClick={() => handleAddSkill('tech')}
                         className="px-3.5 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-xs font-semibold text-ink-primary rounded-xl flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-brand-400" />
+                        <Plus className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Add</span>
                       </button>
                     </div>
@@ -1104,10 +1156,10 @@ export default function UploadResumePage() {
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5 text-brand-400" />
+                        <Award className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Soft Skills ({extractedData.soft_skills?.length || 0})</span>
                       </span>
-                      <span className="text-[11px] text-ink-muted">Click × to remove</span>
+                      <span className="text-[14px] text-[var(--text-muted)]">Click × to remove</span>
                     </div>
 
                     <div className="flex flex-wrap gap-2 p-3 bg-surface-inset border border-border rounded-xl min-h-[52px]">
@@ -1121,7 +1173,7 @@ export default function UploadResumePage() {
                             type="button"
                             onClick={() => handleRemoveSkill(skill, 'soft')}
                             aria-label={`Remove ${skill}`}
-                            className="text-ink-muted hover:text-brand-400 cursor-pointer"
+                            className="text-ink-muted hover:text-[var(--cp-cyan-bright)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1129,7 +1181,7 @@ export default function UploadResumePage() {
                       ))}
 
                       {(!extractedData.soft_skills || extractedData.soft_skills.length === 0) && (
-                        <span className="text-xs text-ink-muted italic py-1">
+                        <span className="text-[14px] text-[var(--text-muted)] italic py-1">
                           No soft skills detected. Add skills below.
                         </span>
                       )}
@@ -1151,7 +1203,7 @@ export default function UploadResumePage() {
                         onClick={() => handleAddSkill('soft')}
                         className="px-3.5 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-xs font-semibold text-ink-primary rounded-xl flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-brand-400" />
+                        <Plus className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Add</span>
                       </button>
                     </div>
@@ -1161,13 +1213,13 @@ export default function UploadResumePage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                        <GraduationCap className="w-3.5 h-3.5 text-brand-400" />
+                        <GraduationCap className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Education History</span>
                       </span>
                       <button
                         type="button"
                         onClick={handleAddEducation}
-                        className="text-xs text-brand-400 hover:text-brand-300 font-semibold flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Add School</span>
@@ -1190,7 +1242,7 @@ export default function UploadResumePage() {
 
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pr-6">
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">
+                            <label className="text-[15px] font-medium text-ink-muted">
                               Institution / College
                             </label>
                             <input
@@ -1204,7 +1256,7 @@ export default function UploadResumePage() {
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">
+                            <label className="text-[15px] font-medium text-ink-muted">
                               Degree
                             </label>
                             <input
@@ -1218,7 +1270,7 @@ export default function UploadResumePage() {
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">
+                            <label className="text-[15px] font-medium text-ink-muted">
                               Field of Study / Major
                             </label>
                             <input
@@ -1235,7 +1287,7 @@ export default function UploadResumePage() {
 
                         <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">Year</label>
+                            <label className="text-[15px] font-medium text-ink-muted">Year</label>
                             <input
                               type="text"
                               value={edu.year || ''}
@@ -1245,7 +1297,7 @@ export default function UploadResumePage() {
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">
+                            <label className="text-[15px] font-medium text-ink-muted">
                               GPA / Percentage
                             </label>
                             <input
@@ -1265,13 +1317,13 @@ export default function UploadResumePage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-brand-400" />
+                        <BookOpen className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Projects</span>
                       </span>
                       <button
                         type="button"
                         onClick={handleAddProject}
-                        className="text-xs text-brand-400 hover:text-brand-300 font-semibold flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Add Project</span>
@@ -1293,7 +1345,7 @@ export default function UploadResumePage() {
                         </button>
 
                         <div className="pr-6">
-                          <label className="text-[11px] font-semibold text-ink-muted">
+                          <label className="text-[15px] font-medium text-ink-muted">
                             Project Title
                           </label>
                           <input
@@ -1306,7 +1358,7 @@ export default function UploadResumePage() {
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-semibold text-ink-muted">
+                          <label className="text-[15px] font-medium text-ink-muted">
                             Technologies (comma separated)
                           </label>
                           <input
@@ -1329,7 +1381,7 @@ export default function UploadResumePage() {
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-semibold text-ink-muted">
+                          <label className="text-[15px] font-medium text-ink-muted">
                             Description
                           </label>
                           <textarea
@@ -1350,14 +1402,14 @@ export default function UploadResumePage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                        <Briefcase className="w-3.5 h-3.5 text-brand-400" />
+                        <Briefcase className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Internships &amp; Work Experience</span>
                       </span>
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
                           onClick={() => handleAddExperience(true)}
-                          className="text-xs text-brand-400 hover:text-brand-300 font-semibold flex items-center gap-1 cursor-pointer"
+                          className="text-xs text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] font-semibold flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                           <span>Add Internship</span>
@@ -1365,7 +1417,7 @@ export default function UploadResumePage() {
                         <button
                           type="button"
                           onClick={() => handleAddExperience(false)}
-                          className="text-xs text-ink-secondary hover:text-ink-primary font-semibold flex items-center gap-1 cursor-pointer"
+                          className="text-[15px] text-[var(--text-secondary)] hover:text-ink-primary font-semibold flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                           <span>Add Full-Time</span>
@@ -1402,7 +1454,7 @@ export default function UploadResumePage() {
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-6">
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">Role</label>
+                            <label className="text-[15px] font-medium text-ink-muted">Role</label>
                             <input
                               type="text"
                               value={exp.role || ''}
@@ -1419,7 +1471,7 @@ export default function UploadResumePage() {
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-semibold text-ink-muted">
+                            <label className="text-[15px] font-medium text-ink-muted">
                               Organization / Company
                             </label>
                             <input
@@ -1440,7 +1492,7 @@ export default function UploadResumePage() {
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-semibold text-ink-muted">
+                          <label className="text-[15px] font-medium text-ink-muted">
                             Duration &amp; Description
                           </label>
                           <textarea
@@ -1465,7 +1517,7 @@ export default function UploadResumePage() {
                   {/* Certifications */}
                   <div className="space-y-2.5">
                     <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                      <Award className="w-3.5 h-3.5 text-brand-400" />
+                      <Award className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                       <span>Certifications</span>
                     </span>
 
@@ -1480,7 +1532,7 @@ export default function UploadResumePage() {
                             type="button"
                             onClick={() => handleRemoveCert(cert)}
                             aria-label={`Remove ${cert}`}
-                            className="text-ink-muted hover:text-brand-400 cursor-pointer"
+                            className="text-ink-muted hover:text-[var(--cp-cyan-bright)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1489,7 +1541,7 @@ export default function UploadResumePage() {
 
                       {(!extractedData.certifications ||
                         extractedData.certifications.length === 0) && (
-                        <span className="text-xs text-ink-muted italic py-1">
+                        <span className="text-[14px] text-[var(--text-muted)] italic py-1">
                           No certifications detected.
                         </span>
                       )}
@@ -1511,7 +1563,7 @@ export default function UploadResumePage() {
                         onClick={handleAddCert}
                         className="px-3.5 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-xs font-semibold text-ink-primary rounded-xl flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5 text-brand-400" />
+                        <Plus className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Add</span>
                       </button>
                     </div>
@@ -1530,16 +1582,16 @@ export default function UploadResumePage() {
         <div className="space-y-6">
           <div className="saas-card p-5 space-y-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-brand-500/12 border border-brand-500/25 text-brand-400 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] flex items-center justify-center">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-ink-primary">ATS Optimization Tips</h3>
-                <p className="text-[11px] text-ink-muted">Maximize parsing fidelity</p>
+                <h3 className="type-card-title text-[var(--text-primary)]">ATS Optimization Tips</h3>
+                <p className="text-[15px] text-[var(--text-muted)]">Maximize parsing fidelity</p>
               </div>
             </div>
 
-            <ul className="space-y-3 text-xs text-ink-secondary">
+            <ul className="space-y-3 text-[15px] text-[var(--text-secondary)]">
               {[
                 {
                   title: 'Single-column layout',
@@ -1559,7 +1611,7 @@ export default function UploadResumePage() {
                 },
               ].map((tip) => (
                 <li key={tip.title} className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
+                  <Check className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-ink-primary">{tip.title}:</strong> {tip.body}
                   </span>
@@ -1569,13 +1621,13 @@ export default function UploadResumePage() {
           </div>
 
           <div className="saas-card saas-gradient-hero p-5 space-y-3">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-400">
+            <span className="text-[14px] font-semibold tracking-normal text-[var(--cp-cyan-bright)]">
               Next Recommended Step
             </span>
-            <h3 className="text-sm font-semibold text-ink-primary">
+            <h3 className="type-card-title text-[var(--text-primary)]">
               Calculate Job Role Alignment
             </h3>
-            <p className="text-xs text-ink-secondary leading-relaxed">
+            <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
               Once your extracted skills look accurate, run AI Resume Analysis against target job
               benchmarks or a custom Job Description.
             </p>
@@ -1589,32 +1641,32 @@ export default function UploadResumePage() {
                   },
                 })
               }
-              className="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full cosmic-btn-primary py-2.5 text-sm cursor-pointer"
             >
               <span>Start AI Resume Analysis</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
           <div className="saas-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-ink-primary uppercase tracking-wider">
+              <h3 className="type-card-title text-[var(--text-primary)]">
                 Uploaded Resumes ({previousResumes.length})
               </h3>
               <button
                 type="button"
                 onClick={loadResumes}
                 aria-label="Refresh uploaded resumes"
-                className="text-ink-muted hover:text-brand-400 p-1 cursor-pointer"
+                className="text-ink-muted hover:text-[var(--cp-cyan-bright)] p-1 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
             {loadingHistory ? (
-              <p className="text-xs text-ink-muted italic">Loading uploaded documents...</p>
+              <p className="text-[15px] text-[var(--text-muted)] italic">Loading uploaded documents...</p>
             ) : previousResumes.length === 0 ? (
-              <p className="text-xs text-ink-muted italic">No resumes uploaded yet.</p>
+              <p className="text-[15px] text-[var(--text-muted)] italic">No resumes uploaded yet.</p>
             ) : (
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {previousResumes.map((r) => (
@@ -1631,10 +1683,10 @@ export default function UploadResumePage() {
                       onClick={() => handleReviewStoredResume(r)}
                       className="min-w-0 flex-1 text-left cursor-pointer"
                     >
-                      <p className="text-xs font-semibold text-ink-primary truncate hover:text-brand-400">
+                      <p className="text-[15px] font-semibold text-ink-primary truncate hover:text-[var(--cp-cyan-bright)]">
                         {r.file_name}
                       </p>
-                      <p className="text-[10px] text-ink-muted">
+                      <p className="text-[15px] text-[var(--text-muted)]">
                         {r.created_at || r.uploaded_at
                           ? new Date(r.created_at || r.uploaded_at).toLocaleDateString()
                           : 'Recent'}
@@ -1647,7 +1699,7 @@ export default function UploadResumePage() {
                         onClick={() => handleDownloadResume(r)}
                         disabled={downloadingId === r.id}
                         aria-label={`Download ${r.file_name}`}
-                        className="p-1.5 text-ink-muted hover:text-brand-400 rounded-lg cursor-pointer"
+                        className="p-1.5 text-ink-muted hover:text-[var(--cp-cyan-bright)] rounded-lg cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>

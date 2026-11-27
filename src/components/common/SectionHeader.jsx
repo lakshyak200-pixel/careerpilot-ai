@@ -16,22 +16,25 @@ export default function SectionHeader({
         isCenter ? 'items-center text-center' : 'sm:flex-row sm:items-end justify-between'
       } gap-4 mb-6`}
     >
-      <div className={isCenter ? 'max-w-2xl' : 'max-w-xl'}>
+      <div className={isCenter ? 'max-w-2xl' : 'max-w-2xl'}>
         {badge && (
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FF8C00]/10 border border-[#FF8C00]/30 text-[#FF8C00] text-xs font-bold uppercase tracking-wider mb-2">
+          <div className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--accent-warm)] mb-2">
             <Icon className="w-3.5 h-3.5" />
             <span>{badge}</span>
           </div>
         )}
-        <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight flex items-center gap-2">
-          <span className="w-1.5 h-5 bg-[#FF8C00] rounded-full inline-block" />
+        <h2 className="type-section-title text-[var(--text-primary)] flex items-center gap-3">
+          {!isCenter && (
+            <span className="w-1 h-6 bg-gradient-to-b from-[#65c9e8] to-[#a78bfa] rounded-full inline-block shrink-0" />
+          )}
           <span>{title}</span>
         </h2>
-        {subtitle && <p className="text-xs sm:text-sm text-[#A1A1AA] mt-1.5 leading-relaxed">{subtitle}</p>}
+        {subtitle && (
+          <p className="type-supporting text-[var(--text-secondary)] mt-2 leading-relaxed">{subtitle}</p>
+        )}
       </div>
 
       {action && <div className="shrink-0">{action}</div>}
     </div>
   )
 }
-

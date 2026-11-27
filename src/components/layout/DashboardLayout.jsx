@@ -1,18 +1,19 @@
-import { useState, useEffect, useRef } from 'react'
-import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
+  Activity,
+  AlertCircle,
+  CheckCircle2,
+  Compass,
+  Database,
   Menu,
   Search,
-  AlertCircle,
-  Compass,
-  Activity,
-  CheckCircle2,
-  Database,
   Server,
 } from 'lucide-react'
 import Sidebar from './Sidebar'
 import ProfileSwitcher from '../profile/ProfileSwitcher'
 import TargetRoleOnboardingModal from '../profile/TargetRoleOnboardingModal'
+import CosmicBackground from '../cosmic/CosmicBackground'
 import { useAuth } from '../../context/AuthContext'
 import { isSupabaseConfigured, supabase } from '../../utils/supabaseClient'
 import { API_BASE_URL } from '../../utils/apiClient'
@@ -34,7 +35,7 @@ export default function DashboardLayout() {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [statusOpen, setStatusOpen] = useState(false)
-  const [backendStatus, setBackendStatus] = useState('checking') // 'checking' | 'online' | 'offline'
+  const [backendStatus, setBackendStatus] = useState('checking')
   const [supabaseStatus, setSupabaseStatus] = useState(() =>
     isSupabaseConfigured() ? 'checking' : 'not-configured'
   )
@@ -47,7 +48,7 @@ export default function DashboardLayout() {
 
   const isDemoAccount = Boolean(user?.id?.startsWith('demo-'))
 
-  // Check real FastAPI health status via GET /health and real Supabase connection when popover opens or on mount
+  // Live FastAPI GET /health check & live Supabase connection query
   useEffect(() => {
     let active = true
     const healthUrl = `${API_BASE_URL.replace(/\/api$/, '')}/health`
@@ -69,7 +70,6 @@ export default function DashboardLayout() {
       Promise.resolve(supabase.from('profiles').select('id', { head: true }).limit(1))
         .then(({ error }) => {
           if (!active) return
-          // Network or CORS failure reports an error without a Postgres status code or explicitly Failed to fetch
           const isUnreachable =
             Boolean(error) &&
             (error.message?.toLowerCase().includes('failed to fetch') ||
@@ -90,9 +90,8 @@ export default function DashboardLayout() {
     }
   }, [isConfigured, statusOpen])
 
-  // Close status popover on outside click / Escape
   useEffect(() => {
-    if (!statusOpen) return
+    if (!statusOpen) return undefined
     const onClickOutside = (e) => {
       if (statusRef.current && !statusRef.current.contains(e.target)) {
         setStatusOpen(false)
@@ -127,7 +126,9 @@ export default function DashboardLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink-primary">
+    <div className="relative min-h-screen bg-canvas text-ink-primary">
+      <CosmicBackground variant="workspace" />
+
       <Sidebar
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen((prev) => !prev)}
@@ -135,63 +136,59 @@ export default function DashboardLayout() {
         onCollapseToggle={() => setIsCollapsed((prev) => !prev)}
       />
 
-      {/* Main Content Area */}
       <div
-        className={`transition-all duration-300 min-h-screen flex flex-col ${
+        className={`relative z-10 transition-all duration-300 min-h-screen flex flex-col ${
           isCollapsed ? 'lg:ml-20' : 'lg:ml-64'
         }`}
       >
-        {/* Top Header */}
-        <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-xl border-b border-white/10">
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 h-16">
+        <header className="sticky top-0 z-30 bg-[rgba(15,19,26,0.90)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-9 h-16 sm:h-[72px]">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setSidebarOpen((prev) => !prev)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2 text-ink-secondary hover:text-ink-primary hover:bg-white/5 rounded-xl border border-white/10 transition-colors cursor-pointer"
+                className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg border border-[var(--border-subtle)] transition-colors cursor-pointer"
               >
                 <Menu className="w-5 h-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-bold text-ink-primary tracking-tight flex items-center gap-2 truncate">
-                  <span className="w-1.5 h-4 bg-brand-500 rounded-full inline-block shrink-0" />
+                <h1 className="font-heading text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-tight flex items-center gap-2.5 truncate">
+                  <span className="w-1.5 h-5 bg-gradient-to-b from-[#5cd4f5] to-[#a78bfa] rounded-full inline-block shrink-0" />
                   <span className="truncate">{pageTitle}</span>
                 </h1>
-                <p className="text-xs text-ink-secondary hidden sm:block truncate">
-                  Welcome back, <span className="text-ink-primary font-semibold">{displayName}</span>
+                <p className="text-[13px] text-[var(--text-muted)] hidden sm:block truncate">
+                  Signed in as <span className="text-[var(--text-secondary)] font-medium">{displayName}</span>
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-              {/* Target Job Profile Switcher */}
-              <ProfileSwitcher />
+              <div className="hidden sm:block">
+                <ProfileSwitcher />
+              </div>
 
-              {/* Search Bar */}
               <form onSubmit={handleSearchSubmit} className="hidden md:flex items-center relative">
-                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 pointer-events-none" />
+                <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search roles, skills..."
                   aria-label="Search roles and skills"
-                  className="bg-surface border border-white/10 focus:border-brand-500/70 text-xs text-ink-primary placeholder-ink-muted rounded-xl pl-9 pr-3 py-2 outline-none w-44 lg:w-56 transition-all"
+                  className="earth-input rounded-lg pl-9 pr-3 py-1.5 !text-sm !min-h-[40px] w-44 lg:w-56"
                 />
               </form>
 
-              {/* Explore Careers Shortcut */}
               <Link
                 to="/dashboard/explore-careers"
                 title="Explore Career Catalog"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-2 bg-surface hover:bg-surface-elevated border border-white/10 hover:border-brand-500/40 text-xs font-semibold text-ink-primary rounded-xl transition-colors"
+                className="hidden sm:flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] rounded-lg transition-colors"
               >
-                <Compass className="w-3.5 h-3.5 text-brand-400" />
+                <Compass className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span>Careers</span>
               </Link>
 
-              {/* Real Session & Backend Status Popover */}
               <div className="relative" ref={statusRef}>
                 <button
                   type="button"
@@ -199,42 +196,42 @@ export default function DashboardLayout() {
                   aria-label="System and session status"
                   aria-expanded={statusOpen}
                   title="System & Session Status"
-                  className="relative flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-2 text-ink-secondary hover:text-ink-primary bg-surface hover:bg-surface-elevated border border-white/10 rounded-xl transition-colors cursor-pointer"
+                  className="relative flex items-center gap-2 p-2 min-h-[40px] sm:px-2.5 sm:py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-subtle)] rounded-lg transition-colors cursor-pointer"
                 >
-                  <Activity className="w-4 h-4 text-brand-400" />
+                  <Activity className="w-4 h-4 text-[var(--accent-primary)]" />
                   <span
                     className={`w-2 h-2 rounded-full ${
                       backendStatus === 'online'
-                        ? 'bg-emerald-400'
+                        ? 'bg-[var(--success)]'
                         : backendStatus === 'offline'
-                        ? 'bg-amber-400'
-                        : 'bg-slate-400 animate-pulse'
+                        ? 'bg-[var(--accent-warm)]'
+                        : 'bg-[var(--text-muted)] animate-pulse'
                     }`}
                   />
                 </button>
 
                 {statusOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-surface-elevated border border-white/10 rounded-2xl shadow-2xl p-4 z-50 space-y-3 animate-fade-in">
-                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
-                      <span className="text-xs font-bold text-ink-primary">Workspace Status</span>
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-ink-muted">
-                        Live Check
+                  <div className="absolute right-0 mt-2 w-72 bg-[var(--ui-surface)] border border-[var(--border-strong)] rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.55)] p-4 z-50 space-y-3 animate-fade-in">
+                    <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                        Workspace Status
                       </span>
+                      <span className="text-xs font-mono text-[var(--accent-primary)]">Live Check</span>
                     </div>
 
-                    <div className="space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-surface border border-white/5">
-                        <span className="flex items-center gap-2 text-ink-secondary">
-                          <Server className="w-3.5 h-3.5 text-brand-400" />
+                    <div className="space-y-2 text-[13px]">
+                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
+                        <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                          <Server className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                           FastAPI Engine
                         </span>
                         <span
-                          className={`font-semibold flex items-center gap-1 ${
+                          className={`font-medium flex items-center gap-1 ${
                             backendStatus === 'online'
-                              ? 'text-emerald-400'
+                              ? 'text-[var(--success)]'
                               : backendStatus === 'offline'
-                              ? 'text-amber-400'
-                              : 'text-ink-muted'
+                              ? 'text-[var(--text-secondary)]'
+                              : 'text-[var(--text-muted)]'
                           }`}
                         >
                           {backendStatus === 'online' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -246,18 +243,18 @@ export default function DashboardLayout() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-surface border border-white/5">
-                        <span className="flex items-center gap-2 text-ink-secondary">
-                          <Database className="w-3.5 h-3.5 text-brand-400" />
+                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
+                        <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                          <Database className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
                           Supabase
                         </span>
                         <span
-                          className={`font-semibold flex items-center gap-1 ${
+                          className={`font-medium flex items-center gap-1 ${
                             supabaseStatus === 'online'
-                              ? 'text-emerald-400'
+                              ? 'text-[var(--success)]'
                               : supabaseStatus === 'offline' || supabaseStatus === 'not-configured'
-                              ? 'text-amber-400'
-                              : 'text-ink-muted'
+                              ? 'text-[var(--text-secondary)]'
+                              : 'text-[var(--text-muted)]'
                           }`}
                         >
                           {supabaseStatus === 'online' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -271,14 +268,14 @@ export default function DashboardLayout() {
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between p-2.5 rounded-xl bg-surface border border-white/5">
-                        <span className="flex items-center gap-2 text-ink-secondary">
-                          <Activity className="w-3.5 h-3.5 text-brand-400" />
+                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
+                        <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                          <Activity className="w-3.5 h-3.5 text-[var(--accent-warm)]" />
                           Session Mode
                         </span>
                         <span
-                          className={`font-semibold ${
-                            !isDemoAccount && Boolean(session) ? 'text-emerald-400' : 'text-amber-400'
+                          className={`font-medium ${
+                            !isDemoAccount && Boolean(session) ? 'text-[var(--success)]' : 'text-[var(--accent-primary)]'
                           }`}
                         >
                           {!isDemoAccount && Boolean(session) ? 'Authenticated' : 'Demo Session'}
@@ -289,11 +286,10 @@ export default function DashboardLayout() {
                 )}
               </div>
 
-              {/* Profile Avatar */}
               <Link
                 to="/dashboard/profile"
                 title={`${displayName} — Profile & Settings`}
-                className="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-slate-950 font-bold text-xs flex items-center justify-center hover:scale-105 transition-transform shadow-lg shadow-brand-500/20"
+                className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4] font-bold text-xs flex items-center justify-center hover:opacity-90 transition-opacity"
               >
                 {initials}
               </Link>
@@ -301,29 +297,27 @@ export default function DashboardLayout() {
           </div>
 
           {!isConfigured && (
-            <div className="bg-amber-500/10 border-t border-amber-500/20 px-4 sm:px-6 py-1.5 flex items-center justify-between text-xs text-amber-300">
+            <div className="bg-[var(--ui-surface)] border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:px-9 py-2 flex items-center justify-between text-[13px] text-[var(--text-secondary)]">
               <div className="flex items-center gap-2">
-                <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-[var(--accent-warm)] shrink-0" />
                 <span>
-                  <strong className="font-semibold text-amber-200">Demo Mode Active:</strong>{' '}
-                  Connect Supabase credentials in <code className="text-amber-200">.env</code> for
+                  <strong className="font-semibold text-[var(--text-primary)]">Demo Mode Active:</strong>{' '}
+                  Configure Supabase credentials in <code className="text-[var(--accent-primary)]">.env</code> for
                   cloud persistence.
                 </span>
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-amber-400 hidden sm:inline">
+              <span className="font-mono text-xs text-[var(--text-muted)] hidden sm:inline">
                 Local Session
               </span>
             </div>
           )}
         </header>
 
-        {/* Page Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-canvas">
+        <main className="flex-1 p-4 sm:p-5 lg:p-6">
           <Outlet />
         </main>
       </div>
 
-      {/* Target Role Onboarding Modal */}
       <TargetRoleOnboardingModal />
     </div>
   )

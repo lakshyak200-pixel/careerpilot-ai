@@ -15,12 +15,17 @@ export default function LoadingSpinner({
         fullScreen ? 'min-h-screen w-full px-4' : 'min-h-[240px] w-full rounded-2xl p-8'
       }`}
     >
-      {/* Subtle Ambient Glow */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        <div className="h-64 w-64 rounded-full bg-brand-500/10 blur-3xl" />
+        <div
+          className="h-72 w-72 rounded-full blur-3xl opacity-70"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(114, 207, 255, 0.14) 0%, rgba(150, 133, 255, 0.08) 50%, transparent 72%)',
+          }}
+        />
       </div>
 
       <motion.div
@@ -29,22 +34,17 @@ export default function LoadingSpinner({
         transition={{ duration: 0.25, ease: 'easeOut' }}
         className="relative z-10 flex flex-col items-center gap-4 text-center"
       >
-        {/* Dual-ring Brand Loader */}
-        <div className="relative flex h-14 w-14 items-center justify-center">
-          <div className="absolute inset-0 rounded-full border-2 border-navy-700/80" />
-          <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-brand-500 border-r-brand-400/60" />
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface-elevated border border-white/10 shadow-lg">
-            <Rocket className="h-4 w-4 text-brand-400" />
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <div className="absolute inset-0 rounded-full border border-[var(--border-strong)]" />
+          <div className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[var(--accent-primary)] border-r-[var(--accent-secondary)]" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--ui-surface)] border border-[var(--border-strong)]">
+            <Rocket className="h-4 w-4 text-[var(--accent-primary)]" />
           </div>
         </div>
 
         <div className="space-y-1">
-          <p className="text-sm font-semibold tracking-tight text-ink-primary">{label}</p>
-          {sublabel && (
-            <p className="font-mono text-[11px] uppercase tracking-widest text-ink-secondary">
-              {sublabel}
-            </p>
-          )}
+          <p className="text-base font-semibold tracking-tight text-[var(--text-primary)]">{label}</p>
+          {sublabel && <p className="font-mono text-xs text-[var(--text-muted)]">{sublabel}</p>}
         </div>
       </motion.div>
     </div>

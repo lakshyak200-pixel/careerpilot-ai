@@ -111,7 +111,7 @@ export default function CreateProfileModal({ isOpen, onClose }) {
             <h2 id="create-profile-title" className="text-lg font-bold text-ink-primary">
               Add Target Career Profile
             </h2>
-            <p className="text-xs text-ink-secondary mt-0.5">
+            <p className="text-[15px] text-ink-secondary mt-0.5">
               Track separate skill gaps and roadmaps for another job role.
             </p>
           </div>
@@ -141,7 +141,7 @@ export default function CreateProfileModal({ isOpen, onClose }) {
             <div className="flex items-center justify-between mb-1.5">
               <label
                 htmlFor="create-profile-role"
-                className="text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                className="text-sm font-medium text-[var(--text-secondary)]"
               >
                 Target Job Role *
               </label>
@@ -151,7 +151,7 @@ export default function CreateProfileModal({ isOpen, onClose }) {
                   setUseCustomRole((prev) => !prev)
                   setError('')
                 }}
-                className="text-xs font-semibold text-brand-400 hover:text-brand-300"
+                className="text-sm font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
               >
                 {useCustomRole ? 'Choose preset role' : 'Custom role'}
               </button>
@@ -162,7 +162,7 @@ export default function CreateProfileModal({ isOpen, onClose }) {
                 id="create-profile-role"
                 value={selectedPreset}
                 onChange={(e) => setSelectedPreset(e.target.value)}
-                className="w-full rounded-xl border border-border bg-surface-inset px-3.5 py-2.5 text-sm text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                className="earth-input"
               >
                 {PRESET_ROLE_OPTIONS.map((role) => (
                   <option key={role} value={role}>
@@ -177,7 +177,7 @@ export default function CreateProfileModal({ isOpen, onClose }) {
                 value={customRole}
                 onChange={(e) => setCustomRole(e.target.value)}
                 placeholder="e.g. Applied AI Engineer"
-                className="w-full rounded-xl border border-border bg-surface-inset px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                className="earth-input"
               />
             )}
           </div>
@@ -185,7 +185,7 @@ export default function CreateProfileModal({ isOpen, onClose }) {
           <div>
             <label
               htmlFor="create-profile-label"
-              className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5"
+              className="form-label"
             >
               Profile Label (Optional)
             </label>
@@ -195,11 +195,11 @@ export default function CreateProfileModal({ isOpen, onClose }) {
               value={profileName}
               onChange={(e) => setProfileName(e.target.value)}
               placeholder={`e.g. ${targetRole || 'Backend Track'}`}
-              className="w-full rounded-xl border border-border bg-surface-inset px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="earth-input"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-ink-secondary cursor-pointer select-none pt-1">
+          <label className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer select-none pt-1">
             <input
               type="checkbox"
               checked={setAsActive}
@@ -214,14 +214,14 @@ export default function CreateProfileModal({ isOpen, onClose }) {
               type="button"
               disabled={saving}
               onClick={handleClose}
-              className="rounded-xl border border-border-strong bg-surface-elevated hover:bg-surface-muted px-4 py-2 text-xs font-semibold text-ink-primary transition-colors"
+              className="cosmic-btn-secondary px-4 py-2 text-sm cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:opacity-60 px-4 py-2 text-xs font-semibold text-white transition-colors"
+              className="cosmic-btn-primary px-4 py-2 text-sm disabled:opacity-60 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               <span>{saving ? 'Creating...' : 'Create Profile'}</span>

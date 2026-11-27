@@ -441,26 +441,26 @@ export default function SkillGapPage() {
     switch (status) {
       case 'met':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
             <CheckCircle2 className="w-3 h-3" /> Verified
           </span>
         )
       case 'close':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-brand-500/15 text-brand-400 border border-brand-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/30">
             <TrendingUp className="w-3 h-3" /> Contextual Signal
           </span>
         )
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-surface-elevated text-ink-secondary border border-border">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-elevated text-ink-secondary border border-border">
             Benchmark Skill
           </span>
         )
       case 'gap':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
             <AlertCircle className="w-3 h-3" /> Skill Gap
           </span>
         )
@@ -482,7 +482,7 @@ export default function SkillGapPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
       <SectionHeader
         badge="Role Benchmarks"
         title="Skill Gap Analysis"
@@ -495,7 +495,7 @@ export default function SkillGapPage() {
                 value={selectedResume?.id || ''}
                 onChange={(e) => setSelectedResumeId(e.target.value)}
                 aria-label="Select Resume"
-                className="px-3.5 py-2 bg-surface border border-border-strong hover:border-brand-500/60 rounded-xl text-xs font-medium text-ink-primary focus:outline-none max-w-[210px]"
+                className="px-3.5 py-2 bg-surface border border-border-strong hover:border-brand-500/60 rounded-xl text-[15px] font-medium text-[var(--text-primary)] focus:outline-none max-w-[210px]"
               >
                 {resumes.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -505,28 +505,30 @@ export default function SkillGapPage() {
               </select>
             )}
 
-            <select
-              value={selectedRoleSlug}
-              onChange={(e) => setSelectedRoleSlug(e.target.value)}
-              disabled={loadingRoles || jobRoles.length === 0}
-              aria-label="Select Target Job Role"
-              className="px-3.5 py-2 bg-surface border border-border-strong hover:border-brand-500/60 rounded-xl text-xs font-semibold text-ink-primary focus:outline-none"
-            >
-              {jobRoles.map((r) => (
-                <option key={r.slug} value={r.slug}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
+            {jobRoles.length > 0 && (
+              <select
+                value={selectedRoleSlug}
+                onChange={(e) => setSelectedRoleSlug(e.target.value)}
+                disabled={loadingRoles}
+                aria-label="Select Target Job Role"
+                className="px-3.5 py-2 bg-surface border border-border-strong hover:border-brand-500/60 rounded-xl text-xs font-semibold text-ink-primary focus:outline-none"
+              >
+                {jobRoles.map((r) => (
+                  <option key={r.slug} value={r.slug}>
+                    {r.title}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {selectedResume && (
               <button
                 type="button"
                 onClick={handleRefreshAnalysis}
                 disabled={analyzing}
-                className="px-3.5 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="cosmic-btn-primary px-4 py-2 text-sm disabled:opacity-50 cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${analyzing ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${analyzing ? 'animate-spin' : ''}`} />
                 <span>{analyzing ? 'Analyzing...' : 'Refresh'}</span>
               </button>
             )}
@@ -536,8 +538,8 @@ export default function SkillGapPage() {
 
       {/* Context Banner */}
       <div className="saas-card p-4 flex items-start gap-3">
-        <Sparkles className="w-4 h-4 text-brand-400 shrink-0 mt-0.5" />
-        <div className="text-xs text-ink-secondary leading-relaxed">
+        <Sparkles className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0 mt-0.5" />
+        <div className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
           <strong className="text-ink-primary">Role Benchmark &amp; Gap Engine:</strong>{' '}
           {selectedResume
             ? `Evaluating "${selectedResume.file_name}" against ${selectedRoleObj?.title || 'target role'} via POST /api/resumes/analyze.`
@@ -574,7 +576,7 @@ export default function SkillGapPage() {
           action={
             <Link
               to="/dashboard/upload-resume"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl transition-colors"
+              className="cosmic-btn-primary px-5 py-2.5 text-sm"
             >
               <Upload className="w-4 h-4" />
               <span>Upload Resume</span>
@@ -596,20 +598,22 @@ export default function SkillGapPage() {
                 fill="none"
                 d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
               />
-              <path
-                stroke="#f97316"
-                strokeDasharray={`${analysis ? analysis.match_score : 0}, 100`}
-                strokeWidth="3.6"
-                strokeLinecap="round"
-                fill="none"
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-              />
+              {Number(analysis?.match_score) > 0 && (
+                <path
+                  stroke="#39C5FF"
+                  strokeDasharray={`${analysis.match_score}, 100`}
+                  strokeWidth="3.6"
+                  strokeLinecap="round"
+                  fill="none"
+                  d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                />
+              )}
             </svg>
             <div className="absolute flex flex-col items-center">
-              <span className="text-3xl font-bold text-ink-primary">
+              <span className="font-heading text-3xl font-bold text-[var(--cp-text-primary)] tabular-nums">
                 {analyzing ? '...' : analysis ? `${analysis.match_score}%` : '--'}
               </span>
-              <span className="text-[10px] font-semibold text-brand-400 uppercase tracking-wider">
+              <span className="text-xs font-semibold text-[var(--cp-cyan-bright)] uppercase tracking-wider">
                 Role Match
               </span>
             </div>
@@ -618,7 +622,7 @@ export default function SkillGapPage() {
           <h3 className="text-base font-semibold mt-1 text-ink-primary">
             {analysis?.target_role || selectedRoleObj?.title || 'Target Role'} Readiness
           </h3>
-          <p className="text-xs text-ink-secondary mt-1 max-w-xs leading-relaxed">
+          <p className="text-[15px] text-[var(--text-secondary)] mt-1 max-w-xs leading-relaxed">
             {analysis?.scoring_breakdown?.formula_explanation ||
               selectedRoleObj?.description ||
               'Select a role and upload your CV to calculate alignment.'}
@@ -628,58 +632,58 @@ export default function SkillGapPage() {
         {/* Summary & Recharts Required vs Preferred Breakdown */}
         <div className="lg:col-span-2 saas-card p-6 flex flex-col justify-between space-y-5">
           <div>
-            <h3 className="text-base font-semibold text-ink-primary">Competency Distribution</h3>
-            <p className="text-xs text-ink-secondary mt-0.5 mb-4">
+            <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">Competency Distribution</h3>
+            <p className="text-[15px] text-[var(--text-secondary)] mt-0.5 mb-4">
               Verified matches vs. missing skills across Required and Preferred tiers
             </p>
 
             <div className="grid grid-cols-3 gap-3 text-center mb-5">
               <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                <span className="text-2xl font-bold text-emerald-400">
+                <span className="font-heading text-2xl font-bold text-emerald-400 tabular-nums">
                   {analysis ? metCount : '--'}
                 </span>
-                <p className="text-xs font-semibold text-ink-primary mt-1">Verified Strong</p>
+                <p className="text-[15px] font-semibold text-ink-primary mt-1">Verified Strong</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-brand-500/10 border border-brand-500/25">
-                <span className="text-2xl font-bold text-brand-400">
+                <span className="font-heading text-2xl font-bold text-[var(--cp-cyan-bright)] tabular-nums">
                   {analysis ? closeCount : '--'}
                 </span>
-                <p className="text-xs font-semibold text-ink-primary mt-1">Contextual</p>
+                <p className="text-[15px] font-semibold text-ink-primary mt-1">Contextual</p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
-                <span className="text-2xl font-bold text-rose-400">
+                <span className="font-heading text-2xl font-bold text-rose-400 tabular-nums">
                   {analysis ? gapCount : '--'}
                 </span>
-                <p className="text-xs font-semibold text-ink-primary mt-1">Missing Gaps</p>
+                <p className="text-[15px] font-semibold text-ink-primary mt-1">Missing Gaps</p>
               </div>
             </div>
 
             {chartData.length > 0 && (
-              <div className="h-44 w-full">
+              <div className="h-48 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                  <BarChart data={chartData} margin={{ top: 8, right: 10, left: -16, bottom: 0 }}>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(148,163,184,0.12)"
+                      stroke="rgba(75,173,255,0.14)"
                       vertical={false}
                     />
-                    <XAxis dataKey="tier" stroke="#94a3b8" fontSize={11} tickLine={false} />
-                    <YAxis allowDecimals={false} stroke="#94a3b8" fontSize={11} tickLine={false} />
+                    <XAxis dataKey="tier" stroke="#A9B8D0" fontSize={12} tickLine={false} />
+                    <YAxis allowDecimals={false} stroke="#A9B8D0" fontSize={12} tickLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#0f172a',
-                        borderColor: 'rgba(148,163,184,0.2)',
+                        backgroundColor: '#171c24',
+                        borderColor: 'rgba(75,173,255,0.35)',
                         borderRadius: '0.75rem',
-                        fontSize: '12px',
-                        color: '#f8fafc',
+                        fontSize: '13px',
+                        color: '#F4F7FF',
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: '11px' }} />
-                    <Bar dataKey="Verified" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Contextual" fill="#f97316" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Missing" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+                    <Legend wrapperStyle={{ fontSize: '12px', color: '#A9B8D0' }} />
+                    <Bar dataKey="Verified" fill="#39C5FF" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Contextual" fill="#8174FF" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Missing" fill="#FB7185" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -694,7 +698,7 @@ export default function SkillGapPage() {
             </span>
             <Link
               to="/dashboard/roadmap"
-              className="font-semibold text-brand-400 hover:text-brand-300 flex items-center gap-1"
+              className="font-semibold text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] flex items-center gap-1"
             >
               <span>Open Learning Roadmap</span>
               <ChevronRight className="w-4 h-4" />
@@ -707,8 +711,8 @@ export default function SkillGapPage() {
       <div className="saas-card p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-ink-primary">Skill Comparison Matrix</h3>
-            <p className="text-xs text-ink-secondary">
+            <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">Skill Comparison Matrix</h3>
+            <p className="text-[15px] text-[var(--text-secondary)]">
               Documented CV evidence vs. {selectedRoleObj?.title || 'role'} requirements
             </p>
           </div>
@@ -719,10 +723,10 @@ export default function SkillGapPage() {
                 key={tier}
                 type="button"
                 onClick={() => setTierFilter(tier)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                   tierFilter === tier
-                    ? 'bg-brand-500 text-white'
-                    : 'bg-surface-inset border border-border text-ink-secondary hover:text-ink-primary'
+                    ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--accent-primary)]'
+                    : 'bg-[var(--ui-bg)] border border-[var(--border-subtle)] text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 {tier === 'all' ? 'All Tiers' : `${tier} Only`}
@@ -748,7 +752,7 @@ export default function SkillGapPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-ink-primary">{skill.name}</span>
                     <span
-                      className={`text-[10px] px-2 py-0.5 rounded border font-medium ${
+                      className={`text-xs px-2 py-0.5 rounded border font-medium ${
                         skill.importance === 'Required'
                           ? 'bg-brand-500/10 border-brand-500/25 text-brand-300'
                           : 'bg-surface-elevated border-border text-ink-muted'
@@ -758,7 +762,7 @@ export default function SkillGapPage() {
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs text-ink-muted">
+                    <span className="text-[14px] text-[var(--text-muted)]">
                       Match:{' '}
                       <strong className="text-ink-primary">
                         {analysis ? `${skill.current}%` : '--'}
@@ -777,7 +781,7 @@ export default function SkillGapPage() {
                 </div>
 
                 {skill.detail && (
-                  <p className="text-[11px] text-ink-secondary leading-relaxed">{skill.detail}</p>
+                  <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">{skill.detail}</p>
                 )}
               </div>
             ))}
@@ -788,10 +792,10 @@ export default function SkillGapPage() {
       {/* Recommendations */}
       <div className="saas-card p-6 space-y-5">
         <div>
-          <h3 className="text-base font-semibold text-ink-primary">
+          <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
             Recommended Learning Priorities
           </h3>
-          <p className="text-xs text-ink-secondary mt-0.5">
+          <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">
             Actionable steps derived from missing required and preferred competencies
           </p>
         </div>
@@ -805,19 +809,19 @@ export default function SkillGapPage() {
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-500/15 text-brand-400 border border-brand-500/25">
+                    <span className="text-[14px] font-semibold tracking-normal px-2 py-0.5 rounded bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/25">
                       {rec.type}
                     </span>
-                    <span className="text-[11px] text-ink-muted">{rec.category}</span>
+                    <span className="text-[14px] text-[var(--text-muted)]">{rec.category}</span>
                   </div>
-                  <h4 className="text-sm font-semibold text-ink-primary mb-1">{rec.skill}</h4>
-                  <p className="text-xs text-ink-secondary leading-relaxed mb-3">{rec.desc}</p>
+                  <h4 className="text-[16px] font-semibold text-[var(--text-primary)] mb-1">{rec.skill}</h4>
+                  <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed mb-3">{rec.desc}</p>
                 </div>
 
                 <div className="pt-3 border-t border-border">
                   <Link
                     to="/dashboard/roadmap"
-                    className="text-[11px] font-semibold text-brand-400 hover:underline flex items-center gap-1.5"
+                    className="text-xs font-semibold text-[var(--cp-cyan-bright)] hover:underline flex items-center gap-1.5"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>Explore roadmap resources</span>
@@ -828,7 +832,7 @@ export default function SkillGapPage() {
           </div>
         ) : (
           <div className="p-6 bg-surface-inset/60 border border-border rounded-xl text-center text-xs text-ink-secondary flex flex-col items-center gap-2">
-            <Lightbulb className="w-5 h-5 text-brand-400" />
+            <Lightbulb className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
             <span>
               {analysis
                 ? 'All benchmark skills for this role are verified in your resume!'

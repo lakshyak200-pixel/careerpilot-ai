@@ -102,7 +102,7 @@ export default function TargetRoleOnboardingModal() {
               Welcome{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}! Set your
               first target role
             </h2>
-            <p className="text-xs sm:text-sm text-ink-secondary">
+            <p className="text-[15px] sm:text-sm text-ink-secondary">
               Your resume analysis, skill gap matrix, and roadmap progress stay organized per target
               career profile.
             </p>
@@ -132,7 +132,7 @@ export default function TargetRoleOnboardingModal() {
 
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              <span className="text-sm font-medium text-[var(--text-secondary)]">
                 Choose a Target Role
               </span>
               <button
@@ -141,7 +141,7 @@ export default function TargetRoleOnboardingModal() {
                   setUseCustomRole((prev) => !prev)
                   setError('')
                 }}
-                className="text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+                className="text-sm font-medium text-[var(--accent-primary)] hover:underline transition-colors cursor-pointer"
               >
                 {useCustomRole ? 'Pick from preset roles' : 'Enter custom role instead'}
               </button>
@@ -157,30 +157,30 @@ export default function TargetRoleOnboardingModal() {
                       key={role.title}
                       type="button"
                       onClick={() => setSelectedRole(role.title)}
-                      className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all ${
+                      className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
                         isSelected
-                          ? 'border-brand-500 bg-brand-500/12 shadow-sm'
-                          : 'border-border bg-surface-inset/70 hover:border-border-strong hover:bg-surface-elevated/70'
+                          ? 'border-[var(--accent-primary)] bg-[var(--ui-surface-raised)] shadow-sm'
+                          : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[var(--border-strong)] hover:bg-[var(--ui-surface-raised)]'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
                             isSelected
-                              ? 'bg-brand-500 text-white'
-                              : 'bg-surface-elevated text-ink-secondary'
+                              ? 'bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4]'
+                              : 'bg-[var(--ui-surface)] text-[var(--text-secondary)]'
                           }`}
                         >
                           <Icon className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-ink-primary truncate">
+                          <p className="text-[15px] font-medium text-[var(--text-primary)] truncate">
                             {role.title}
                           </p>
-                          <p className="text-[11px] text-ink-muted truncate">{role.category}</p>
+                          <p className="text-[15px] text-[var(--text-muted)] truncate">{role.category}</p>
                         </div>
                       </div>
-                      {isSelected && <Check className="h-4 w-4 shrink-0 text-brand-400" />}
+                      {isSelected && <Check className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />}
                     </button>
                   )
                 })}
@@ -192,7 +192,7 @@ export default function TargetRoleOnboardingModal() {
                   value={customRole}
                   onChange={(e) => setCustomRole(e.target.value)}
                   placeholder="e.g. Site Reliability Engineer, Product Analyst..."
-                  className="w-full rounded-xl border border-border bg-surface-inset px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  className="earth-input"
                 />
               </div>
             )}
@@ -201,7 +201,7 @@ export default function TargetRoleOnboardingModal() {
           <div>
             <label
               htmlFor="onboarding-profile-name"
-              className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5"
+              className="form-label"
             >
               Profile Label (Optional)
             </label>
@@ -211,16 +211,16 @@ export default function TargetRoleOnboardingModal() {
               value={profileName}
               onChange={(e) => setProfileName(e.target.value)}
               placeholder={`e.g. ${effectiveRole || 'Placement Track 2026'}`}
-              className="w-full rounded-xl border border-border bg-surface-inset px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              className="earth-input"
             />
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               disabled={saving}
               onClick={() => setNeedsOnboarding(false)}
-              className="text-xs font-semibold text-ink-muted hover:text-ink-primary py-2 transition-colors"
+              className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] py-2 transition-colors cursor-pointer"
             >
               Skip for now
             </button>
@@ -228,7 +228,7 @@ export default function TargetRoleOnboardingModal() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:opacity-60 px-6 py-2.5 text-sm font-semibold text-white transition-colors"
+              className="cosmic-btn-primary px-6 py-2.5 text-sm disabled:opacity-60 cursor-pointer"
             >
               <span>{saving ? 'Saving Profile...' : 'Save & Continue'}</span>
               {!saving && <ArrowRight className="h-4 w-4" />}

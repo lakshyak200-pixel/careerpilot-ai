@@ -1,31 +1,20 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
-  Sparkles,
+  AlertTriangle,
   BookOpen,
   Calendar,
+  Check,
   Code,
-  CheckCircle2,
-  MessageSquare,
-  Award,
-  FileText,
-  ChevronDown,
-  ChevronUp,
-  AlertTriangle,
-  Lightbulb,
   Copy,
-  Check
+  FileText,
+  Lightbulb,
+  MessageSquare,
+  Sparkles,
 } from 'lucide-react'
 
-/**
- * AIRecommendationsView
- * Formats the fine-tuned Model V4.1 recommendations into clean, structured UI cards
- * with headings for Career Readiness, Learning Priorities, 4-Week Roadmap,
- * Recommended Project, Interview Preparation, and Resume Improvements.
- */
-export default function AIRecommendationsView({ recommendations, technicalQuality, recommendationQuality }) {
+export default function AIRecommendationsView({ recommendations, technicalQuality }) {
   const [copied, setCopied] = useState(false)
-  const [viewMode, setViewMode] = useState('formatted') // 'formatted' | 'raw'
-  const [expandedWeek, setExpandedWeek] = useState('Week 1')
+  const [viewMode, setViewMode] = useState('formatted')
 
   if (!recommendations) return null
 
@@ -35,7 +24,6 @@ export default function AIRecommendationsView({ recommendations, technicalQualit
     setTimeout(() => setCopied(false), 2000)
   }
 
-  // Parse text into logical sections
   const parseSections = (text) => {
     const sections = {}
     const lines = text.split('\n')
@@ -83,30 +71,58 @@ export default function AIRecommendationsView({ recommendations, technicalQualit
 
   const sections = parseSections(recommendations)
 
+  const renderFormattedInline = (str) => {
+    const parts = str.split(/(\*\*.*?\*\*|`.*?`)/g)
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return (
+          <strong key={i} className="text-ink-primary font-semibold">
+            {part.slice(2, -2)}
+          </strong>
+        )
+      }
+      if (part.startsWith('`') && part.endsWith('`')) {
+        return (
+          <code
+            key={i}
+            className="px-1.5 py-0.5 rounded bg-[#070D1B] text-[#72CFFF] text-xs font-mono border border-[rgba(164,179,204,0.16)]"
+          >
+            {part.slice(1, -1)}
+          </code>
+        )
+      }
+      return part
+    })
+  }
+
   const renderContentLines = (text) => {
     if (!text) return null
     return text.split('\n').map((line, idx) => {
       const trimmed = line.trim()
       if (!trimmed) return <div key={idx} className="h-2" />
 
-      // Bullet points
       if (trimmed.startsWith('-') || trimmed.startsWith('•') || trimmed.startsWith('*')) {
         const content = trimmed.replace(/^[-•*]\s*/, '')
         return (
-          <div key={idx} className="flex items-start gap-2.5 py-1 text-xs text-[#D1D5DB] leading-relaxed">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#FF8C00] mt-1.5 shrink-0" />
+          <div
+            key={idx}
+            className="flex items-start gap-2.5 py-1 text-sm text-ink-secondary leading-relaxed"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#55D6FF] mt-2 shrink-0" />
             <span>{renderFormattedInline(content)}</span>
           </div>
         )
       }
 
-      // Numbered list
       if (/^\d+\.\s+/.test(trimmed)) {
         const num = trimmed.match(/^(\d+)\.\s+/)[1]
         const content = trimmed.replace(/^\d+\.\s+/, '')
         return (
-          <div key={idx} className="flex items-start gap-2.5 py-1 text-xs text-[#D1D5DB] leading-relaxed">
-            <span className="w-5 h-5 rounded-full bg-[#FF8C00]/15 text-[#FF8C00] font-black text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+          <div
+            key={idx}
+            className="flex items-start gap-2.5 py-1 text-sm text-ink-secondary leading-relaxed"
+          >
+            <span className="w-5 h-5 rounded-full bg-[#39C5FF]/15 text-[var(--accent-primary)] font-semibold text-xs flex items-center justify-center shrink-0 mt-0.5">
               {num}
             </span>
             <span>{renderFormattedInline(content)}</span>
@@ -115,38 +131,27 @@ export default function AIRecommendationsView({ recommendations, technicalQualit
       }
 
       return (
-        <p key={idx} className="text-xs text-[#D1D5DB] leading-relaxed py-1">
+        <p key={idx} className="text-sm text-ink-secondary leading-relaxed py-1">
           {renderFormattedInline(trimmed)}
         </p>
       )
     })
   }
 
-  // Highlight bold markdown **bold** or `code`
-  const renderFormattedInline = (str) => {
-    const parts = str.split(/(\*\*.*?\*\*|`.*?`)/g)
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={i} className="text-white font-bold">{part.slice(2, -2)}</strong>
-      }
-      if (part.startsWith('`') && part.endsWith('`')) {
-        return <code key={i} className="px-1.5 py-0.5 rounded bg-[#161616] text-[#FF8C00] text-[11px] font-mono border border-[#303030]">{part.slice(1, -1)}</code>
-      }
-      return part
-    })
-  }
-
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Top Bar: View Mode Switcher & Copy */}
-      <div className="flex items-center justify-between border-b border-[#2C2C2C] pb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-[#FF8C00]/20 border border-[#FF8C00]/40 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-[#FF8C00]" />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] flex items-center justify-center">
+            <Sparkles className="w-4 h-4 text-[var(--accent-primary)]" />
           </div>
           <div>
-            <h3 className="text-sm font-black text-white">Fine-Tuned AI Career Recommendations</h3>
-            <p className="text-[10px] text-[#A1A1AA]">Generated by your trained CareerPilot V4.1 LoRA Model</p>
+            <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
+              Fine-Tuned AI Career Recommendations
+            </h3>
+            <p className="text-[15px] text-ink-muted">
+              Generated by your Qwen2.5-1.5B LoRA V4.1 model
+            </p>
           </div>
         </div>
 
@@ -154,30 +159,29 @@ export default function AIRecommendationsView({ recommendations, technicalQualit
           <button
             type="button"
             onClick={() => setViewMode(viewMode === 'formatted' ? 'raw' : 'formatted')}
-            className="px-3 py-1.5 bg-[#202020] hover:bg-[#282828] border border-[#353535] text-xs font-bold text-gray-300 hover:text-white rounded-lg transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-subtle)] text-[15px] font-medium text-[var(--text-secondary)] hover:text-ink-primary rounded-lg transition-colors cursor-pointer"
           >
-            {viewMode === 'formatted' ? 'View Raw Markdown' : 'View Structured Cards'}
+            {viewMode === 'formatted' ? 'Raw Markdown' : 'Structured View'}
           </button>
 
           <button
             type="button"
             onClick={handleCopy}
-            className="px-3 py-1.5 bg-[#FF8C00]/15 hover:bg-[#FF8C00]/25 border border-[#FF8C00]/30 text-xs font-bold text-[#FF8C00] rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-3 py-1.5 bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] text-xs font-semibold text-[var(--accent-primary)] rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copied ? 'Copied!' : 'Copy Advice'}</span>
+            <span>{copied ? 'Copied' : 'Copy Advice'}</span>
           </button>
         </div>
       </div>
 
-      {/* Technical Quality Warnings (if any) */}
-      {technicalQuality?.warnings && technicalQuality.warnings.length > 0 && (
-        <div className="p-3.5 bg-[#2B2314] border border-[#524122] rounded-xl space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-black text-amber-300">
+      {technicalQuality?.warnings?.length > 0 && (
+        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl space-y-1.5">
+          <div className="flex items-center gap-2 text-sm font-semibold text-amber-300">
             <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <span>Technical Quality Verification:</span>
+            <span>Technical Quality Verification</span>
           </div>
-          <ul className="text-xs text-amber-200/90 list-disc list-inside space-y-1">
+          <ul className="text-sm text-amber-200/90 list-disc list-inside space-y-1">
             {technicalQuality.warnings.map((w, idx) => (
               <li key={idx}>{w}</li>
             ))}
@@ -186,49 +190,39 @@ export default function AIRecommendationsView({ recommendations, technicalQualit
       )}
 
       {viewMode === 'raw' ? (
-        <div className="p-5 bg-[#121212] border border-[#2D2D2D] rounded-2xl">
-          <pre className="text-xs text-gray-300 font-mono whitespace-pre-wrap leading-relaxed">
+        <div className="p-5 bg-[var(--ui-bg)] border border-[var(--border-subtle)] rounded-2xl">
+          <pre className="text-sm text-ink-secondary font-mono whitespace-pre-wrap leading-relaxed">
             {recommendations}
           </pre>
         </div>
       ) : (
         <div className="space-y-6">
-          {/* 1. Career Readiness Card */}
           {sections['Career Readiness'] && (
-            <div className="bg-gradient-to-br from-[#241A10] to-[#1A1A1A] border border-[#4D2E0E] rounded-2xl p-5 space-y-3 shadow-lg">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#FF8C00]">
-                <Lightbulb className="w-4 h-4 text-[#FF8C00]" />
+            <div className="cosmic-surface p-6 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-primary)]">
+                <Lightbulb className="w-4 h-4" />
                 <span>Career Readiness Assessment</span>
               </div>
-              <div className="text-xs text-gray-200 leading-relaxed">
-                {renderContentLines(sections['Career Readiness'])}
-              </div>
+              <div>{renderContentLines(sections['Career Readiness'])}</div>
             </div>
           )}
 
-          {/* 2. Learning Priorities Card */}
           {sections['Learning Priorities'] && (
-            <div className="bg-[#1A1A1A] border border-[#303030] rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">
-                <BookOpen className="w-4 h-4 text-[#FF8C00]" />
+            <div className="cosmic-surface p-6 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-primary)]">
+                <BookOpen className="w-4 h-4" />
                 <span>Immediate Learning Priorities</span>
               </div>
-              <div className="space-y-1">
-                {renderContentLines(sections['Learning Priorities'])}
-              </div>
+              <div className="space-y-1">{renderContentLines(sections['Learning Priorities'])}</div>
             </div>
           )}
 
-          {/* 3. Four-Week Personalized Learning Roadmap */}
-          <div className="bg-[#1A1A1A] border border-[#303030] rounded-2xl p-5 space-y-4">
+          <div className="cosmic-surface p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">
-                <Calendar className="w-4 h-4 text-[#FF8C00]" />
-                <span>Four-Week Action Roadmap</span>
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+                <Calendar className="w-4 h-4 text-[var(--accent-primary)]" />
+                <span>Four-Week Action Plan</span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF8C00]/15 text-[#FF8C00] border border-[#FF8C00]/30">
-                Week by Week Plan
-              </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -238,64 +232,50 @@ export default function AIRecommendationsView({ recommendations, technicalQualit
                 return (
                   <div
                     key={weekKey}
-                    className="p-4 bg-[#141414] border border-[#2A2A2A] hover:border-[#FF8C00]/60 rounded-xl space-y-2 transition-all"
+                    className="p-4 bg-[var(--ui-bg)] border border-[var(--border-subtle)] rounded-xl space-y-2"
                   >
-                    <div className="flex items-center justify-between border-b border-[#242424] pb-2">
-                      <span className="text-xs font-black text-[#FF8C00] flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-[#FF8C00] text-black font-extrabold text-[10px] flex items-center justify-center">
-                          {idx + 1}
-                        </span>
-                        <span>{weekKey}</span>
+                    <div className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-2">
+                      <span className="w-5 h-5 rounded-full bg-gradient-to-br from-[#39C5FF] to-[#6957E8] text-[#F4F7FF] font-bold text-xs flex items-center justify-center">
+                        {idx + 1}
                       </span>
+                      <span className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">{weekKey}</span>
                     </div>
-                    <div className="pt-1">
-                      {renderContentLines(weekContent)}
-                    </div>
+                    <div className="pt-1">{renderContentLines(weekContent)}</div>
                   </div>
                 )
               })}
             </div>
           </div>
 
-          {/* 4. Recommended Project & Interview Preparation */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Recommended Project */}
             {sections['Recommended Project'] && (
-              <div className="bg-[#1A1A1A] border border-[#303030] rounded-2xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-emerald-400">
-                  <Code className="w-4 h-4 text-emerald-400" />
+              <div className="cosmic-surface p-6 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-emerald-400">
+                  <Code className="w-4 h-4" />
                   <span>Recommended Portfolio Project</span>
                 </div>
-                <div className="pt-1">
-                  {renderContentLines(sections['Recommended Project'])}
-                </div>
+                <div>{renderContentLines(sections['Recommended Project'])}</div>
               </div>
             )}
 
-            {/* Interview Preparation */}
             {sections['Interview Preparation'] && (
-              <div className="bg-[#1A1A1A] border border-[#303030] rounded-2xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-sky-400">
-                  <MessageSquare className="w-4 h-4 text-sky-400" />
+              <div className="cosmic-surface p-6 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-primary)]">
+                  <MessageSquare className="w-4 h-4" />
                   <span>Interview Preparation Strategy</span>
                 </div>
-                <div className="pt-1">
-                  {renderContentLines(sections['Interview Preparation'])}
-                </div>
+                <div>{renderContentLines(sections['Interview Preparation'])}</div>
               </div>
             )}
           </div>
 
-          {/* 5. Resume Improvements Card */}
           {sections['Resume Improvements'] && (
-            <div className="bg-[#1A1A1A] border border-[#303030] rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[#FF8C00]">
-                <FileText className="w-4 h-4 text-[#FF8C00]" />
-                <span>Resume Improvements & Guardrails</span>
+            <div className="cosmic-surface p-6 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#8174FF]">
+                <FileText className="w-4 h-4" />
+                <span>Resume Improvements</span>
               </div>
-              <div className="pt-1">
-                {renderContentLines(sections['Resume Improvements'])}
-              </div>
+              <div>{renderContentLines(sections['Resume Improvements'])}</div>
             </div>
           )}
         </div>

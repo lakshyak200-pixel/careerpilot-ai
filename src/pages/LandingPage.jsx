@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Brain,
   CheckCircle2,
   Compass,
   FileSearch,
@@ -10,180 +9,145 @@ import {
   Map,
   Mic,
   ShieldCheck,
-  Sparkles,
   Target,
   Upload,
 } from 'lucide-react'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
+import CosmicBackground from '../components/cosmic/CosmicBackground'
+import CosmicCore from '../components/cosmic/CosmicCore'
 import CareerCard from '../components/common/CareerCard'
-import FeatureCard from '../components/common/FeatureCard'
-import SectionHeader from '../components/common/SectionHeader'
 import { useAuth } from '../context/AuthContext'
 import { apiClient } from '../utils/apiClient'
 
-const WORKFLOW_STAGES = [
+const PIPELINE_STAGES = [
   {
     id: 'resume',
-    step: '01',
-    label: 'Resume Analysis',
-    shortLabel: 'Parse & Score',
-    icon: FileSearch,
-    headline: 'Extract skills and benchmark your resume against target roles',
+    num: '01',
+    title: 'Resume Analysis',
+    subtitle: 'Structured PDF & DOCX extraction with weighted scoring',
     description:
-      'Upload PDF or DOCX resumes for structured parsing with PyMuPDF, python-docx, and spaCy NER V2, scored using configurable required and preferred skill weights.',
-    capabilities: [
-      'PDF & DOCX extraction via PyMuPDF and python-docx',
-      'Custom spaCy NER V2 skill and entity recognition',
-      'Weighted ATS readiness & custom Job Description matching',
+      'Upload a PDF or DOCX resume to extract technical skills, academic credentials, projects, and internship history using PyMuPDF, python-docx, and spaCy NER V2.',
+    endpoint: 'POST /api/resumes/analyze',
+    highlights: [
+      'Configurable weights between required and preferred skills',
+      'Direct custom Job Description comparison alongside curated role catalogs',
+      'Inspectable evidence quotes linking matches directly to resume lines',
     ],
-    previewTitle: 'Weighted Role Alignment Engine',
-    previewSubtitle: 'POST /api/resumes/analyze',
-    previewRows: [
-      { label: 'Document Parser', value: 'PDF / DOCX text & section extraction' },
-      { label: 'Skill Extractor', value: 'spaCy NER V2 + canonical skill mapping' },
-      { label: 'Scoring Formula', value: 'Configurable required vs. preferred weights' },
-      { label: 'Storage', value: 'Supabase Storage + PostgreSQL RLS' },
-    ],
-    ctaLabel: 'Analyze Resume',
+    ctaLabel: 'Analyze a Resume',
     ctaTo: '/dashboard/resume-analysis',
+    visual: {
+      caption: 'Extraction & Weight Engine',
+      metrics: [
+        { label: 'Parsers', value: 'PyMuPDF & python-docx' },
+        { label: 'NER Engine', value: 'spaCy Custom V2' },
+        { label: 'Storage Policy', value: 'Private User-Scoped RLS' },
+      ],
+    },
   },
   {
     id: 'skill-gap',
-    step: '02',
-    label: 'Skill Gap',
-    shortLabel: 'Identify Gaps',
-    icon: Target,
-    headline: 'Pinpoint missing critical skills and semantic overlaps',
+    num: '02',
+    title: 'Skill Gap Diagnostics',
+    subtitle: 'Separate core blockers from nice-to-have skills',
     description:
-      'Compare your parsed resume profile against structured role requirements and Sentence Transformer embeddings to prioritize high-impact skill gaps.',
-    capabilities: [
-      'Direct comparison against backend role catalogs',
-      'Required vs. preferred gap prioritization by importance',
-      'Semantic similarity matching for transferable skills',
-    ],
-    previewTitle: 'Competency Gap Diagnostics',
-    previewSubtitle: 'GET /api/job-roles + Semantic Match',
-    previewRows: [
-      { label: 'Target Catalog', value: 'Structured role definitions & skill tiers' },
-      { label: 'Semantic Engine', value: 'Sentence Transformers cosine matching' },
-      { label: 'Gap Breakdown', value: 'Matched, partial, and missing skill clusters' },
-      { label: 'Actionability', value: 'Feeds directly into roadmap generation' },
+      'Compare your parsed profile against backend role catalogs and Sentence Transformer similarity embeddings so you know which missing skills matter first.',
+    endpoint: 'GET /api/job-roles + Semantic Match',
+    highlights: [
+      'Clear visual split between verified skills, contextual signals, and gaps',
+      'Required vs. preferred distribution chart built with Recharts',
+      'Actionable learning priorities derived strictly from detected gaps',
     ],
     ctaLabel: 'Inspect Skill Gaps',
     ctaTo: '/dashboard/skill-gap',
+    visual: {
+      caption: 'Tiered Competency Breakdown',
+      metrics: [
+        { label: 'Required Tier', value: 'Core blockers flagged first' },
+        { label: 'Preferred Tier', value: 'Differentiators weighted separately' },
+        { label: 'Semantic Bridge', value: 'Sentence Transformers matching' },
+      ],
+    },
   },
   {
     id: 'roadmap',
-    step: '03',
-    label: 'Learning Roadmap',
-    shortLabel: 'Plan Milestones',
-    icon: Map,
-    headline: 'Generate phased learning plans synced to your target profile',
+    num: '03',
+    title: 'Learning Roadmap',
+    subtitle: 'Phased weekly milestones tied to each career goal',
     description:
-      'Turn identified skill gaps into structured study phases and track milestone completion per target career profile.',
-    capabilities: [
-      'Profile-scoped roadmap milestones for multiple target goals',
-      'Persistent completion tracking across sessions',
-      'Focused topic sequencing aligned with role priorities',
-    ],
-    previewTitle: 'Milestone-Based Study Planner',
-    previewSubtitle: 'Per-Profile Progress Tracking',
-    previewRows: [
-      { label: 'Goal Scoping', value: 'Dedicated roadmap per target role profile' },
-      { label: 'Phase Structure', value: 'Foundations, core stack, and interview prep' },
-      { label: 'Progress Sync', value: 'Saved locally & surfaced on dashboard' },
-      { label: 'Next Step', value: 'Transitions smoothly into interview practice' },
+      'Organize missing skills into a 4-, 8-, or 12-week execution timeline with official documentation links, practice exercises, and progress sync per target profile.',
+    endpoint: 'POST /api/roadmaps/generate',
+    highlights: [
+      'Track multiple career goals cleanly via Target Role Profiles',
+      'Interactive status updates across Upcoming, In Progress, and Completed',
+      'Re-score updated resumes against your roadmap to measure progress',
     ],
     ctaLabel: 'Open Roadmap',
     ctaTo: '/dashboard/roadmap',
+    visual: {
+      caption: 'Milestone Cadence',
+      metrics: [
+        { label: 'Horizons', value: '4 / 8 / 12-week plans' },
+        { label: 'Goal Isolation', value: 'Scoped per target profile' },
+        { label: 'Sync State', value: 'Synced with Dashboard KPIs' },
+      ],
+    },
   },
   {
     id: 'interview',
-    step: '04',
-    label: 'Mock Interview',
-    shortLabel: 'Practice & Review',
-    icon: Mic,
-    headline: 'Practice technical & behavioral interviews with AI feedback',
+    num: '04',
+    title: 'Mock Interview Studio',
+    subtitle: 'Role-tailored technical and behavioral evaluation',
     description:
-      'Run interactive interview sessions powered by Qwen2.5-1.5B LoRA V4.1 with optional browser speech-to-text, structured scoring, and session history.',
-    capabilities: [
-      'Role-tailored questions generated by Qwen2.5-1.5B LoRA V4.1',
-      'Optional Web Speech API voice capture & communication analysis',
-      'Persistent interview history & rubric evaluation report',
+      'Practice structured answers in writing or via Web Speech API voice capture while Qwen2.5-1.5B LoRA V4.1 evaluates technical depth and communication clarity.',
+    endpoint: 'POST /api/interviews/start',
+    highlights: [
+      'Question-by-question rubric scores for technical depth, clarity & relevance',
+      'Optional voice input and read-aloud question prompts in the browser',
+      'Persistent session history and exportable JSON audit reports',
     ],
-    previewTitle: 'AI Interview & Speech Studio',
-    previewSubtitle: 'GET /api/interviews & LoRA V4.1',
-    previewRows: [
-      { label: 'Question Engine', value: 'Qwen2.5-1.5B LoRA V4.1 fine-tuned model' },
-      { label: 'Input Modes', value: 'Written response or Web Speech API voice' },
-      { label: 'Evaluation', value: 'Clarity, depth, relevance & improvement notes' },
-      { label: 'History', value: 'Review past transcripts and scores anytime' },
-    ],
-    ctaLabel: 'Start Mock Interview',
+    ctaLabel: 'Launch Interview Studio',
     ctaTo: '/dashboard/mock-interview',
+    visual: {
+      caption: 'Rubric & Voice Controls',
+      metrics: [
+        { label: 'Interview Model', value: 'Qwen2.5-1.5B LoRA V4.1' },
+        { label: 'Voice Controls', value: 'Web Speech STT / TTS' },
+        { label: 'History', value: 'Saved sessions & full reports' },
+      ],
+    },
   },
 ]
 
-const PLATFORM_FEATURES = [
+const PLATFORM_INDEX = [
   {
     icon: Upload,
-    category: 'Intake',
     title: 'Multi-Format Resume Vault',
-    description:
-      'Upload PDF and DOCX resumes with metadata tracking, profile education inputs, and private user-scoped storage.',
-    link: '/dashboard/upload-resume',
-    buttonText: 'Upload Resume',
+    detail: 'PDF, DOCX, and TXT intake with editable parsed skills, education, and project records.',
+    to: '/dashboard/upload-resume',
   },
   {
     icon: FileSearch,
-    category: 'NLP Pipeline',
-    title: 'Weighted Resume Analysis',
-    description:
-      'Evaluate alignment against target roles or custom job descriptions with adjustable required and preferred skill weights.',
-    link: '/dashboard/resume-analysis',
-    buttonText: 'Run Analysis',
+    title: 'Curated & Custom JD Auditing',
+    detail: 'Switch smoothly between structured backend roles and pasted recruiter job descriptions.',
+    to: '/dashboard/resume-analysis',
   },
   {
     icon: Target,
-    category: 'Diagnostics',
-    title: 'Role Skill Gap Matrix',
-    description:
-      'Visualize matched competencies and missing critical skills backed by structured role catalogs and semantic matching.',
-    link: '/dashboard/skill-gap',
-    buttonText: 'View Skill Gaps',
-  },
-  {
-    icon: Map,
-    category: 'Planning',
-    title: 'Structured Learning Roadmap',
-    description:
-      'Follow milestone-driven study plans tailored to each saved target role profile inside your workspace.',
-    link: '/dashboard/roadmap',
-    buttonText: 'Open Roadmap',
-  },
-  {
-    icon: Mic,
-    category: 'Interview AI',
-    title: 'AI Mock Interviewer',
-    description:
-      'Simulate real technical and behavioral rounds with fine-tuned Qwen2.5-1.5B LoRA evaluation and speech input.',
-    link: '/dashboard/mock-interview',
-    buttonText: 'Launch Studio',
+    title: 'Transparent Scoring Weights',
+    detail: 'Adjust required vs. preferred skill weights openly and inspect exact matching evidence.',
+    to: '/dashboard/skill-gap',
   },
   {
     icon: Layers,
-    category: 'Profiles',
     title: 'Multi-Goal Career Profiles',
-    description:
-      'Switch seamlessly between multiple target roles without overwriting earlier career tracks or roadmap progress.',
-    link: '/dashboard/profile',
-    buttonText: 'Manage Profiles',
+    detail: 'Maintain isolated roadmaps and target benchmarks across multiple engineering tracks.',
+    to: '/dashboard/profile',
   },
 ]
 
 function formatDifficulty(level) {
-  if (!level) return 'All Levels'
+  if (!level) return 'Entry Level'
   return level
     .split('_')
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -192,18 +156,16 @@ function formatDifficulty(level) {
 
 export default function LandingPage() {
   const { user } = useAuth()
-  const [activeStageIndex, setActiveStageIndex] = useState(0)
+  const [selectedStageIdx, setSelectedStageIdx] = useState(0)
   const [featuredRoles, setFeaturedRoles] = useState([])
   const [rolesLoading, setRolesLoading] = useState(true)
 
-  const activeStage = WORKFLOW_STAGES[activeStageIndex] || WORKFLOW_STAGES[0]
-  const ActiveStageIcon = activeStage.icon
+  const previewStage = PIPELINE_STAGES[selectedStageIdx] || PIPELINE_STAGES[0]
 
   useEffect(() => {
     let ignore = false
 
     async function loadFeaturedRoles() {
-      setRolesLoading(true)
       try {
         const data = await apiClient.get('/job-roles')
         if (!ignore && Array.isArray(data)) {
@@ -227,190 +189,129 @@ export default function LandingPage() {
   }, [])
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink-primary">
+    <div className="relative min-h-screen flex flex-col bg-canvas text-ink-primary">
+      <CosmicBackground variant="hero" />
       <Navbar />
 
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="relative overflow-hidden border-b border-border/80 saas-gradient-hero">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-[46rem] rounded-full bg-brand-500/12 blur-3xl" />
-            <div className="absolute bottom-0 right-10 h-64 w-64 rounded-full bg-navy-600/15 blur-3xl" />
-          </div>
-
-          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              {/* Left Hero Copy */}
-              <div className="lg:col-span-6 space-y-7">
-                <div className="saas-badge-brand">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>AI-Powered Career Preparation Platform</span>
+      <main className="relative z-10 flex-1">
+        {/* 1. HERO SECTION */}
+        <section className="pt-28 pb-20 sm:pt-36 sm:pb-28 overflow-x-clip">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+              {/* Left Editorial Copy */}
+              <div className="lg:col-span-7 relative space-y-7 rounded-3xl p-4 sm:p-7 sm:-m-7 bg-[radial-gradient(ellipse_95%_90%_at_38%_52%,rgba(16,19,24,0.82)_0%,rgba(16,19,24,0.52)_65%,transparent_100%)]">
+                <div className="inline-flex items-center gap-2.5 text-sm font-medium text-[var(--accent-warm)]">
+                  <span className="h-2 w-2 rounded-full bg-[var(--accent-warm)]" />
+                  <span>CareerPilot AI — Earth Horizon Career Studio</span>
                 </div>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-[3.25rem] font-bold tracking-tight text-ink-primary leading-[1.1]">
-                  From raw resume to{' '}
-                  <span className="bg-gradient-to-r from-brand-400 via-brand-500 to-amber-300 bg-clip-text text-transparent">
-                    interview-ready clarity.
-                  </span>
+                <h1 className="type-hero text-[var(--text-primary)] max-w-2xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
+                  Chart a calm, clear path from resume to interview readiness.
                 </h1>
 
-                <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-xl">
-                  CareerPilot AI combines custom NLP resume parsing, weighted role matching,
-                  structured skill gap diagnostics, milestone learning roadmaps, and LoRA-tuned
-                  mock interviews inside one focused workspace.
+                <p className="type-body text-[var(--text-secondary)] max-w-xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
+                  Inspect how your resume aligns with target engineering roles, surface missing
+                  skills with transparent scoring, organize weekly study milestones, and rehearse
+                  real interviews in one cohesive space.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
                   <Link
                     to={user ? '/dashboard' : '/register'}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand-500/20 transition-all"
+                    className="cosmic-btn-primary px-7 py-3.5 text-base"
                   >
-                    <span>{user ? 'Open Dashboard' : 'Get Started Free'}</span>
+                    <span>{user ? 'Open Workspace' : 'Get Started'}</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to={user ? '/dashboard/explore-careers' : '/explore-careers'}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface/80 hover:bg-surface-elevated px-6 py-3.5 text-sm font-semibold text-ink-primary transition-all"
+                    className="cosmic-btn-secondary px-7 py-3.5 text-base"
                   >
-                    <Compass className="h-4 w-4 text-brand-400" />
-                    <span>Explore Career Catalog</span>
+                    <Compass className="h-4 w-4 text-[var(--accent-primary)]" />
+                    <span>Explore Careers</span>
                   </Link>
                 </div>
 
-                {/* Architecture Stack Strip */}
-                <div className="pt-4 border-t border-border/70">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted mb-3">
-                    Powered by Production ML & Web Architecture
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      'FastAPI',
-                      'spaCy NER V2',
-                      'Qwen2.5-1.5B LoRA V4.1',
-                      'Sentence Transformers',
-                      'Supabase Auth & RLS',
-                    ].map((tech) => (
-                      <span
-                        key={tech}
-                        className="inline-flex items-center rounded-lg border border-border bg-surface/70 px-2.5 py-1 text-xs font-medium text-ink-secondary"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                <p className="text-[15.5px] font-medium text-[var(--text-muted)] pt-3">
+                  Built on FastAPI &bull; PyMuPDF &bull; spaCy NER V2 &bull; Qwen2.5-1.5B LoRA
+                  &bull; Supabase Auth
+                </p>
               </div>
 
-              {/* Right Interactive Product Workflow Preview */}
-              <div className="lg:col-span-6">
-                <div className="saas-card saas-glow-accent overflow-hidden">
-                  {/* Window Chrome */}
-                  <div className="flex items-center justify-between border-b border-border bg-surface-elevated/80 px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full bg-rose-500/70" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
-                      <span className="ml-2 text-xs font-medium text-ink-muted">
-                        Interactive AI Pipeline Preview
+              {/* Right Cosmic Centerpiece + Interactive Preview */}
+              <div className="lg:col-span-5 flex flex-col items-center">
+                <div className="relative w-full max-w-lg flex flex-col items-center">
+                  {/* Atmospheric Orbital Core rising behind preview */}
+                  <div className="mb-[-4.5rem] sm:mb-[-5rem] z-0 opacity-95">
+                    <CosmicCore size="hero" />
+                  </div>
+
+                  {/* Integrated Interactive Product Preview */}
+                  <div className="relative z-10 w-full earth-glass-panel p-5 sm:p-6 space-y-5">
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3.5">
+                      <span className="font-heading text-sm font-semibold text-[var(--text-primary)]">
+                        Workflow Preview
+                      </span>
+                      <span className="text-xs font-mono text-[var(--accent-warm)]">
+                        Stage {previewStage.num} / 04
                       </span>
                     </div>
-                    <span className="rounded-md bg-brand-500/12 px-2 py-0.5 text-[11px] font-semibold text-brand-400">
-                      Step {activeStage.step} / 04
-                    </span>
-                  </div>
 
-                  {/* Interactive Stage Selector Tabs */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 border-b border-border bg-surface-muted/60 p-2">
-                    {WORKFLOW_STAGES.map((stage, index) => {
-                      const StageIcon = stage.icon
-                      const isActive = index === activeStageIndex
-                      return (
-                        <button
-                          key={stage.id}
-                          type="button"
-                          onClick={() => setActiveStageIndex(index)}
-                          className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-all ${
-                            isActive
-                              ? 'bg-brand-500 text-white shadow-sm'
-                              : 'text-ink-secondary hover:bg-surface-elevated hover:text-ink-primary'
-                          }`}
-                        >
-                          <StageIcon className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{stage.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  {/* Stage Content Body */}
-                  <div className="p-5 sm:p-6 space-y-5 animate-fade-in" key={activeStage.id}>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-500/25 bg-brand-500/12 text-brand-400">
-                          <ActiveStageIcon className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <h2 className="text-base font-semibold text-ink-primary">
-                            {activeStage.previewTitle}
-                          </h2>
-                          <p className="text-xs font-mono text-ink-muted">
-                            {activeStage.previewSubtitle}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="text-sm text-ink-secondary leading-relaxed">
-                      {activeStage.description}
-                    </p>
-
-                    <div className="rounded-xl border border-border bg-surface-inset/80 divide-y divide-border/70">
-                      {activeStage.previewRows.map((row) => (
-                        <div
-                          key={row.label}
-                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 px-3.5 py-2.5 text-xs"
-                        >
-                          <span className="font-semibold text-ink-muted">{row.label}</span>
-                          <span className="text-ink-primary font-medium">{row.value}</span>
-                        </div>
-                      ))}
-                    </div>
-
-                    <ul className="space-y-2">
-                      {activeStage.capabilities.map((cap) => (
-                        <li
-                          key={cap}
-                          className="flex items-center gap-2.5 text-xs text-ink-secondary"
-                        >
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                          <span>{cap}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-border/80">
-                      <div className="flex items-center gap-1.5">
-                        {WORKFLOW_STAGES.map((stage, index) => (
+                    {/* Stage Switcher */}
+                    <div className="grid grid-cols-4 gap-1.5 bg-[var(--ui-bg)] p-1 rounded-xl border border-[var(--border-subtle)]">
+                      {PIPELINE_STAGES.map((stage, idx) => {
+                        const isActive = idx === selectedStageIdx
+                        return (
                           <button
                             key={stage.id}
                             type="button"
-                            onClick={() => setActiveStageIndex(index)}
-                            aria-label={`Preview ${stage.label}`}
-                            className={`h-1.5 rounded-full transition-all ${
-                              index === activeStageIndex
-                                ? 'w-6 bg-brand-500'
-                                : 'w-2 bg-border-strong hover:bg-ink-muted'
+                            onClick={() => setSelectedStageIdx(idx)}
+                            className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                              isActive
+                                ? 'bg-[var(--ui-surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                             }`}
-                          />
+                          >
+                            {stage.num}
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    <div key={previewStage.id} className="space-y-4 animate-fade-in">
+                      <div>
+                        <h2 className="type-card-title text-[var(--text-primary)]">{previewStage.title}</h2>
+                        <p className="text-[15px] text-[var(--text-secondary)] mt-1">
+                          {previewStage.subtitle}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+                        {previewStage.visual.metrics.map((row) => (
+                          <div
+                            key={row.label}
+                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[13px]"
+                          >
+                            <span className="text-[var(--text-muted)]">{row.label}</span>
+                            <span className="text-[var(--text-primary)] font-medium text-right">
+                              {row.value}
+                            </span>
+                          </div>
                         ))}
                       </div>
-                      <Link
-                        to={user ? activeStage.ctaTo : '/login'}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors"
-                      >
-                        <span>{user ? activeStage.ctaLabel : 'Sign in to try'}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+
+                      <div className="flex items-center justify-between pt-1">
+                        <code className="text-xs text-[var(--accent-secondary)] font-mono">
+                          {previewStage.endpoint}
+                        </code>
+                        <Link
+                          to={user ? previewStage.ctaTo : '/login'}
+                          className="text-sm font-medium text-[var(--accent-primary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors"
+                        >
+                          <span>{user ? 'Open' : 'Try stage'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -419,182 +320,268 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 4-Stage Pipeline Strip */}
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
-          <SectionHeader
-            badge="End-to-End Flow"
-            title="Four connected stages from upload to offer prep"
-            subtitle="Every stage shares your active target role profile so insights carry forward seamlessly."
-            icon={Brain}
-          />
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="cosmic-divider" />
+        </div>
 
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {WORKFLOW_STAGES.map((stage, index) => {
-              const Icon = stage.icon
-              const isSelected = index === activeStageIndex
-              return (
-                <div
-                  key={stage.id}
-                  className={`saas-card p-5 flex flex-col justify-between transition-all ${
-                    isSelected ? 'border-brand-500/45 bg-surface-elevated/90' : ''
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-500/20 bg-brand-500/10 text-brand-400">
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="text-xs font-mono font-semibold text-ink-muted">
-                        STAGE {stage.step}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-semibold text-ink-primary mb-2">
-                      {stage.label}
-                    </h3>
-                    <p className="text-sm text-ink-secondary leading-relaxed">
-                      {stage.headline}
-                    </p>
-                  </div>
+        {/* 2. EDITORIAL ALTERNATING WORKFLOW TIMELINE */}
+        <section className="py-20 sm:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
+            <div className="max-w-2xl space-y-3">
+              <p className="text-[15.5px] font-medium text-[var(--accent-warm)]">End-to-End Architecture</p>
+              <h2 className="type-section-title text-[var(--text-primary)]">
+                Four connected stages built around your active target goal
+              </h2>
+              <p className="type-body text-[var(--text-secondary)]">
+                Instead of isolated tools, each step passes verified skills and gap priorities into
+                the next stage of your preparation.
+              </p>
+            </div>
 
-                  <div className="mt-5 pt-4 border-t border-border/70 flex items-center justify-between">
-                    <span className="text-xs font-medium text-ink-muted">{stage.shortLabel}</span>
-                    <Link
-                      to={user ? stage.ctaTo : '/register'}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-400 hover:text-brand-300"
+            <div className="space-y-14 sm:space-y-20">
+              {PIPELINE_STAGES.map((stage, idx) => {
+                const isReversed = idx % 2 === 1
+                const icons = [FileSearch, Target, Map, Mic]
+                const StageIcon = icons[idx] || Compass
+
+                return (
+                  <div
+                    key={stage.id}
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
+                  >
+                    <div
+                      className={`lg:col-span-6 space-y-4 ${
+                        isReversed ? 'lg:order-2' : 'lg:order-1'
+                      }`}
                     >
-                      <span>Open</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                      <div className="flex items-center gap-3 text-sm font-mono text-[var(--accent-secondary)]">
+                        <span>{stage.num}</span>
+                        <span className="h-px w-8 bg-[var(--border-strong)]" />
+                        <span className="text-[var(--text-muted)]">{stage.visual.caption}</span>
+                      </div>
+
+                      <h3 className="type-section-title text-[var(--text-primary)]">
+                        {stage.title}
+                      </h3>
+
+                      <p className="type-body text-[var(--text-secondary)] leading-relaxed">
+                        {stage.description}
+                      </p>
+
+                      <ul className="space-y-2.5 pt-1">
+                        {stage.highlights.map((item) => (
+                          <li
+                            key={item}
+                            className="flex items-start gap-2.5 text-[15px] text-[var(--text-secondary)]"
+                          >
+                            <CheckCircle2 className="h-4 w-4 text-[var(--success)] shrink-0 mt-1" />
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="pt-2">
+                        <Link
+                          to={user ? stage.ctaTo : '/register'}
+                          className="inline-flex items-center gap-2 text-[15px] font-medium text-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors"
+                        >
+                          <span>{user ? stage.ctaLabel : 'Create account to open'}</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                    </div>
+
+                    <div className={`lg:col-span-6 ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
+                      <div className="cosmic-surface p-6 sm:p-8 space-y-5">
+                        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-10 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)]">
+                              <StageIcon className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <p className="text-[15px] font-semibold text-[var(--text-primary)]">
+                                {stage.visual.caption}
+                              </p>
+                              <p className="text-[15px] font-mono text-[var(--text-muted)]">{stage.endpoint}</p>
+                            </div>
+                          </div>
+                          <span className="text-xs font-mono text-[var(--accent-warm)]">Stage {stage.num}</span>
+                        </div>
+
+                        <div className="space-y-3">
+                          {stage.visual.metrics.map((m) => (
+                            <div
+                              key={m.label}
+                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] px-4 py-3"
+                            >
+                              <span className="text-sm text-[var(--text-muted)]">{m.label}</span>
+                              <span className="text-sm font-medium text-[var(--text-primary)]">
+                                {m.value}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              )
-            })}
+                )
+              })}
+            </div>
           </div>
         </section>
 
-        {/* Platform Capabilities */}
-        <section className="border-y border-border/70 bg-surface-muted/35 py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="earth-divider" />
+        </div>
+
+        {/* 3. ASYMMETRIC SYSTEM INDEX (No repetitive grid of boxed cards) */}
+        <section className="py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <SectionHeader
-              badge="Workspace Modules"
-              title="Built for structured career execution"
-              subtitle="Dedicated tools for resume intake, gap diagnostics, learning milestones, and voice mock interviews."
-              icon={Layers}
-            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              <div className="lg:col-span-5 space-y-4">
+                <p className="text-[15.5px] font-medium text-[var(--accent-secondary)]">Workspace Integrity</p>
+                <h2 className="type-section-title text-[var(--text-primary)]">
+                  Grounded in real documents and transparent weights
+                </h2>
+                <p className="type-body text-[var(--text-secondary)]">
+                  Every match percentage, skill gap row, and interview transcript reflects actual
+                  user data and local ML inference—never synthetic vanity numbers.
+                </p>
+                <div className="pt-2 flex items-center gap-2 text-sm text-[var(--success)]">
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
+                  <span>Supabase Row-Level Security &amp; private resume bucket isolation</span>
+                </div>
+              </div>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {PLATFORM_FEATURES.map((feature) => (
-                <FeatureCard
-                  key={feature.title}
-                  icon={feature.icon}
-                  category={feature.category}
-                  title={feature.title}
-                  description={feature.description}
-                  link={user ? feature.link : '/login'}
-                  buttonText={user ? feature.buttonText : 'Sign In to Access'}
-                />
-              ))}
+              <div className="lg:col-span-7 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+                {PLATFORM_INDEX.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <Link
+                      key={item.title}
+                      to={user ? item.to : '/login'}
+                      className="group flex items-start justify-between gap-4 py-5 px-3 hover:bg-[rgba(23,28,36,0.65)] transition-colors rounded-lg"
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className="mt-1 h-9 w-9 rounded-lg bg-[var(--ui-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)] group-hover:text-[var(--accent-warm)] transition-colors shrink-0">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h3 className="type-card-title text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
+                            {item.title}
+                          </h3>
+                          <p className="type-supporting text-[var(--text-secondary)] mt-1">{item.detail}</p>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] shrink-0 mt-2 transition-colors" />
+                    </Link>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Target Role Catalog Preview */}
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
-          <SectionHeader
-            badge="Role Catalog"
-            title="Explore supported target roles"
-            subtitle="Inspect real role requirements loaded directly from the CareerPilot AI backend catalog."
-            icon={Compass}
-            action={
-              <Link
-                to={user ? '/dashboard/explore-careers' : '/explore-careers'}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface hover:bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-primary transition-colors"
-              >
-                <span>View Full Catalog</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            }
-          />
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="cosmic-divider" />
+        </div>
 
-          {rolesLoading ? (
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {Array.from({ length: 3 }).map((_, idx) => (
-                <div key={idx} className="saas-card h-44 animate-pulse bg-surface-elevated/50" />
-              ))}
-            </div>
-          ) : featuredRoles.length > 0 ? (
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {featuredRoles.map((role) => (
-                <CareerCard
-                  key={role.slug}
-                  slug={role.slug}
-                  title={role.title}
-                  category={role.category}
-                  skillsCount={
-                    (role.required_skills?.length || 0) + (role.preferred_skills?.length || 0)
-                  }
-                  difficulty={formatDifficulty(role.experience_level)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-8 saas-card p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h3 className="text-base font-semibold text-ink-primary">
-                  Interactive Role Catalog Ready When Backend Runs
-                </h3>
-                <p className="text-sm text-ink-secondary mt-1">
-                  Open the Explore Careers directory to fetch live role requirements and launch
-                  role-specific resume analysis.
+        {/* 4. TARGET ROLE DIRECTORY PREVIEW */}
+        <section className="py-20 sm:py-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <p className="text-[15.5px] font-medium text-[var(--accent-warm)]">Role Catalog</p>
+                <h2 className="type-section-title text-[var(--text-primary)]">
+                  Benchmark against live career definitions
+                </h2>
+                <p className="type-supporting text-[var(--text-secondary)]">
+                  Loaded dynamically from the backend catalog so role requirements stay consistent
+                  across analysis and roadmaps.
                 </p>
               </div>
               <Link
                 to={user ? '/dashboard/explore-careers' : '/explore-careers'}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shrink-0 transition-colors"
+                className="cosmic-btn-secondary px-5 py-2.5 text-sm shrink-0"
               >
-                <span>Browse Roles</span>
+                <span>View Full Catalog</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-          )}
-        </section>
 
-        {/* Bottom CTA */}
-        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
-          <div className="saas-card saas-glow-accent relative overflow-hidden p-8 sm:p-12">
-            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-500/15 blur-3xl" />
-            <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-              <div className="max-w-2xl space-y-3">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-brand-400">
-                  <ShieldCheck className="h-4 w-4" />
-                  <span>Supabase Auth + Private Row-Level Storage + Demo Mode</span>
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink-primary">
-                  Ready to evaluate your resume and practice your next interview?
-                </h2>
-                <p className="text-sm sm:text-base text-ink-secondary">
-                  Create an account or sign in with the built-in Demo Mode to walk through the
-                  complete CareerPilot AI workflow.
-                </p>
+            {rolesLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="cosmic-surface h-52 animate-pulse bg-[#111D32]/60"
+                  />
+                ))}
               </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            ) : featuredRoles.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {featuredRoles.map((role) => (
+                  <CareerCard
+                    key={role.slug}
+                    slug={role.slug}
+                    title={role.title}
+                    category={role.category}
+                    skillsCount={
+                      (role.required_skills?.length || 0) + (role.preferred_skills?.length || 0)
+                    }
+                    difficulty={formatDifficulty(role.experience_level)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="cosmic-panel-quiet p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="space-y-1.5 max-w-xl">
+                  <h3 className="type-card-title text-ink-primary">
+                    Connect the FastAPI server to preview live career roles
+                  </h3>
+                  <p className="type-supporting text-[var(--cp-text-secondary)]">
+                    Open the Explore Careers page anytime to inspect structured role requirements
+                    and launch role-targeted resume analysis.
+                  </p>
+                </div>
                 <Link
-                  to={user ? '/dashboard' : '/register'}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 px-6 py-3 text-sm font-semibold text-white transition-colors"
+                  to={user ? '/dashboard/explore-careers' : '/explore-careers'}
+                  className="cosmic-btn-primary px-6 py-3 text-sm shrink-0"
                 >
-                  <span>{user ? 'Go to Dashboard' : 'Create Free Account'}</span>
+                  <span>Explore Catalog</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
-                {!user && (
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center justify-center rounded-xl border border-border-strong bg-surface-elevated hover:bg-surface px-6 py-3 text-sm font-semibold text-ink-primary transition-colors"
-                  >
-                    Sign In / Demo Mode
-                  </Link>
-                )}
               </div>
+            )}
+          </div>
+        </section>
+
+        {/* 5. RESTRAINED CLOSING CTA */}
+        <section className="pb-24 pt-6">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
+            <h2 className="type-section-title text-ink-primary">
+              Ready to audit your resume and step into your next interview prepared?
+            </h2>
+            <p className="type-body text-ink-secondary max-w-2xl mx-auto">
+              Create an account for full Supabase persistence or use the built-in Demo Mode to walk
+              through the entire workspace right away.
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+              <Link
+                to={user ? '/dashboard' : '/register'}
+                className="cosmic-btn-primary px-7 py-3.5 text-base w-full sm:w-auto"
+              >
+                <span>{user ? 'Return to Dashboard' : 'Get Started Free'}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              {!user && (
+                <Link
+                  to="/login"
+                  className="cosmic-btn-secondary px-7 py-3.5 text-base w-full sm:w-auto"
+                >
+                  Sign In / Demo Mode
+                </Link>
+              )}
             </div>
           </div>
         </section>

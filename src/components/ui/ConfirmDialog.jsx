@@ -78,7 +78,7 @@ export default function ConfirmDialog({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-surface-elevated p-6 shadow-2xl"
+            className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--ui-surface)] p-6 shadow-2xl"
           >
             <div className="flex items-start gap-4">
               <div
@@ -89,7 +89,7 @@ export default function ConfirmDialog({
 
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 id={titleId} className="text-base font-bold text-ink-primary">
+                  <h3 id={titleId} className="text-lg font-semibold text-[var(--text-primary)]">
                     {title}
                   </h3>
                   <button
@@ -97,24 +97,24 @@ export default function ConfirmDialog({
                     onClick={onClose}
                     disabled={isLoading}
                     aria-label="Close dialog"
-                    className="rounded-lg p-1 text-ink-muted transition-colors hover:bg-white/5 hover:text-ink-primary disabled:opacity-40 cursor-pointer"
+                    className="rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--ui-surface-raised)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
-                <p id={descId} className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                <p id={descId} className="mt-1.5 text-[15px] leading-relaxed text-[var(--text-secondary)]">
                   {description}
                 </p>
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-white/10 pt-4 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="rounded-xl border border-white/10 bg-surface-muted px-4 py-2 text-xs font-semibold text-ink-primary transition-colors hover:bg-white/10 disabled:opacity-50 cursor-pointer"
+                className="earth-btn-secondary px-4 py-2 text-sm disabled:opacity-50 cursor-pointer"
               >
                 {cancelLabel}
               </button>
@@ -122,7 +122,7 @@ export default function ConfirmDialog({
                 type="button"
                 onClick={onConfirm}
                 disabled={isLoading}
-                className={`rounded-xl px-4 py-2 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer ${styles.confirmBtn}`}
+                className={`min-h-[44px] rounded-[10px] px-4 py-2 text-sm font-semibold transition-all disabled:opacity-50 cursor-pointer ${styles.confirmBtn}`}
               >
                 {isLoading ? 'Processing...' : confirmLabel}
               </button>

@@ -306,7 +306,7 @@ export default function RoadmapPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
       <SectionHeader
         badge="Milestone Planner"
         title="Personalized Learning Roadmap"
@@ -332,9 +332,9 @@ export default function RoadmapPage() {
                 setCompareError('')
                 setShowCompareModal(true)
               }}
-              className="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="cosmic-btn-primary px-4 py-2 text-sm cursor-pointer"
             >
-              <UploadCloud className="w-3.5 h-3.5" />
+              <UploadCloud className="w-4 h-4" />
               <span>Compare Updated CV</span>
             </button>
           </div>
@@ -342,8 +342,8 @@ export default function RoadmapPage() {
       />
 
       {isOfflineTemplate && (
-        <div className="saas-card border-amber-500/30 bg-amber-500/8 p-3.5 flex items-start gap-2.5 text-xs text-amber-200">
-          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="cosmic-panel-quiet border-[var(--border-subtle)] bg-[var(--ui-surface)]/90 p-3.5 flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
+          <AlertCircle className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" />
           <span>
             FastAPI roadmap generator is currently unreachable — displaying a local starter
             template initialized from your saved progress. Milestone toggles are saved locally until
@@ -355,14 +355,14 @@ export default function RoadmapPage() {
       {/* Role & Duration Controls */}
       <div className="saas-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-500/12 border border-brand-500/25 text-brand-400 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] flex items-center justify-center shrink-0">
             <Target className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted block">
+            <span className="text-[14px] font-semibold tracking-normal text-ink-muted block">
               Active Target Role
             </span>
-            <h2 className="text-sm font-semibold text-ink-primary">{targetRole}</h2>
+            <h2 className="type-card-title text-[var(--text-primary)]">{targetRole}</h2>
           </div>
         </div>
 
@@ -373,10 +373,10 @@ export default function RoadmapPage() {
               key={weeks}
               type="button"
               onClick={() => handleDurationChange(weeks)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all cursor-pointer ${
                 durationWeeks === weeks
-                  ? 'bg-brand-500 text-white shadow-sm'
-                  : 'bg-surface-inset border border-border text-ink-secondary hover:text-ink-primary'
+                  ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--accent-primary)]'
+                  : 'bg-[var(--ui-bg)] border border-[var(--border-subtle)] text-ink-secondary hover:text-ink-primary'
               }`}
             >
               {weeks} Weeks
@@ -389,13 +389,13 @@ export default function RoadmapPage() {
       <div className="saas-card p-6 space-y-3">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-ink-primary">Roadmap Completion Progress</h3>
-            <p className="text-xs text-ink-secondary">
+            <h3 className="type-card-title text-[var(--text-primary)]">Roadmap Completion Progress</h3>
+            <p className="text-[15px] text-[var(--text-secondary)]">
               {roadmap?.completed_skills_count || 0} of {roadmap?.total_skills_count || 0} skills
               marked completed across {durationWeeks} weeks
             </p>
           </div>
-          <span className="text-2xl font-bold text-brand-400">
+          <span className="font-heading text-2xl font-bold text-[var(--cp-cyan-bright)] tabular-nums">
             {roadmap?.overall_completion_percentage || 0}%
           </span>
         </div>
@@ -441,15 +441,15 @@ export default function RoadmapPage() {
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-ink-primary">
+                        <h3 className="type-card-title text-[var(--text-primary)]">
                           {milestone.title}
                         </h3>
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
                             isComplete
                               ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
                               : isCurrent
-                              ? 'bg-brand-500/15 text-brand-400 border-brand-500/30'
+                              ? 'bg-brand-500/15 text-[var(--cp-cyan-bright)] border-brand-500/30'
                               : 'bg-surface-inset text-ink-muted border-border'
                           }`}
                         >
@@ -460,7 +460,7 @@ export default function RoadmapPage() {
                             : 'Upcoming'}
                         </span>
                       </div>
-                      <p className="text-xs text-ink-secondary mt-0.5">{milestone.description}</p>
+                      <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">{milestone.description}</p>
                     </div>
                   </div>
 
@@ -496,7 +496,7 @@ export default function RoadmapPage() {
                                 {skill.status === 'completed' ? (
                                   <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                                 ) : skill.status === 'in_progress' ? (
-                                  <PlayCircle className="w-5 h-5 text-brand-400" />
+                                  <PlayCircle className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
                                 ) : (
                                   <Circle className="w-5 h-5 text-ink-muted hover:text-ink-primary" />
                                 )}
@@ -507,7 +507,7 @@ export default function RoadmapPage() {
                                     {skill.skill_name}
                                   </h4>
                                   <span
-                                    className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${
+                                    className={`text-xs font-semibold px-2 py-0.5 rounded border ${
                                       skill.priority === 'High'
                                         ? 'bg-rose-500/10 text-rose-300 border-rose-500/25'
                                         : 'bg-brand-500/10 text-brand-300 border-brand-500/25'
@@ -516,15 +516,15 @@ export default function RoadmapPage() {
                                     {skill.priority} Priority
                                   </span>
                                 </div>
-                                <p className="text-xs text-ink-secondary mt-0.5">
+                                <p className="text-[15px] text-[var(--text-secondary)] mt-0.5">
                                   {skill.description}
                                 </p>
                               </div>
                             </div>
 
                             <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[11px] text-ink-muted font-mono flex items-center gap-1">
-                                <Clock className="w-3.5 h-3.5 text-brand-400" />
+                              <span className="text-[14px] text-[var(--text-muted)] font-mono flex items-center gap-1">
+                                <Clock className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                                 {skill.estimated_hours}
                               </span>
                               <select
@@ -565,7 +565,7 @@ export default function RoadmapPage() {
                                 {skill.prerequisites?.map((prereq, pIdx) => (
                                   <span
                                     key={pIdx}
-                                    className="px-2 py-0.5 bg-surface border border-border rounded text-[11px] text-ink-secondary font-medium"
+                                    className="px-2 py-0.5 bg-surface border border-border rounded text-xs text-ink-secondary font-medium"
                                   >
                                     {prereq}
                                   </span>
@@ -577,7 +577,7 @@ export default function RoadmapPage() {
                           {skill.resources?.length > 0 && (
                             <div>
                               <span className="text-xs font-semibold text-ink-primary uppercase tracking-wider flex items-center gap-1.5 mb-2">
-                                <BookOpen className="w-3.5 h-3.5 text-brand-400" />
+                                <BookOpen className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                                 <span>Official Learning Resources</span>
                               </span>
                               <div className="flex flex-wrap gap-2">
@@ -587,10 +587,10 @@ export default function RoadmapPage() {
                                     href={res.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="px-3 py-1.5 bg-surface-inset border border-border hover:border-brand-500/50 rounded-lg text-xs font-medium text-ink-primary hover:text-brand-300 flex items-center gap-1.5 transition-colors"
+                                    className="px-3 py-1.5 bg-surface-inset border border-border hover:border-brand-500/50 rounded-lg text-[15px] font-medium text-[var(--text-primary)] hover:text-[var(--cp-cyan-bright)] flex items-center gap-1.5 transition-colors"
                                   >
                                     <span>{res.title}</span>
-                                    <span className="text-[10px] text-ink-muted font-mono">
+                                    <span className="text-[14px] text-[var(--text-muted)] font-mono">
                                       ({res.provider})
                                     </span>
                                     <ExternalLink className="w-3 h-3 text-ink-muted" />
@@ -602,10 +602,10 @@ export default function RoadmapPage() {
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <div className="p-3 bg-surface-inset border border-border rounded-lg space-y-1">
-                              <span className="text-xs font-semibold text-brand-400 flex items-center gap-1">
+                              <span className="text-xs font-semibold text-[var(--cp-cyan-bright)] flex items-center gap-1">
                                 <Code className="w-3.5 h-3.5" /> Practice Exercises
                               </span>
-                              <ul className="text-xs text-ink-secondary list-disc list-inside space-y-0.5">
+                              <ul className="text-[15px] text-[var(--text-secondary)] list-disc list-inside space-y-0.5">
                                 {skill.practice_exercises?.map((ex, exIdx) => (
                                   <li key={exIdx} className="leading-relaxed">
                                     {ex}
@@ -618,7 +618,7 @@ export default function RoadmapPage() {
                               <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
                                 <TrendingUp className="w-3.5 h-3.5" /> Milestone Mini-Project
                               </span>
-                              <p className="text-xs text-ink-primary leading-relaxed">
+                              <p className="text-[15px] text-ink-primary leading-relaxed">
                                 {skill.mini_project}
                               </p>
                             </div>
@@ -649,8 +649,8 @@ export default function RoadmapPage() {
           >
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
-                <UploadCloud className="w-5 h-5 text-brand-400" />
-                <h3 id="compare-cv-title" className="text-base font-semibold text-ink-primary">
+                <UploadCloud className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
+                <h3 id="compare-cv-title" className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
                   Compare Updated CV Against Roadmap
                 </h3>
               </div>
@@ -677,14 +677,14 @@ export default function RoadmapPage() {
 
             {!comparisonResult ? (
               <div className="space-y-4">
-                <p className="text-xs text-ink-secondary leading-relaxed">
+                <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
                   Select an updated resume or paste revised CV text to compare newly added skills
                   via <code>POST /api/roadmaps/compare-cv</code>.
                 </p>
 
                 {userResumes.length > 0 && (
                   <div>
-                    <label className="block text-xs font-semibold text-ink-muted uppercase mb-1.5">
+                    <label className="block text-[15px] font-medium text-ink-muted uppercase mb-1.5">
                       Select Uploaded Resume
                     </label>
                     <select
@@ -703,7 +703,7 @@ export default function RoadmapPage() {
                 )}
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink-muted uppercase mb-1.5">
+                  <label className="block text-[15px] font-medium text-ink-muted uppercase mb-1.5">
                     Or Paste Revised CV Text
                   </label>
                   <textarea
@@ -728,7 +728,7 @@ export default function RoadmapPage() {
                     type="button"
                     onClick={handleCompareCV}
                     disabled={isComparing || (!selectedResumeId && !revisedResumeText.trim())}
-                    className="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
+                    className="cosmic-btn-primary px-5 py-2.5 text-sm disabled:opacity-50 cursor-pointer"
                   >
                     {isComparing ? (
                       <>
@@ -748,26 +748,26 @@ export default function RoadmapPage() {
               <div className="space-y-4 py-2">
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="p-4 bg-surface-inset border border-border rounded-xl">
-                    <span className="text-[10px] text-ink-muted block uppercase font-semibold">
+                    <span className="text-[14px] text-[var(--text-muted)] block uppercase font-semibold">
                       Previous Score
                     </span>
-                    <span className="text-2xl font-bold text-ink-secondary">
+                    <span className="font-heading text-2xl font-bold text-[var(--cp-text-secondary)] tabular-nums">
                       {comparisonResult.previous_match_score}%
                     </span>
                   </div>
                   <div className="p-4 bg-brand-500/10 border border-brand-500/30 rounded-xl">
-                    <span className="text-[10px] text-brand-400 block uppercase font-semibold">
+                    <span className="text-xs text-[var(--cp-cyan-bright)] block uppercase font-semibold">
                       New Score
                     </span>
-                    <span className="text-2xl font-bold text-brand-400">
+                    <span className="font-heading text-2xl font-bold text-[var(--cp-cyan-bright)] tabular-nums">
                       {comparisonResult.new_match_score}%
                     </span>
                   </div>
                   <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
-                    <span className="text-[10px] text-emerald-400 block uppercase font-semibold">
+                    <span className="text-xs text-emerald-400 block uppercase font-semibold">
                       Change
                     </span>
-                    <span className="text-2xl font-bold text-emerald-400">
+                    <span className="font-heading text-2xl font-bold text-emerald-400 tabular-nums">
                       {comparisonResult.score_difference >= 0
                         ? `+${comparisonResult.score_difference}%`
                         : `${comparisonResult.score_difference}%`}
@@ -776,7 +776,7 @@ export default function RoadmapPage() {
                 </div>
 
                 {comparisonResult.summary_feedback && (
-                  <p className="text-xs text-ink-primary leading-relaxed bg-surface-inset p-3.5 rounded-xl border border-border">
+                  <p className="text-[15px] text-ink-primary leading-relaxed bg-surface-inset p-3.5 rounded-xl border border-border">
                     {comparisonResult.summary_feedback}
                   </p>
                 )}
@@ -806,7 +806,7 @@ export default function RoadmapPage() {
                       setShowCompareModal(false)
                       setComparisonResult(null)
                     }}
-                    className="px-5 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-xs font-semibold cursor-pointer"
+                    className="cosmic-btn-primary px-5 py-2.5 text-sm cursor-pointer"
                   >
                     Return to Roadmap
                   </button>

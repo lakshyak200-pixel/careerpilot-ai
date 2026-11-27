@@ -9,15 +9,15 @@ export default function SkillBadge({
   const getStyle = () => {
     switch (status) {
       case 'matched':
-        return 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300 hover:border-emerald-500'
+        return 'bg-[rgba(85,198,154,0.12)] border-[rgba(85,198,154,0.32)] text-[#55c69a] hover:border-[#55c69a]'
       case 'missing':
-        return 'bg-red-950/40 border-red-500/40 text-red-300 hover:border-red-500'
+        return 'bg-[rgba(228,126,130,0.12)] border-[rgba(228,126,130,0.32)] text-[#e47e82] hover:border-[#e47e82]'
       case 'preferred':
-        return 'bg-[#FF8C00]/10 border-[#FF8C00]/30 text-[#FF8C00] hover:border-[#FF8C00]'
+        return 'bg-[rgba(230,184,106,0.12)] border-[rgba(230,184,106,0.32)] text-[#e6b86a] hover:border-[#e6b86a]'
       case 'in_progress':
-        return 'bg-amber-950/40 border-amber-500/40 text-amber-300 hover:border-amber-500'
+        return 'bg-[rgba(101,201,232,0.12)] border-[rgba(101,201,232,0.32)] text-[#65c9e8] hover:border-[#65c9e8]'
       default:
-        return 'bg-[#262626] border-[#383838] text-gray-300'
+        return 'bg-[var(--ui-surface-raised)] border-[var(--border-strong)] text-[var(--text-secondary)]'
     }
   }
 
