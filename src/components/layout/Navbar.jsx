@@ -7,13 +7,11 @@ import {
   MessageSquare,
   Map,
   Search,
-  Bell,
   Menu,
   X,
-  User,
   LayoutDashboard,
   LogOut,
-  Flame,
+  Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
@@ -26,39 +24,48 @@ export default function Navbar() {
   const navigate = useNavigate()
   const { user, profile, signOut } = useAuth()
 
+  const routeKey = `${location.pathname}${location.search}`
+  const [prevRouteKey, setPrevRouteKey] = useState(routeKey)
+
+  if (routeKey !== prevRouteKey) {
+    setPrevRouteKey(routeKey)
+    if (isOpen) setIsOpen(false)
+    if (showSearch) setShowSearch(false)
+  }
+
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10)
-    window.addEventListener('scroll', handleScroll)
+    const handleScroll = () => setScrolled(window.scrollY > 12)
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  useEffect(() => {
-    setIsOpen(false)
-    setShowSearch(false)
-  }, [location])
-
   const navLinks = [
-    { name: 'Home', path: '/', icon: Flame },
-    { name: 'Explore Careers', path: user ? '/dashboard/explore-careers' : '/explore-careers', icon: Compass },
+    { name: 'Home', path: '/', icon: Sparkles },
+    {
+      name: 'Explore Careers',
+      path: user ? '/dashboard/explore-careers' : '/explore-careers',
+      icon: Compass,
+    },
     { name: 'Resume Analyzer', path: '/dashboard/resume-analysis', icon: FileSearch },
     { name: 'Mock Interviews', path: '/dashboard/mock-interview', icon: MessageSquare },
     { name: 'Learning Roadmap', path: '/dashboard/roadmap', icon: Map },
   ]
 
   const userDisplayName = profile?.full_name || user?.user_metadata?.full_name || 'Student'
-  const initials = userDisplayName
-    .split(' ')
-    .filter(Boolean)
-    .map((n) => n[0])
-    .join('')
-    .substring(0, 2)
-    .toUpperCase() || 'ST'
+  const initials =
+    userDisplayName
+      .split(' ')
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase() || 'ST'
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     if (searchQuery.trim()) {
       const destination = user ? '/dashboard/explore-careers' : '/explore-careers'
-      navigate(`${destination}?search=${encodeURIComponent(searchQuery.trim())}`)
+      navigate(`${destination}?q=${encodeURIComponent(searchQuery.trim())}`)
       setShowSearch(false)
     }
   }
@@ -77,32 +84,32 @@ export default function Navbar() {
   }
 
   return (
-    <nav
+    <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 border-b ${
         scrolled
-          ? 'bg-[#161616]/95 backdrop-blur-md border-[#2E2E2E] shadow-xl'
-          : 'bg-[#1A1A1A] border-[#2A2A2A]'
+          ? 'bg-canvas/90 backdrop-blur-xl border-white/10 shadow-xl shadow-black/30'
+          : 'bg-canvas/75 backdrop-blur-md border-white/5'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16">
-          {/* Left: Brand Logo (Manhwa18-inspired orange pilot flame) */}
+      <nav aria-label="Primary Navigation" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Brand */}
           <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-[#FF8C00] to-[#E67E00] rounded-lg flex items-center justify-center shadow-[0_0_15px_rgba(255,140,0,0.3)] group-hover:scale-105 transition-transform">
-              <Rocket className="w-4 h-4 sm:w-5 sm:h-5 text-black font-extrabold" />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center shadow-lg shadow-brand-500/20 group-hover:scale-105 transition-transform">
+              <Rocket className="w-4 h-4 text-slate-950 stroke-[2.5]" />
             </div>
             <div className="flex flex-col">
-              <span className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-1">
-                CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
+              <span className="text-base font-bold text-ink-primary tracking-tight leading-none">
+                CareerPilot<span className="text-brand-400">.ai</span>
               </span>
-              <span className="text-[9px] uppercase tracking-widest text-[#A1A1AA] font-bold -mt-1 hidden sm:block">
-                AI Career Discovery
+              <span className="text-[10px] font-mono uppercase tracking-widest text-ink-muted mt-0.5 hidden sm:block">
+                Career Intelligence
               </span>
             </div>
           </Link>
 
-          {/* Center: Desktop Navigation Links with Orange Highlights */}
-          <div className="hidden lg:flex items-center gap-1">
+          {/* Desktop Links */}
+          <div className="hidden lg:flex items-center gap-1 rounded-xl bg-surface/80 border border-white/10 p-1">
             {navLinks.map((link) => {
               const Icon = link.icon
               const active = isActiveLink(link.path)
@@ -110,10 +117,10 @@ export default function Navbar() {
                 <Link
                   key={link.name}
                   to={link.path}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
                     active
-                      ? 'bg-[#FF8C00] text-black shadow-[0_0_12px_rgba(255,140,0,0.35)]'
-                      : 'text-[#D4D4D8] hover:text-[#FF8C00] hover:bg-[#242424]'
+                      ? 'bg-brand-500 text-slate-950 shadow-sm shadow-brand-500/30'
+                      : 'text-ink-secondary hover:text-ink-primary hover:bg-white/5'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -123,65 +130,52 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Right: Search, Notifications & Auth Profile */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Search Bar / Icon */}
-            <div className="relative">
-              {showSearch ? (
-                <form onSubmit={handleSearchSubmit} className="flex items-center">
+          {/* Right Actions */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            {showSearch ? (
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-1">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search careers & skills..."
+                    placeholder="Search roles or skills..."
                     autoFocus
-                    className="w-48 sm:w-64 bg-[#121212] border border-[#FF8C00] text-xs text-white placeholder-gray-500 rounded-lg px-3 py-1.5 outline-none"
+                    className="w-44 sm:w-60 bg-surface-elevated border border-brand-500/60 text-xs text-ink-primary placeholder-ink-muted rounded-xl pl-8 pr-3 py-2 outline-none"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowSearch(false)}
-                    className="ml-1 p-1 text-gray-400 hover:text-white"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </form>
-              ) : (
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowSearch(true)}
-                  title="Search careers & tools"
-                  className="p-2 text-gray-300 hover:text-[#FF8C00] hover:bg-[#242424] rounded-lg transition-colors"
+                  onClick={() => setShowSearch(false)}
+                  aria-label="Close search"
+                  className="p-2 text-ink-secondary hover:text-ink-primary rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
                 >
-                  <Search className="w-4 h-4" />
+                  <X className="w-4 h-4" />
                 </button>
-              )}
-            </div>
-
-            {/* Notification Bell */}
-            {user && (
+              </form>
+            ) : (
               <button
                 type="button"
-                title="Notifications"
-                onClick={() => navigate('/dashboard')}
-                className="relative p-2 text-gray-300 hover:text-[#FF8C00] hover:bg-[#242424] rounded-lg transition-colors"
+                onClick={() => setShowSearch(true)}
+                aria-label="Search careers and skills"
+                title="Search careers & skills"
+                className="p-2 text-ink-secondary hover:text-ink-primary hover:bg-white/5 rounded-xl border border-transparent hover:border-white/10 transition-all cursor-pointer"
               >
-                <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#FF8C00] rounded-full shadow-[0_0_8px_#FF8C00]" />
+                <Search className="w-4 h-4" />
               </button>
             )}
 
-            {/* User Profile Avatar or Login/Signup */}
             {user ? (
               <div className="flex items-center gap-2">
                 <Link
                   to="/dashboard"
-                  title="Open Dashboard"
-                  className="flex items-center gap-2 pl-2 pr-3 py-1 bg-[#242424] hover:bg-[#2C2C2C] border border-[#333333] hover:border-[#FF8C00]/40 rounded-lg transition-colors"
+                  className="flex items-center gap-2 pl-1.5 pr-3 py-1.5 bg-surface-elevated hover:bg-surface-muted border border-white/10 hover:border-brand-500/40 rounded-xl transition-all"
                 >
-                  <div className="w-7 h-7 rounded-md bg-[#FF8C00] text-black text-xs font-black flex items-center justify-center">
+                  <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-brand-400 to-brand-600 text-slate-950 text-[11px] font-bold flex items-center justify-center">
                     {initials}
                   </div>
-                  <span className="text-xs font-bold text-white hidden md:inline max-w-[100px] truncate">
+                  <span className="text-xs font-semibold text-ink-primary hidden md:inline max-w-[110px] truncate">
                     {userDisplayName.split(' ')[0]}
                   </span>
                 </Link>
@@ -189,96 +183,102 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={handleSignOut}
+                  aria-label="Sign out"
                   title="Sign Out"
-                  className="p-2 text-gray-400 hover:text-red-400 hover:bg-[#242424] rounded-lg transition-colors hidden sm:block"
+                  className="hidden sm:flex p-2 text-ink-secondary hover:text-rose-400 hover:bg-white/5 rounded-xl border border-transparent hover:border-white/10 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#242424] rounded-lg transition-colors"
+                  className="px-3.5 py-2 text-xs font-semibold text-ink-secondary hover:text-ink-primary hover:bg-white/5 rounded-xl transition-colors"
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
-                  className="px-3.5 py-1.5 text-xs font-extrabold text-black bg-[#FF8C00] hover:bg-[#FFA024] rounded-lg transition-all shadow-[0_0_14px_rgba(255,140,0,0.35)]"
+                  className="px-4 py-2 text-xs font-bold text-slate-950 bg-brand-500 hover:bg-brand-400 rounded-xl transition-all shadow-lg shadow-brand-500/20"
                 >
-                  Sign Up
+                  Get Started
                 </Link>
               </div>
             )}
 
-            {/* Mobile Menu Toggle Button */}
             <button
               type="button"
-              onClick={() => setIsOpen(!isOpen)}
-              className="lg:hidden p-2 text-gray-300 hover:text-white hover:bg-[#242424] rounded-lg transition-colors"
+              onClick={() => setIsOpen((prev) => !prev)}
+              aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isOpen}
+              className="lg:hidden p-2 text-ink-secondary hover:text-ink-primary hover:bg-white/5 rounded-xl border border-white/10 transition-colors cursor-pointer"
             >
-              {isOpen ? <X className="w-5 h-5 text-[#FF8C00]" /> : <Menu className="w-5 h-5" />}
+              {isOpen ? <X className="w-5 h-5 text-brand-400" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Mobile Drawer Navigation */}
-      {isOpen && (
-        <div className="lg:hidden bg-[#161616] border-b border-[#2A2A2A] px-4 pt-3 pb-5 space-y-2">
-          {navLinks.map((link) => {
-            const Icon = link.icon
-            const active = isActiveLink(link.path)
-            return (
-              <Link
-                key={link.name}
-                to={link.path}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-bold ${
-                  active
-                    ? 'bg-[#FF8C00] text-black font-extrabold'
-                    : 'text-gray-300 hover:bg-[#222222] hover:text-white'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{link.name}</span>
-              </Link>
-            )
-          })}
+        {/* Mobile Navigation Drawer */}
+        {isOpen && (
+          <div className="lg:hidden border-t border-white/10 py-4 space-y-2 animate-fade-in">
+            {navLinks.map((link) => {
+              const Icon = link.icon
+              const active = isActiveLink(link.path)
+              return (
+                <Link
+                  key={link.name}
+                  to={link.path}
+                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
+                    active
+                      ? 'bg-brand-500 text-slate-950 font-bold'
+                      : 'text-ink-secondary hover:bg-white/5 hover:text-ink-primary'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{link.name}</span>
+                </Link>
+              )
+            })}
 
-          <div className="pt-3 border-t border-[#262626] flex items-center justify-between">
-            {user ? (
-              <div className="flex items-center justify-between w-full">
-                <Link to="/dashboard" className="text-xs font-bold text-[#FF8C00] flex items-center gap-1.5">
-                  <LayoutDashboard className="w-4 h-4" /> Go to Dashboard
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="text-xs font-bold text-red-400 hover:underline"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <div className="flex gap-2 w-full pt-1">
-                <Link
-                  to="/login"
-                  className="flex-1 py-2 text-center text-xs font-bold bg-[#242424] border border-[#333333] text-white rounded-lg"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="flex-1 py-2 text-center text-xs font-bold bg-[#FF8C00] text-black rounded-lg"
-                >
-                  Create Account
-                </Link>
-              </div>
-            )}
+            <div className="pt-3 border-t border-white/10">
+              {user ? (
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    to="/dashboard"
+                    className="flex-1 py-2.5 px-3.5 rounded-xl bg-brand-500 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5"
+                  >
+                    <LayoutDashboard className="w-4 h-4" />
+                    <span>Open Dashboard</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="py-2.5 px-3.5 rounded-xl bg-surface-elevated border border-white/10 text-xs font-semibold text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <Link
+                    to="/login"
+                    className="flex-1 py-2.5 text-center text-xs font-semibold bg-surface-elevated border border-white/10 text-ink-primary rounded-xl"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="flex-1 py-2.5 text-center text-xs font-bold bg-brand-500 text-slate-950 rounded-xl"
+                  >
+                    Get Started
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </nav>
+        )}
+      </nav>
+    </header>
   )
 }

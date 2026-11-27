@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Flame,
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Compass,
   Eye,
   EyeOff,
   Lock,
   Mail,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -22,265 +23,285 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
+  const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
+
+  const redirectTo = location.state?.from?.pathname || '/dashboard'
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setErrorMsg('')
-    setLoading(true)
+    setError('')
 
+    if (!email.trim() || !password) {
+      setError('Please enter both your email address and password.')
+      return
+    }
+
+    setLoading(true)
     try {
-      const { data, error } = await signIn({
+      const { error: signInError } = await signIn({
         email: email.trim(),
         password,
       })
 
-      if (error) {
-        setErrorMsg(error.message || 'Invalid email or password.')
-      } else {
-        const from = location.state?.from?.pathname || '/dashboard'
-        navigate(from, { replace: true })
+      if (signInError) {
+        setError(signInError.message || 'Invalid login credentials. Please try again.')
+        return
       }
+
+      navigate(redirectTo, { replace: true })
     } catch (err) {
-      setErrorMsg(err.message || 'An unexpected error occurred during sign in.')
+      setError(err?.message || 'An unexpected error occurred during sign in.')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleQuickDemoLogin = async () => {
-    setEmail('demo@careerpilot.ai')
-    setPassword('demo1234')
+  const handleDemoLogin = async () => {
+    setError('')
     setLoading(true)
-    setErrorMsg('')
     try {
-      const { error } = await signIn({
+      const { error: demoError } = await signIn({
         email: 'demo@careerpilot.ai',
         password: 'demo1234',
       })
-      if (error) {
-        setErrorMsg(error.message)
-      } else {
-        navigate('/dashboard', { replace: true })
+
+      if (demoError) {
+        setError(demoError.message || 'Demo login failed.')
+        return
       }
+
+      navigate(redirectTo, { replace: true })
     } catch (err) {
-      setErrorMsg(err.message || 'Demo sign in failed.')
+      setError(err?.message || 'Could not start demo session.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex bg-[#121212] text-white">
-      {/* Left Column: Branding Showcase */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#181818] border-r border-[#2A2A2A] p-12 flex-col justify-between relative overflow-hidden">
-        <div className="absolute top-10 right-10 w-80 h-80 bg-[#FF8C00]/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-96 h-96 bg-[#FFA024]/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="min-h-screen bg-canvas text-ink-primary flex flex-col lg:flex-row">
+      {/* Left Brand Showcase */}
+      <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] relative overflow-hidden border-r border-border bg-surface-muted/40 p-12 flex-col justify-between saas-gradient-hero">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-brand-500/15 blur-3xl" />
+          <div className="absolute bottom-12 right-0 h-80 w-80 rounded-full bg-navy-600/20 blur-3xl" />
+        </div>
 
         <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF8C00] to-[#E05A00] flex items-center justify-center shadow-[0_0_15px_rgba(255,140,0,0.35)]">
-              <Flame className="w-5 h-5 text-black fill-black" />
+          <Link to="/" className="inline-flex items-center gap-2.5 group">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/25">
+              <Compass className="h-5 w-5" />
             </div>
-            <span className="text-xl font-black tracking-tight text-white">
-              CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
-            </span>
+            <div>
+              <span className="text-lg font-bold tracking-tight text-ink-primary">
+                CareerPilot <span className="text-brand-400">AI</span>
+              </span>
+              <p className="text-[11px] text-ink-muted">AI Career Intelligence Workspace</p>
+            </div>
           </Link>
+        </div>
 
-          <div className="mt-20 max-w-md">
-            <span className="px-3 py-1 rounded-full bg-[#FF8C00]/20 text-[#FF8C00] text-xs font-black tracking-wider uppercase border border-[#FF8C00]/30">
-              Student Career Intelligence
-            </span>
-            <h1 className="text-4xl font-black mt-4 leading-tight text-white">
-              Sign in to your career command center.
-            </h1>
-            <p className="mt-4 text-[#A1A1AA] text-sm leading-relaxed">
-              Resume scoring, skill gap detection, and personalized interview practice synced directly with your university profile.
-            </p>
+        <div className="relative z-10 space-y-6 max-w-md">
+          <div className="saas-badge-brand">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Resume • Skill Gap • Roadmap • Mock Interview</span>
+          </div>
 
-            <div className="mt-10 space-y-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF8C00]" />
-                <span className="text-xs text-gray-200">Supabase Auth with persistent JWT sessions</span>
+          <h1 className="text-3xl xl:text-4xl font-bold tracking-tight leading-tight text-ink-primary">
+            Pick up right where your{' '}
+            <span className="text-brand-400">career preparation</span> left off.
+          </h1>
+
+          <p className="text-sm text-ink-secondary leading-relaxed">
+            Access your saved resumes, weighted role analyses, skill gap matrix, milestone
+            learning roadmaps, and past AI mock interview transcripts.
+          </p>
+
+          <div className="space-y-3 pt-2">
+            {[
+              'Role-scoped career profiles with isolated roadmap progress',
+              'spaCy NER V2 skill extraction + custom Job Description matching',
+              'Qwen2.5-1.5B LoRA V4.1 technical & behavioral interview rounds',
+            ].map((item) => (
+              <div key={item} className="flex items-start gap-2.5 text-xs text-ink-secondary">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                <span>{item}</span>
               </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF8C00]" />
-                <span className="text-xs text-gray-200">PostgreSQL Row-Level Security on all student records</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF8C00]" />
-                <span className="text-xs text-gray-200">Instant AI mock interviews &amp; personalized learning roadmaps</span>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
-        <div className="relative z-10 text-xs text-[#A1A1AA] border-t border-[#2A2A2A] pt-6">
-          &copy; 2026 CareerPilot AI. All rights reserved.
+        <div className="relative z-10 flex items-center gap-2 text-xs text-ink-muted">
+          <ShieldCheck className="h-4 w-4 text-brand-400" />
+          <span>Protected by Supabase Auth & User-Scoped Storage Policies</span>
         </div>
       </div>
 
-      {/* Right Column: Sign In Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-[#202020] border border-[#303030] rounded-2xl p-7 sm:p-8 shadow-2xl">
-          {/* Mobile Logo */}
-          <div className="lg:hidden mb-6 text-center">
+      {/* Right Sign-In Form */}
+      <div className="flex-1 flex flex-col justify-center px-4 py-10 sm:px-8 lg:px-14">
+        <div className="mx-auto w-full max-w-md space-y-6">
+          {/* Mobile Brand Header */}
+          <div className="flex items-center justify-between lg:hidden">
             <Link to="/" className="inline-flex items-center gap-2">
-              <div className="w-9 h-9 bg-[#FF8C00] rounded-lg flex items-center justify-center">
-                <Flame className="w-5 h-5 text-black fill-black" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white">
+                <Compass className="h-5 w-5" />
               </div>
-              <span className="text-lg font-black text-white">
-                CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
+              <span className="text-base font-bold text-ink-primary">
+                CareerPilot <span className="text-brand-400">AI</span>
               </span>
+            </Link>
+            <Link
+              to="/explore-careers"
+              className="text-xs font-medium text-ink-secondary hover:text-ink-primary"
+            >
+              Explore Roles
             </Link>
           </div>
 
-          <div className="mb-6">
-            <h2 className="text-xl sm:text-2xl font-black text-white">Welcome Back</h2>
-            <p className="text-xs text-[#A1A1AA] mt-1">
-              Sign in to access your resume analysis and practice roadmap.
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-ink-primary">
+              Sign in to your account
+            </h2>
+            <p className="mt-1.5 text-sm text-ink-secondary">
+              Don&apos;t have an account?{' '}
+              <Link
+                to="/register"
+                className="font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+              >
+                Create one free
+              </Link>
             </p>
           </div>
 
           {!isConfigured && (
-            <div className="mb-4 p-3 bg-[#241B10] border border-[#42290A] rounded-xl flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-              <div className="text-xs text-[#FBBF24] leading-relaxed">
-                <strong>Demo Mode Active:</strong> You can sign in immediately with any credentials.
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+              <div>
+                <p className="font-semibold text-amber-300">Supabase Auth Not Configured</p>
+                <p className="mt-0.5 text-amber-200/80">
+                  Live database sign-in is unavailable without VITE_SUPABASE_URL and anon key. Use
+                  Quick Demo Login below to preview the workspace.
+                </p>
               </div>
             </div>
           )}
 
-          {errorMsg && (
-            <div className="mb-4 p-3 bg-[#2B1717] border border-[#522525] rounded-xl text-xs text-rose-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex items-start gap-2.5"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+              <span>{error}</span>
             </div>
           )}
 
-          {/* Quick 1-Click Demo Login Button */}
-          <div className="mb-4">
+          <div className="saas-card p-6 sm:p-7 space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5"
+                >
+                  Email Address
+                </label>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
+                  <input
+                    id="login-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full rounded-xl border border-border bg-surface-inset pl-10 pr-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/60"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="login-password"
+                    className="block text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                  >
+                    Password
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-brand-400 hover:text-brand-300 transition-colors"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full rounded-xl border border-border bg-surface-inset pl-10 pr-11 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/60"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-ink-muted hover:text-ink-primary transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 text-xs text-ink-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 rounded border-border-strong bg-surface-inset text-brand-500 focus:ring-brand-500/40"
+                />
+                <span>Keep me signed in on this browser</span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:opacity-60 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-500/20 transition-all"
+              >
+                <span>{loading ? 'Signing In...' : 'Sign In'}</span>
+                {!loading && <ArrowRight className="h-4 w-4" />}
+              </button>
+            </form>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-[11px] uppercase tracking-wider">
+                <span className="bg-surface px-3 text-ink-muted">Or try locally</span>
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={handleQuickDemoLogin}
+              onClick={handleDemoLogin}
               disabled={loading}
-              className="w-full py-2.5 px-4 bg-[#262626] hover:bg-[#303030] border border-[#FF8C00]/40 hover:border-[#FF8C00] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(255,140,0,0.15)] transition-all cursor-pointer group"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface-elevated hover:bg-surface-muted disabled:opacity-60 px-4 py-2.5 text-xs font-semibold text-ink-primary transition-colors"
             >
-              <Sparkles className="w-4 h-4 text-[#FF8C00] group-hover:scale-110 transition-transform" />
-              <span>⚡ 1-Click Demo Sign In (Explore All Features)</span>
+              <Sparkles className="h-4 w-4 text-brand-400" />
+              <span>Quick Demo Sign In (No Account Needed)</span>
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
-                Student Email
-              </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="student@university.edu"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#333333] text-xs focus:outline-none focus:border-[#FF8C00] bg-[#181818] text-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
-                  Password
-                </label>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-[#FF8C00] hover:text-[#FFA024]"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#333333] text-xs focus:outline-none focus:border-[#FF8C00] bg-[#181818] text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center">
-              <input
-                id="remember-me"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 text-[#FF8C00] border-[#333333] rounded focus:ring-[#FF8C00] cursor-pointer"
-              />
-              <label htmlFor="remember-me" className="ml-2 block text-xs text-[#A1A1AA] cursor-pointer">
-                Keep me signed in on this device
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full mt-2 py-3 px-4 bg-[#FF8C00] hover:bg-[#FFA024] text-black font-black rounded-xl disabled:opacity-50 transition-all shadow-[0_0_15px_rgba(255,140,0,0.3)] flex items-center justify-center gap-2 group text-xs cursor-pointer"
-            >
-              {loading ? (
-                <span>Signing In...</span>
-              ) : (
-                <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </>
-              )}
-            </button>
-          </form>
-
-          <p className="mt-5 text-center text-xs text-[#A1A1AA]">
-            Don&apos;t have an account yet?{' '}
-            <Link to="/register" className="font-bold text-[#FF8C00] hover:text-[#FFA024]">
-              Create an account
+          <p className="text-center text-xs text-ink-muted">
+            <Link to="/" className="hover:text-ink-primary transition-colors">
+              ← Back to CareerPilot AI home
             </Link>
           </p>
-
-          {/* Demo Credentials Box */}
-          <div className="mt-5 p-3.5 bg-[#181818] border border-[#2E2E2E] rounded-xl text-[11px] text-gray-300 space-y-1.5">
-            <div className="font-bold text-white flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#FF8C00]" /> Demo Test Account:
-              </span>
-              <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/15 px-2 py-0.5 rounded">
-                Instant Access
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-xs pt-0.5">
-              <span className="text-gray-400">Email:</span>
-              <code className="text-[#FF8C00] font-mono font-bold bg-[#121212] px-1.5 py-0.5 rounded border border-[#333333]">
-                demo@careerpilot.ai
-              </code>
-            </div>
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-gray-400">Password:</span>
-              <code className="text-[#FF8C00] font-mono font-bold bg-[#121212] px-1.5 py-0.5 rounded border border-[#333333]">
-                demo1234
-              </code>
-            </div>
-          </div>
         </div>
       </div>
     </div>

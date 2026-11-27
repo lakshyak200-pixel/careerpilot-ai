@@ -1,208 +1,237 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Target,
-  Sparkles,
+  AlertCircle,
   ArrowRight,
-  Code,
-  Layers,
-  Database,
   Brain,
+  Check,
   Cloud,
-  CheckCircle2,
-  Briefcase,
+  Code,
+  Compass,
+  Database,
+  Layers,
+  Server,
+  Sparkles,
+  Terminal,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
-const POPULAR_TARGET_ROLES = [
-  { title: 'Full Stack Developer', category: 'Web & Backend', icon: Layers, desc: 'React, Node.js, REST APIs, SQL' },
-  { title: 'Frontend Developer', category: 'Web Development', icon: Code, desc: 'React, TypeScript, CSS, UI/UX' },
-  { title: 'Backend Developer', category: 'Software Engineering', icon: Database, desc: 'Python, FastAPI, Postgres, Docker' },
-  { title: 'Data Scientist', category: 'Data & Analytics', icon: Brain, desc: 'Python, Pandas, ML, Statistics' },
-  { title: 'Machine Learning Engineer', category: 'Artificial Intelligence', icon: Brain, desc: 'PyTorch, ML Pipelines, NLP' },
-  { title: 'Cloud Engineer', category: 'DevOps & Cloud', icon: Cloud, desc: 'AWS/GCP, Docker, Linux, CI/CD' },
-  { title: 'Data Analyst', category: 'Data & Business', icon: Database, desc: 'SQL, Tableau, Excel, Data Viz' },
-  { title: 'Software Developer', category: 'Core Engineering', icon: Code, desc: 'DSA, OOP, Python/Java, System Design' },
+const PRESET_ROLES = [
+  { title: 'Software Developer', category: 'Core Engineering', icon: Code },
+  { title: 'Frontend Developer', category: 'Web UI', icon: Layers },
+  { title: 'Backend Developer', category: 'APIs & Systems', icon: Server },
+  { title: 'Full Stack Developer', category: 'End-to-End Web', icon: Terminal },
+  { title: 'Data Scientist', category: 'Analytics & ML', icon: Database },
+  { title: 'Machine Learning Engineer', category: 'Applied AI', icon: Brain },
+  { title: 'DevOps Engineer', category: 'CI/CD & Infra', icon: Cloud },
+  { title: 'Cloud Architect', category: 'Distributed Cloud', icon: Compass },
 ]
 
 export default function TargetRoleOnboardingModal() {
   const { needsOnboarding, createTargetProfile, setNeedsOnboarding, user, profile } = useAuth()
-  const [selectedRole, setSelectedRole] = useState('Full Stack Developer')
+
+  const [selectedRole, setSelectedRole] = useState('Software Developer')
+  const [useCustomRole, setUseCustomRole] = useState(false)
   const [customRole, setCustomRole] = useState('')
-  const [isCustom, setIsCustom] = useState(false)
-  const [profileName, setProfileName] = useState('Primary Career Target')
-  const [loading, setLoading] = useState(false)
+  const [profileName, setProfileName] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  if (!needsOnboarding) return null
+  useEffect(() => {
+    if (!needsOnboarding || !user) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !saving) {
+        setNeedsOnboarding(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [needsOnboarding, user, saving, setNeedsOnboarding])
 
-  const targetRoleToSave = isCustom ? customRole.trim() : selectedRole
+  if (!needsOnboarding || !user) {
+    return null
+  }
+
+  const effectiveRole = useCustomRole ? customRole.trim() : selectedRole
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!targetRoleToSave) return
+    setError('')
 
-    setLoading(true)
+    if (!effectiveRole || effectiveRole.length < 2) {
+      setError('Please choose a preset role or enter a custom target role (at least 2 characters).')
+      return
+    }
+
+    setSaving(true)
     try {
-      await createTargetProfile({
-        profile_name: profileName.trim() || `${targetRoleToSave} Track`,
-        target_job_role: targetRoleToSave,
+      const { error: createError } = await createTargetProfile({
+        profile_name: profileName.trim() || effectiveRole,
+        target_job_role: effectiveRole,
         set_active: true,
       })
-      if (setNeedsOnboarding) setNeedsOnboarding(false)
+
+      if (createError) {
+        setError(createError.message || 'Could not create target profile. Please try again.')
+        return
+      }
+
+      setNeedsOnboarding(false)
     } catch (err) {
-      console.error('Failed to set initial target profile:', err)
+      setError(err?.message || 'An unexpected error occurred.')
     } finally {
-      setLoading(false)
+      setSaving(false)
     }
   }
 
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || 'Student'
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[#1C1C1C] border border-[#333333] rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative overflow-hidden my-8">
-        <div className="absolute top-0 right-0 w-72 h-72 bg-[#FF8C00]/10 rounded-full blur-3xl pointer-events-none" />
-
-        {/* Header */}
-        <div className="relative z-10 space-y-2 mb-6">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FF8C00]/15 border border-[#FF8C00]/30 text-[#FF8C00] text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Step 1: Set Your Career Direction</span>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="onboarding-modal-title"
+    >
+      <div className="saas-card w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface border border-border-strong shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5 bg-surface-elevated/60">
+          <div className="space-y-1">
+            <div className="saas-badge-brand">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Workspace Setup</span>
+            </div>
+            <h2 id="onboarding-modal-title" className="text-xl font-bold text-ink-primary pt-1">
+              Welcome{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}! Set your
+              first target role
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-secondary">
+              Your resume analysis, skill gap matrix, and roadmap progress stay organized per target
+              career profile.
+            </p>
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-black text-white">
-            {displayName && displayName !== 'Student' && displayName !== 'Demo User'
-              ? `Welcome, ${displayName}! Which job role are you targeting?`
-              : 'Welcome! Which job role are you targeting?'}
-          </h2>
-
-          <p className="text-xs text-[#A1A1AA] leading-relaxed">
-            CareerPilot AI tailors your resume audits, skill gap benchmarks, learning roadmaps, and mock interviews to your target role.
-            <strong className="text-gray-200 block mt-1">
-              You can create multiple profiles for different jobs anytime under this same email and switch between them.
-            </strong>
-          </p>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setNeedsOnboarding(false)}
+            aria-label="Close onboarding modal"
+            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink-primary transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5 relative z-10">
-          {/* Quick Role Selection Grid */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
-              Choose Your Target Job Benchmark:
-            </label>
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
+          {error && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex items-start gap-2.5"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1">
-              {POPULAR_TARGET_ROLES.map((role) => {
-                const Icon = role.icon
-                const active = !isCustom && selectedRole === role.title
-                return (
-                  <button
-                    key={role.title}
-                    type="button"
-                    onClick={() => {
-                      setSelectedRole(role.title)
-                      setIsCustom(false)
-                      if (!profileName || profileName.includes('Track') || profileName.includes('Target')) {
-                        setProfileName(`${role.title} Track`)
-                      }
-                    }}
-                    className={`p-3 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#FF8C00]/15 border-[#FF8C00] shadow-[0_0_12px_rgba(255,140,0,0.2)]'
-                        : 'bg-[#222222] border-[#2E2E2E] hover:border-[#444444] text-gray-300'
-                    }`}
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                        active ? 'bg-[#FF8C00] text-black font-bold' : 'bg-[#181818] text-gray-400'
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Choose a Target Role
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setUseCustomRole((prev) => !prev)
+                  setError('')
+                }}
+                className="text-xs font-semibold text-brand-400 hover:text-brand-300 transition-colors"
+              >
+                {useCustomRole ? 'Pick from preset roles' : 'Enter custom role instead'}
+              </button>
+            </div>
+
+            {!useCustomRole ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {PRESET_ROLES.map((role) => {
+                  const Icon = role.icon
+                  const isSelected = selectedRole === role.title
+                  return (
+                    <button
+                      key={role.title}
+                      type="button"
+                      onClick={() => setSelectedRole(role.title)}
+                      className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition-all ${
+                        isSelected
+                          ? 'border-brand-500 bg-brand-500/12 shadow-sm'
+                          : 'border-border bg-surface-inset/70 hover:border-border-strong hover:bg-surface-elevated/70'
                       }`}
                     >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className={`text-xs font-bold truncate ${active ? 'text-white' : 'text-gray-200'}`}>
-                          {role.title}
-                        </span>
-                        {active && <CheckCircle2 className="w-4 h-4 text-[#FF8C00] shrink-0" />}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                            isSelected
+                              ? 'bg-brand-500 text-white'
+                              : 'bg-surface-elevated text-ink-secondary'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-ink-primary truncate">
+                            {role.title}
+                          </p>
+                          <p className="text-[11px] text-ink-muted truncate">{role.category}</p>
+                        </div>
                       </div>
-                      <span className="text-[10px] text-gray-400 line-clamp-1 mt-0.5">{role.desc}</span>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Or Custom Role Option */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setIsCustom(!isCustom)
-                if (!isCustom) {
-                  setProfileName('Custom Track')
-                }
-              }}
-              className="text-xs text-[#FF8C00] hover:underline font-bold flex items-center gap-1 cursor-pointer"
-            >
-              {isCustom ? '← Pick from recommended benchmarks' : '+ Target a custom job role not listed above'}
-            </button>
-
-            {isCustom && (
-              <div className="mt-2">
+                      {isSelected && <Check className="h-4 w-4 shrink-0 text-brand-400" />}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <div>
                 <input
                   type="text"
-                  required={isCustom}
                   value={customRole}
-                  onChange={(e) => {
-                    setCustomRole(e.target.value)
-                    setProfileName(`${e.target.value} Track`)
-                  }}
-                  placeholder="e.g. Cybersecurity Analyst, iOS Engineer, Product Analyst..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#FF8C00] bg-[#141414] text-xs text-white placeholder-gray-500 focus:outline-none"
-                  autoFocus
+                  onChange={(e) => setCustomRole(e.target.value)}
+                  placeholder="e.g. Site Reliability Engineer, Product Analyst..."
+                  className="w-full rounded-xl border border-border bg-surface-inset px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
               </div>
             )}
           </div>
 
-          {/* Profile Name Label */}
           <div>
-            <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-1">
-              Profile Label <span className="text-gray-500 font-normal">(for switching later)</span>
+            <label
+              htmlFor="onboarding-profile-name"
+              className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5"
+            >
+              Profile Label (Optional)
             </label>
-            <div className="relative">
-              <Briefcase className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                required
-                value={profileName}
-                onChange={(e) => setProfileName(e.target.value)}
-                placeholder="e.g. Full Stack Developer Track"
-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[#333333] bg-[#161616] text-xs text-white focus:outline-none focus:border-[#FF8C00]"
-              />
-            </div>
+            <input
+              id="onboarding-profile-name"
+              type="text"
+              value={profileName}
+              onChange={(e) => setProfileName(e.target.value)}
+              placeholder={`e.g. ${effectiveRole || 'Placement Track 2026'}`}
+              className="w-full rounded-xl border border-border bg-surface-inset px-4 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            />
           </div>
 
-          {/* Action button */}
-          <div className="pt-3 border-t border-[#2C2C2C] flex items-center justify-between">
-            <span className="text-[11px] text-[#A1A1AA]">
-              One job target per profile • Add more anytime
-            </span>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setNeedsOnboarding(false)}
+              className="text-xs font-semibold text-ink-muted hover:text-ink-primary py-2 transition-colors"
+            >
+              Skip for now
+            </button>
 
             <button
               type="submit"
-              disabled={loading || !targetRoleToSave}
-              className="px-6 py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] disabled:opacity-50 text-black text-xs font-black rounded-xl flex items-center gap-2 shadow-[0_0_15px_rgba(255,140,0,0.3)] transition-all cursor-pointer"
+              disabled={saving}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 disabled:opacity-60 px-6 py-2.5 text-sm font-semibold text-white transition-colors"
             >
-              {loading ? (
-                <span>Setting Up Profile...</span>
-              ) : (
-                <>
-                  <span>Save Target &amp; Launch Dashboard</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
+              <span>{saving ? 'Saving Profile...' : 'Save & Continue'}</span>
+              {!saving && <ArrowRight className="h-4 w-4" />}
             </button>
           </div>
         </form>
@@ -210,4 +239,3 @@ export default function TargetRoleOnboardingModal() {
     </div>
   )
 }
-
