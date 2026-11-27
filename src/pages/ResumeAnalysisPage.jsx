@@ -167,14 +167,18 @@ export default function ResumeAnalysisPage() {
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
 
-    // 1. Try FastAPI backend
+    // 1. Try FastAPI backend with fast 2.5s timeout
     try {
+      const ctrl = new AbortController()
+      const tId = setTimeout(() => ctrl.abort(), 2500)
       const res = await fetch(`${FASTAPI_BASE_URL}/resumes`, {
+        signal: ctrl.signal,
         headers: {
           Authorization: `Bearer ${token}`,
           'x-user-id': uid,
         },
       })
+      clearTimeout(tId)
       if (res.ok) {
         const data = await res.json()
         if (Array.isArray(data)) list.push(...data)
@@ -221,11 +225,15 @@ export default function ResumeAnalysisPage() {
     const fetchBenchmark = async () => {
       try {
         const token = await getAuthToken()
+        const ctrl = new AbortController()
+        const tId = setTimeout(() => ctrl.abort(), 2500)
         const res = await fetch(`${FASTAPI_BASE_URL}/analysis/benchmarks/${targetRoleSlug}`, {
+          signal: ctrl.signal,
           headers: {
             Authorization: `Bearer ${token}`,
           },
         })
+        clearTimeout(tId)
         if (res.ok) {
           const data = await res.json()
           setRoleBenchmark(data)
@@ -1290,6 +1298,28 @@ export default function ResumeAnalysisPage() {
         </div>
       </div>
         </>
+      ) : isAnalyzing ? (
+        /* Live Model Inference Progress Card */
+        <div className="bg-[#181818] rounded-2xl p-10 sm:p-14 border border-[#FF8C00]/40 text-center space-y-5 shadow-[0_0_30px_rgba(255,140,0,0.15)] animate-fade-in">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF8C00]/20 border border-[#FF8C00]/50 text-[#FF8C00] flex items-center justify-center">
+            <RefreshCw className="w-8 h-8 animate-spin text-[#FF8C00]" />
+          </div>
+          <div>
+            <h3 className="text-base font-black text-white">Running Trained AI Models...</h3>
+            <p className="text-xs text-[#D1D5DB] max-w-md mx-auto mt-2 leading-relaxed">
+              Model V2 (spaCy NER) is verifying skills and project evidence, while Model V4.1 (LoRA Qwen) is generating your personalized 4-week roadmap and interview questions.
+            </p>
+          </div>
+          <div className="flex flex-col items-center gap-2 text-xs text-[#A1A1AA] pt-1">
+            <div className="flex items-center gap-2 text-emerald-400 font-medium">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+              <span>Generating personalized career mentorship output...</span>
+            </div>
+            <span className="text-[11px] text-gray-500">
+              Generating full 4-week roadmap and project advice on CPU. Please wait ~45–90 seconds.
+            </span>
+          </div>
+        </div>
       ) : (
         /* Empty State before Running Analysis */
         <div className="bg-[#181818] rounded-2xl p-10 sm:p-14 border border-dashed border-[#353535] text-center space-y-4">

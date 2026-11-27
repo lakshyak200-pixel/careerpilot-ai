@@ -1,9 +1,25 @@
 import os
+import threading
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import resumes, analysis, interviews, roadmaps, ai_engine
 from app.config import settings
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Pre-warm AI models in background thread on startup so user request doesn't wait for disk load
+    def _warmup():
+        try:
+            import careerpilot_engine
+            careerpilot_engine.load_recommendation_model()
+            print("CareerPilot AI Engine models pre-warmed and ready in memory.")
+        except Exception as e:
+            print("Pre-warm notice:", e)
+
+    threading.Thread(target=_warmup, daemon=True).start()
+    yield
 
 app = FastAPI(
     title="CareerPilot AI - Resume Processing Service",
@@ -13,7 +29,8 @@ app = FastAPI(
     ),
     version="1.0.0",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    lifespan=lifespan
 )
 
 # Configure Cross-Origin Resource Sharing (CORS)

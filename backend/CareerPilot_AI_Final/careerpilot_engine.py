@@ -9,6 +9,8 @@ if "CURL_CA_BUNDLE" in os.environ and not os.path.exists(os.environ["CURL_CA_BUN
     del os.environ["CURL_CA_BUNDLE"]
 
 import torch
+if not torch.cuda.is_available() and hasattr(os, "cpu_count"):
+    torch.set_num_threads(min(8, os.cpu_count() or 4))
 import fitz
 
 from pathlib import Path
