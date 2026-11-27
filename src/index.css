@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Warm Orange / Amber Brand Accent (Manhwa18 Dark Mode Theme) */
+  /* CareerPilot AI — Refined Brand Amber / Orange Accent Scale */
   --color-brand-50: #fff7ed;
   --color-brand-100: #ffedd5;
   --color-brand-200: #fed7aa;
@@ -14,78 +14,182 @@
   --color-brand-900: #7c2d12;
   --color-brand-950: #431407;
 
-  /* Dark Charcoal & Slate Palette */
-  --color-navy-50: #262626;
-  --color-navy-100: #202020;
-  --color-navy-200: #303030;
-  --color-navy-300: #52525b;
-  --color-navy-400: #71717a;
-  --color-navy-500: #a1a1aa;
-  --color-navy-600: #d4d4d8;
-  --color-navy-700: #e4e4e7;
-  --color-navy-800: #f4f4f5;
-  --color-navy-900: #fafafa;
-  --color-navy-950: #ffffff;
+  /* Deep Navy & Charcoal Surface Scale */
+  --color-navy-50: #f8fafc;
+  --color-navy-100: #e2e8f0;
+  --color-navy-200: #cbd5e1;
+  --color-navy-300: #94a3b8;
+  --color-navy-400: #64748b;
+  --color-navy-500: #475569;
+  --color-navy-600: #334155;
+  --color-navy-700: #1e293b;
+  --color-navy-800: #111827;
+  --color-navy-900: #0b1120;
+  --color-navy-950: #070b14;
+
+  /* Semantic SaaS Surfaces, Borders, and Typography Tokens */
+  --color-canvas: #090d16;
+  --color-surface: #111622;
+  --color-surface-elevated: #171e2e;
+  --color-surface-muted: #1c2436;
+  --color-surface-inset: #0c111d;
+
+  --color-ink-primary: #f8fafc;
+  --color-ink-secondary: #94a3b8;
+  --color-ink-muted: #64748b;
+
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --cp-bg-canvas: #090d16;
+  --cp-bg-surface: #111622;
+  --cp-bg-elevated: #171e2e;
+  --cp-bg-muted: #1c2436;
+  --cp-border-subtle: rgba(148, 163, 184, 0.14);
+  --cp-border-default: rgba(148, 163, 184, 0.22);
+  --cp-border-strong: rgba(148, 163, 184, 0.34);
+  --cp-border-accent: rgba(255, 140, 0, 0.42);
+  --cp-accent: #ff8c00;
+  --cp-accent-hover: #fb923c;
+  --cp-accent-soft: rgba(255, 140, 0, 0.12);
 }
 
 @layer base {
-  * {
-    margin: 0;
-    padding: 0;
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
   html {
     color-scheme: dark;
-    background-color: #121212;
+    background-color: var(--cp-bg-canvas);
+    scroll-behavior: smooth;
+    font-size: 16px;
   }
 
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #121212;
-    color: #ffffff;
+    margin: 0;
+    font-family: var(--font-sans);
+    background-color: var(--cp-bg-canvas);
+    color: #f8fafc;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
   }
 
-  /* Sleek Dark Scrollbar */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+  }
+
+  code,
+  pre,
+  kbd {
+    font-family: var(--font-mono);
+  }
+
+  /* Accessible Keyboard Focus Ring */
+  :focus-visible {
+    outline: 2px solid #ff8c00;
+    outline-offset: 2px;
+  }
+
+  /* Custom Dark SaaS Scrollbar */
   ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #141414;
+    background: #0b101b;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2e2e2e;
-    border-radius: 4px;
+    background: #243047;
+    border-radius: 9999px;
+    border: 2px solid #0b101b;
   }
   ::-webkit-scrollbar-thumb:hover {
     background: #ff8c00;
   }
 }
 
-/* Custom Utilities for Manhwa18 Content Discovery Look */
-.dark-card {
-  background-color: #202020;
-  border: 1px solid #303030;
-  border-radius: 0.75rem;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+/* ============================================================================
+   CareerPilot AI — SaaS Surface, Card & Motion Utilities
+   ============================================================================ */
+
+.saas-card {
+  background: linear-gradient(180deg, rgba(23, 30, 46, 0.72) 0%, rgba(17, 22, 34, 0.96) 100%);
+  border: 1px solid var(--cp-border-subtle);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -8px rgba(2, 6, 23, 0.5);
+  transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.dark-card:hover {
-  background-color: #242424;
-  border-color: rgba(255, 140, 0, 0.4);
-  box-shadow: 0 4px 20px rgba(255, 140, 0, 0.08);
+.saas-card-interactive:hover {
+  border-color: var(--cp-border-accent);
+  box-shadow: 0 4px 24px -4px rgba(255, 140, 0, 0.14), 0 10px 30px -10px rgba(2, 6, 23, 0.7);
+  transform: translateY(-2px);
 }
 
-.orange-glow {
-  box-shadow: 0 0 25px rgba(255, 140, 0, 0.25);
+.saas-glass {
+  background: rgba(17, 22, 34, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--cp-border-subtle);
 }
 
-.orange-badge {
+.saas-gradient-hero {
+  background:
+    radial-gradient(60% 60% at 85% 10%, rgba(255, 140, 0, 0.14) 0%, rgba(255, 140, 0, 0) 70%),
+    radial-gradient(50% 50% at 10% 90%, rgba(56, 189, 248, 0.08) 0%, rgba(56, 189, 248, 0) 70%),
+    linear-gradient(135deg, #0c1220 0%, #111827 55%, #161d2e 100%);
+}
+
+.saas-badge-brand {
   background-color: rgba(255, 140, 0, 0.12);
-  color: #ff8c00;
-  border: 1px solid rgba(255, 140, 0, 0.3);
+  color: #fdba74;
+  border: 1px solid rgba(255, 140, 0, 0.32);
+}
+
+.saas-glow-accent {
+  box-shadow: 0 0 24px rgba(255, 140, 0, 0.22);
+}
+
+/* Keyframe Animations */
+@keyframes cpFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: cpFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

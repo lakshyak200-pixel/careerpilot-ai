@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute, PublicOnlyRoute } from './components/layout/ProtectedRoute'
 import LoadingSpinner from './components/ui/LoadingSpinner'
+import { ToastProvider } from './components/ui/ToastProvider'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -23,53 +24,55 @@ const ExploreCareersPage = lazy(() => import('./pages/ExploreCareersPage'))
 function App() {
   return (
     <AuthProvider>
-      <Suspense fallback={<LoadingSpinner />}>
-        <Routes>
-          {/* Public Routes */}
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/explore-careers" element={<ExploreCareersPage />} />
-          
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <LoginPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <PublicOnlyRoute>
-                <RegisterPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route
-            path="/forgot-password"
-            element={
-              <PublicOnlyRoute>
-                <ForgotPasswordPage />
-              </PublicOnlyRoute>
-            }
-          />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <ToastProvider>
+        <Suspense fallback={<LoadingSpinner />}>
+          <Routes>
+            {/* Public Routes */}
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/explore-careers" element={<ExploreCareersPage />} />
 
-          {/* Protected Dashboard Routes (Guarded by Supabase Session) */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/dashboard" element={<DashboardLayout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="upload-resume" element={<UploadResumePage />} />
-              <Route path="resume-analysis" element={<ResumeAnalysisPage />} />
-              <Route path="skill-gap" element={<SkillGapPage />} />
-              <Route path="mock-interview" element={<MockInterviewPage />} />
-              <Route path="roadmap" element={<RoadmapPage />} />
-              <Route path="explore-careers" element={<ExploreCareersPage />} />
-              <Route path="profile" element={<ProfilePage />} />
+            <Route
+              path="/login"
+              element={
+                <PublicOnlyRoute>
+                  <LoginPage />
+                </PublicOnlyRoute>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <PublicOnlyRoute>
+                  <RegisterPage />
+                </PublicOnlyRoute>
+              }
+            />
+            <Route
+              path="/forgot-password"
+              element={
+                <PublicOnlyRoute>
+                  <ForgotPasswordPage />
+                </PublicOnlyRoute>
+              }
+            />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+            {/* Protected Dashboard Routes (Guarded by Supabase Session) */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<DashboardLayout />}>
+                <Route index element={<Dashboard />} />
+                <Route path="upload-resume" element={<UploadResumePage />} />
+                <Route path="resume-analysis" element={<ResumeAnalysisPage />} />
+                <Route path="skill-gap" element={<SkillGapPage />} />
+                <Route path="mock-interview" element={<MockInterviewPage />} />
+                <Route path="roadmap" element={<RoadmapPage />} />
+                <Route path="explore-careers" element={<ExploreCareersPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+              </Route>
             </Route>
-          </Route>
-        </Routes>
-      </Suspense>
+          </Routes>
+        </Suspense>
+      </ToastProvider>
     </AuthProvider>
   )
 }
