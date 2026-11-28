@@ -16,6 +16,7 @@ const UploadResumePage = lazy(() => import('./pages/UploadResumePage'))
 const ResumeAnalysisPage = lazy(() => import('./pages/ResumeAnalysisPage'))
 const SkillGapPage = lazy(() => import('./pages/SkillGapPage'))
 const MockInterviewPage = lazy(() => import('./pages/MockInterviewPage'))
+const EnglishFluencyPage = lazy(() => import('./pages/EnglishFluencyPage'))
 const RoadmapPage = lazy(() => import('./pages/RoadmapPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ExploreCareersPage = lazy(() => import('./pages/ExploreCareersPage'))
@@ -63,6 +64,7 @@ function App() {
               <Route path="resume-analysis" element={<ResumeAnalysisPage />} />
               <Route path="skill-gap" element={<SkillGapPage />} />
               <Route path="mock-interview" element={<MockInterviewPage />} />
+              <Route path="spoken-english" element={<EnglishFluencyPage />} />
               <Route path="roadmap" element={<RoadmapPage />} />
               <Route path="explore-careers" element={<ExploreCareersPage />} />
               <Route path="profile" element={<ProfilePage />} />
