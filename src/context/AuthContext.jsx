@@ -27,6 +27,7 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => {
     try {
       if (localStorage.getItem('careerpilot_demo_user')) return false
+      if (localStorage.getItem('careerpilot_auth_user')) return false
     } catch {}
     return true
   })
@@ -214,9 +215,17 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. Check active Supabase session on mount (only if not demo user)
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    // 2. Check active Supabase session on mount with a strict 1.5s timeout
+    const sessionTimeout = setTimeout(() => {
+      if (mounted) setLoading(false)
+    }, 1500)
+
+    Promise.race([
+      supabase.auth.getSession(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Session fetch timeout')), 1500))
+    ]).then(({ data: { session } = {} } = {}) => {
       if (!mounted) return
+      clearTimeout(sessionTimeout)
       // Safety check: if demo user was saved, never let null Supabase session overwrite
       if (localStorage.getItem('careerpilot_demo_user')) return
 
@@ -233,6 +242,7 @@ export function AuthProvider({ children }) {
       setLoading(false)
     }).catch(() => {
       if (!mounted) return
+      clearTimeout(sessionTimeout)
       setLoading(false)
     })
 

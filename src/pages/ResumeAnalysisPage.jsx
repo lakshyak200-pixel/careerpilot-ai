@@ -100,11 +100,14 @@ export default function ResumeAnalysisPage() {
     }
   }, [location.state])
 
-  // Fetch supported roles dynamically from FastAPI backend
+  // Fetch supported roles dynamically from FastAPI backend with 2.5s timeout
   useEffect(() => {
     const fetchRoles = async () => {
       try {
-        const res = await fetch(`${FASTAPI_BASE_URL}/roles`)
+        const ctrl = new AbortController()
+        const tId = setTimeout(() => ctrl.abort(), 2500)
+        const res = await fetch(`${FASTAPI_BASE_URL}/roles`, { signal: ctrl.signal })
+        clearTimeout(tId)
         if (res.ok) {
           const roles = await res.json()
           if (Array.isArray(roles) && roles.length > 0) {

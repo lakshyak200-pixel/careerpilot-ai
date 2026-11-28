@@ -62,8 +62,22 @@ export default function UploadResumePage() {
   const [newCertInput, setNewCertInput] = useState('')
 
   // Resumes History
-  const [previousResumes, setPreviousResumes] = useState([])
-  const [loadingHistory, setLoadingHistory] = useState(true)
+  const [previousResumes, setPreviousResumes] = useState(() => {
+    try {
+      const cached = localStorage.getItem('careerpilot_resumes_' + (user?.id || 'demo-user')) ||
+                     localStorage.getItem('careerpilot_resumes_demo-user')
+      if (cached) return JSON.parse(cached)
+    } catch {}
+    return []
+  })
+  const [loadingHistory, setLoadingHistory] = useState(() => {
+    try {
+      const cached = localStorage.getItem('careerpilot_resumes_' + (user?.id || 'demo-user')) ||
+                     localStorage.getItem('careerpilot_resumes_demo-user')
+      if (cached && JSON.parse(cached).length > 0) return false
+    } catch {}
+    return true
+  })
 
   // Helper to get fresh token and user ID
   const getAuthCredentials = async () => {
@@ -98,8 +112,12 @@ export default function UploadResumePage() {
     const creds = await getAuthCredentials()
 
     try {
+      // 1. Try FastAPI with 2.5s timeout
       try {
+        const ctrl = new AbortController()
+        const tId = setTimeout(() => ctrl.abort(), 2500)
         const res = await fetch(FASTAPI_BASE_URL, {
+          signal: ctrl.signal,
           headers: {
             Authorization: `Bearer ${creds.token}`,
             'x-user-id': creds.uid,
@@ -107,6 +125,7 @@ export default function UploadResumePage() {
             'x-user-name': creds.fullName
           }
         })
+        clearTimeout(tId)
         if (res.ok) {
           const data = await res.json()
           setPreviousResumes(data)
@@ -123,18 +142,24 @@ export default function UploadResumePage() {
         // Backend offline fallback to Supabase
       }
 
-      // Supabase Direct Query Fallback
+      // Supabase Direct Query Fallback with 2.5s timeout
       if (isSupabaseConfigured()) {
-        const { data, error } = await supabase
-          .from('resumes')
-          .select('*')
-          .order('uploaded_at', { ascending: false })
+        try {
+          const queryPromise = supabase
+            .from('resumes')
+            .select('*')
+            .order('uploaded_at', { ascending: false })
+          const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Supabase query timeout')), 2500)
+          )
+          const { data, error } = await Promise.race([queryPromise, timeoutPromise])
 
-        if (!error && data) {
-          setPreviousResumes(data)
-          setLoadingHistory(false)
-          return
-        }
+          if (!error && data) {
+            setPreviousResumes(data)
+            setLoadingHistory(false)
+            return
+          }
+        } catch {}
       }
 
       // LocalStorage Demo Fallback

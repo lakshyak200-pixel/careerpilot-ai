@@ -61,168 +61,215 @@ export default function Dashboard() {
   const navigate = useNavigate()
   const { user, profile, session, activeProfile, setNeedsOnboarding } = useAuth()
 
-  // Real data states from Supabase & FastAPI
-  const [resumes, setResumes] = useState([])
-  const [analyses, setAnalyses] = useState([])
+  // Real data states from Supabase & FastAPI (instant hydration from localStorage)
+  const [resumes, setResumes] = useState(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('careerpilot_auth_user') || localStorage.getItem('careerpilot_demo_user') || '{}')
+      const cached = localStorage.getItem('careerpilot_resumes_' + (u.id || 'demo-user'))
+      if (cached) return JSON.parse(cached)
+    } catch {}
+    return []
+  })
+  const [analyses, setAnalyses] = useState(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('careerpilot_auth_user') || localStorage.getItem('careerpilot_demo_user') || '{}')
+      const cached = localStorage.getItem('careerpilot_analyses_' + (u.id || 'demo-user'))
+      if (cached) return JSON.parse(cached)
+    } catch {}
+    return []
+  })
   const [interviews, setInterviews] = useState([])
-  const [roadmaps, setRoadmaps] = useState([])
+  const [roadmaps, setRoadmaps] = useState(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('careerpilot_auth_user') || localStorage.getItem('careerpilot_demo_user') || '{}')
+      const cached = localStorage.getItem('careerpilot_roadmap_' + (u.id || 'demo-user'))
+      if (cached) {
+        const parsed = JSON.parse(cached)
+        if (parsed?.weekly_milestones) return parsed.weekly_milestones
+      }
+    } catch {}
+    return []
+  })
   const [activities, setActivities] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [actionSuccess, setActionSuccess] = useState('')
   const [isDeleting, setIsDeleting] = useState(null)
 
-  // Fetch all student metrics from FastAPI, Supabase & Cache
+  // Fetch all student metrics in parallel with 2.5s timeouts
   const fetchDashboardData = async () => {
     if (!user?.id) {
       setLoading(false)
       return
     }
 
-    setLoading(true)
-    setErrorMsg('')
-
     try {
-      let combinedResumes = []
       const token = session?.access_token || 'demo-token-' + user.id
 
-      // 1a. Try fetching from FastAPI backend (/api/resumes)
-      try {
-        const res = await fetch(FASTAPI_BASE_URL, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'x-user-id': user.id,
-            'x-user-email': user.email || '',
-            'x-user-name': user.user_metadata?.full_name || '',
-          },
-        })
-        if (res.ok) {
-          const apiResumes = await res.json()
-          if (Array.isArray(apiResumes)) {
-            combinedResumes = [...apiResumes]
-          }
+      // Helper with fast timeout
+      const quickFetch = async (url, options = {}, timeoutMs = 2500) => {
+        const ctrl = new AbortController()
+        const tId = setTimeout(() => ctrl.abort(), timeoutMs)
+        try {
+          const res = await fetch(url, { ...options, signal: ctrl.signal })
+          clearTimeout(tId)
+          return res.ok ? await res.json() : null
+        } catch {
+          return null
         }
-      } catch (backendErr) {
-        // FastAPI offline fallback
       }
 
-      // 1b. Fetch from Supabase PostgreSQL (if configured)
-      if (isSupabaseConfigured()) {
+      // 1. Resumes fetch (Parallel FastAPI + Supabase)
+      const fetchResumesPromise = (async () => {
+        let combinedResumes = []
         try {
-          const { data: resumesData, error: resumesErr } = await supabase
-            .from('resumes')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
+          const apiRes = await quickFetch(FASTAPI_BASE_URL, {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'x-user-id': user.id,
+              'x-user-email': user.email || '',
+              'x-user-name': user.user_metadata?.full_name || '',
+            },
+          })
+          if (Array.isArray(apiRes)) combinedResumes = [...apiRes]
+        } catch {}
 
-          if (!resumesErr && Array.isArray(resumesData)) {
-            for (const r of resumesData) {
-              if (!combinedResumes.some((c) => c.id === r.id)) {
-                combinedResumes.push(r)
+        if (isSupabaseConfigured()) {
+          try {
+            const queryPromise = supabase
+              .from('resumes')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+            const timeoutPromise = new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('timeout')), 2500)
+            )
+            const { data: resumesData } = await Promise.race([queryPromise, timeoutPromise])
+            if (Array.isArray(resumesData)) {
+              for (const r of resumesData) {
+                if (!combinedResumes.some((c) => c.id === r.id)) {
+                  combinedResumes.push(r)
+                }
+              }
+            }
+          } catch {}
+        }
+
+        // Cache fallback
+        try {
+          const cached = localStorage.getItem('careerpilot_resumes_' + user.id)
+          if (cached) {
+            const parsed = JSON.parse(cached)
+            if (Array.isArray(parsed)) {
+              for (const r of parsed) {
+                if (!combinedResumes.some((c) => c.id === r.id)) combinedResumes.push(r)
               }
             }
           }
-        } catch (dbErr) {
-          console.warn('Supabase resumes fetch note:', dbErr)
-        }
-      }
+        } catch {}
 
-      // 1c. Merge from local cache fallback
-      try {
-        const cached = localStorage.getItem('careerpilot_resumes_' + user.id)
-        if (cached) {
-          const parsedCache = JSON.parse(cached)
-          if (Array.isArray(parsedCache)) {
-            for (const r of parsedCache) {
-              if (!combinedResumes.some((c) => c.id === r.id)) {
-                combinedResumes.push(r)
-              }
-            }
+        if (combinedResumes.length > 0) setResumes(combinedResumes)
+      })()
+
+      // 2. Analyses fetch
+      const fetchAnalysesPromise = (async () => {
+        const data = await quickFetch('http://localhost:8000/api/resumes/analyses', {
+          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
+        })
+        if (Array.isArray(data) && data.length > 0) {
+          setAnalyses(data)
+          return
+        }
+
+        if (isSupabaseConfigured()) {
+          try {
+            const q = supabase
+              .from('resume_analyses')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+            const t = new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 2500))
+            const { data: analysesData } = await Promise.race([q, t])
+            if (analysesData) setAnalyses(analysesData)
+          } catch {}
+        }
+      })()
+
+      // 3. Interview sessions fetch
+      const fetchInterviewsPromise = (async () => {
+        const data = await quickFetch('http://localhost:8000/api/interviews', {
+          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
+        })
+        if (Array.isArray(data) && data.length > 0) {
+          setInterviews(data)
+          return
+        }
+
+        if (isSupabaseConfigured()) {
+          try {
+            const q = supabase
+              .from('interview_sessions')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+            const t = new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 2500))
+            const { data: interviewData } = await Promise.race([q, t])
+            if (interviewData) setInterviews(interviewData)
+          } catch {}
+        }
+      })()
+
+      // 4. Learning roadmaps fetch
+      const fetchRoadmapsPromise = (async () => {
+        try {
+          const cachedRoadmap = localStorage.getItem('careerpilot_roadmap_' + user.id)
+          if (cachedRoadmap) {
+            const parsed = JSON.parse(cachedRoadmap)
+            if (parsed?.weekly_milestones) setRoadmaps(parsed.weekly_milestones)
           }
-        }
-      } catch {}
-
-      setResumes(combinedResumes)
-
-      // 2. Fetch latest resume analyses
-      try {
-        const resAnalyses = await fetch('http://localhost:8000/api/resumes/analyses', {
-          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
-        })
-        if (resAnalyses.ok) {
-          const data = await resAnalyses.json()
-          if (Array.isArray(data)) setAnalyses(data)
-        }
-      } catch {}
-
-      if (isSupabaseConfigured() && analyses.length === 0) {
-        try {
-          const { data: analysesData } = await supabase
-            .from('resume_analyses')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-          if (analysesData) setAnalyses(analysesData)
         } catch {}
-      }
 
-      // 3. Fetch interview sessions
-      try {
-        const resIv = await fetch('http://localhost:8000/api/interviews', {
-          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
-        })
-        if (resIv.ok) {
-          const ivs = await resIv.json()
-          if (Array.isArray(ivs)) setInterviews(ivs)
+        if (isSupabaseConfigured()) {
+          try {
+            const q = supabase
+              .from('learning_roadmaps')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('phase_number', { ascending: true })
+            const t = new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 2500))
+            const { data: roadmapData } = await Promise.race([q, t])
+            if (roadmapData) setRoadmaps(roadmapData)
+          } catch {}
         }
-      } catch {}
+      })()
 
-      if (isSupabaseConfigured() && interviews.length === 0) {
-        try {
-          const { data: interviewData } = await supabase
-            .from('interview_sessions')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-          if (interviewData) setInterviews(interviewData)
-        } catch {}
-      }
-
-      // 4. Fetch learning roadmap milestones
-      try {
-        const cachedRoadmap = localStorage.getItem('careerpilot_roadmap_' + user.id)
-        if (cachedRoadmap) {
-          const parsed = JSON.parse(cachedRoadmap)
-          if (parsed?.weekly_milestones) setRoadmaps(parsed.weekly_milestones)
+      // 5. Activity log fetch
+      const fetchActivityPromise = (async () => {
+        if (isSupabaseConfigured()) {
+          try {
+            const q = supabase
+              .from('user_activity')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(6)
+            const t = new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 2500))
+            const { data: activityData } = await Promise.race([q, t])
+            if (activityData) setActivities(activityData)
+          } catch {}
         }
-      } catch {}
+      })()
 
-      if (isSupabaseConfigured() && roadmaps.length === 0) {
-        try {
-          const { data: roadmapData } = await supabase
-            .from('learning_roadmaps')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('phase_number', { ascending: true })
-          if (roadmapData) setRoadmaps(roadmapData)
-        } catch {}
-      }
-
-      // 5. Fetch user activity log
-      if (isSupabaseConfigured()) {
-        try {
-          const { data: activityData } = await supabase
-            .from('user_activity')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-            .limit(6)
-          if (activityData) setActivities(activityData)
-        } catch {}
-      }
+      // Execute all 5 fetches in parallel without blocking each other
+      await Promise.allSettled([
+        fetchResumesPromise,
+        fetchAnalysesPromise,
+        fetchInterviewsPromise,
+        fetchRoadmapsPromise,
+        fetchActivityPromise,
+      ])
     } catch (err) {
-      console.error('Error fetching dashboard metrics:', err)
-      setErrorMsg('Failed to load real-time metrics.')
+      console.warn('Dashboard background sync notice:', err)
     } finally {
       setLoading(false)
     }
