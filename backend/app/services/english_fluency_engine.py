@@ -188,7 +188,7 @@ def transcribe_audio(audio_path: str) -> str:
 
 
 def get_audio_duration(audio_path: str) -> float:
-    """Extract audio duration in seconds using ffprobe or wave fallback."""
+    """Extract audio duration in seconds using ffprobe, ffmpeg -i, or wave fallback."""
     try:
         cmd = [
             "ffprobe", "-v", "error",
@@ -196,18 +196,33 @@ def get_audio_duration(audio_path: str) -> float:
             "-of", "default=noprint_wrappers=1:nokey=1",
             str(audio_path)
         ]
-        out = subprocess.check_output(cmd, timeout=10).decode().strip()
+        out = subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=10).decode().strip()
         return round(float(out), 2)
     except Exception:
-        # Fallback estimation using file size or wave
-        try:
-            import wave
-            with wave.open(str(audio_path), "rb") as wf:
-                frames = wf.getnframes()
-                rate = wf.getframerate()
-                return round(frames / float(rate), 2)
-        except Exception:
-            return 5.0  # safe default fallback
+        pass
+
+    try:
+        proc = subprocess.run(
+            ["ffmpeg", "-nostdin", "-i", str(audio_path)],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        match = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", proc.stderr or "")
+        if match:
+            hrs, mins, secs = int(match.group(1)), int(match.group(2)), float(match.group(3))
+            return round(hrs * 3600 + mins * 60 + secs, 2)
+    except Exception:
+        pass
+
+    try:
+        import wave
+        with wave.open(str(audio_path), "rb") as wf:
+            frames = wf.getnframes()
+            rate = wf.getframerate()
+            return round(frames / float(rate), 2)
+    except Exception:
+        return 0.0
 
 
 def measure_speech(audio_path: str, transcript: str) -> Dict[str, Any]:
@@ -237,7 +252,10 @@ def measure_speech(audio_path: str, transcript: str) -> Dict[str, Any]:
             total_fillers += count
 
     # Pace Assessment
-    if wpm < 90:
+    if duration <= 0:
+        pace_label = "Unavailable"
+        pace_advice = "Audio duration could not be determined, so speaking pace was not calculated."
+    elif wpm < 90:
         pace_label = "Hesitant"
         pace_advice = "Your speaking pace is quite slow. Practice speaking in complete phrases without pausing excessively."
     elif 90 <= wpm < 120:
@@ -321,7 +339,20 @@ def analyze_grammar(text: str) -> List[Dict[str, Any]]:
         if json_match:
             findings = json.loads(json_match.group(0))
             if isinstance(findings, list):
-                return findings
+                cleaned = []
+                for item in findings:
+                    if not isinstance(item, dict):
+                        continue
+                    orig = str(item.get("original", "")).strip()
+                    sugg = str(item.get("suggestion", "")).strip()
+                    exp = str(item.get("explanation", "")).strip().lower()
+                    # Filter out false positives where no actual correction is proposed
+                    if not sugg or sugg.casefold() == orig.casefold():
+                        continue
+                    if "no error" in exp or "no mistake" in exp or "grammatically correct" in exp:
+                        continue
+                    cleaned.append(item)
+                return cleaned
     except Exception:
         pass
 
