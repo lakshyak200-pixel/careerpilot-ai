@@ -131,7 +131,7 @@ export default function EnglishFluencyPage() {
   // Session History
   const [historySessions, setHistorySessions] = useState(() => {
     try {
-      const u = JSON.parse(localStorage.getItem('careerpilot_auth_user') || localStorage.getItem('careerpilot_demo_user') || '{}')
+      const u = JSON.parse(localStorage.getItem('careerpilot_auth_user') || '{}')
       const cached = localStorage.getItem('careerpilot_english_history_' + (u.id || 'demo'))
       if (cached) return JSON.parse(cached)
     } catch {}
@@ -249,7 +249,7 @@ export default function EnglishFluencyPage() {
 
     try {
       const headers = {
-        'x-user-id': user?.id || 'demo-user',
+        'x-user-id': user?.id || '',
       }
       if (isSupabaseConfigured()) {
         const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }))

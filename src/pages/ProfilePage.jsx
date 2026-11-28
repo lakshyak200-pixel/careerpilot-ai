@@ -113,7 +113,7 @@ export default function ProfilePage() {
     const uid = user?.id
     if (!uid) return
 
-    const token = session?.access_token || `demo-token-${uid}`
+    const token = session?.access_token || ''
     const isLiveSupabaseUser = isConfigured && !uid.startsWith('demo-')
 
     try {
@@ -778,7 +778,7 @@ export default function ProfilePage() {
                   <p>
                     <strong className="text-ink-primary">User ID:</strong>{' '}
                     <code className="bg-surface-inset px-1.5 py-0.5 rounded text-xs border border-border text-[var(--cp-cyan-bright)]">
-                      {user?.id || 'demo-user'}
+                      {user?.id || '—'}
                     </code>
                   </p>
                   <p>

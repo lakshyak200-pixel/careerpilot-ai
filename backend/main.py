@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import resumes, analysis, interviews, roadmaps, ai_engine, english_fluency
+from app.routers import resumes, analysis, interviews, roadmaps, ai_engine, english_fluency, admin
 from app.config import settings
 
 @asynccontextmanager
@@ -58,6 +58,7 @@ app.include_router(interviews.router)
 app.include_router(roadmaps.router)
 app.include_router(ai_engine.router)
 app.include_router(english_fluency.router)
+app.include_router(admin.router)
 
 # Custom Error Handlers
 @app.exception_handler(Exception)

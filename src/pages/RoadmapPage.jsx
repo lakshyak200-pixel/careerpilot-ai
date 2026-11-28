@@ -58,7 +58,7 @@ export default function RoadmapPage() {
         if (data?.session?.access_token) return data.session.access_token
       } catch {}
     }
-    return session?.access_token || `demo-token-${user?.id || 'guest'}`
+    return session?.access_token || ''
   }, [session?.access_token, user?.id])
 
   const syncLocalDashboard = useCallback((data) => {

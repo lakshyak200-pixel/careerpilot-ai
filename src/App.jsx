@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
-import { ProtectedRoute, PublicOnlyRoute } from './components/layout/ProtectedRoute'
+import { ProtectedRoute, AdminRoute, PublicOnlyRoute } from './components/layout/ProtectedRoute'
 import LoadingSpinner from './components/ui/LoadingSpinner'
 import { ToastProvider } from './components/ui/ToastProvider'
 
@@ -21,6 +21,15 @@ const EnglishFluencyPage = lazy(() => import('./pages/EnglishFluencyPage'))
 const RoadmapPage = lazy(() => import('./pages/RoadmapPage'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const ExploreCareersPage = lazy(() => import('./pages/ExploreCareersPage'))
+
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'))
+const AdminLayout = lazy(() => import('./components/layout/AdminLayout'))
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'))
+const AdminStudentsPage = lazy(() => import('./pages/admin/AdminStudentsPage'))
+const AdminStudentDetailPage = lazy(() => import('./pages/admin/AdminStudentDetailPage'))
+const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'))
+const AdminActivityPage = lazy(() => import('./pages/admin/AdminActivityPage'))
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'))
 
 function App() {
   return (
@@ -70,6 +79,20 @@ function App() {
               <Route path="roadmap" element={<RoadmapPage />} />
               <Route path="explore-careers" element={<ExploreCareersPage />} />
               <Route path="profile" element={<ProfilePage />} />
+            </Route>
+          </Route>
+
+          {/* Admin Portal Routes */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminDashboardPage />} />
+              <Route path="dashboard" element={<AdminDashboardPage />} />
+              <Route path="students" element={<AdminStudentsPage />} />
+              <Route path="students/:studentId" element={<AdminStudentDetailPage />} />
+              <Route path="analytics" element={<AdminAnalyticsPage />} />
+              <Route path="activity" element={<AdminActivityPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
             </Route>
           </Route>
         </Routes>

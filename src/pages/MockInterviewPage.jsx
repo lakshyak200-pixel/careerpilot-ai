@@ -97,7 +97,7 @@ export default function MockInterviewPage() {
         if (data?.session?.access_token) return data.session.access_token
       } catch {}
     }
-    return session?.access_token || 'demo-token-' + (user?.id || 'guest')
+    return session?.access_token || ''
   }
 
   // =========================================================================

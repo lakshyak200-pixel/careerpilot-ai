@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
 
 const AuthContext = createContext(null)
@@ -6,31 +6,18 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
-      const savedDemo = localStorage.getItem('careerpilot_demo_user')
-      if (savedDemo) return JSON.parse(savedDemo)
+      localStorage.removeItem('careerpilot_demo_user')
       const cached = localStorage.getItem('careerpilot_auth_user')
       if (cached) return JSON.parse(cached)
     } catch {}
     return null
   })
   const [session, setSession] = useState(null)
-  const [profile, setProfile] = useState(() => {
-    try {
-      const savedDemo = localStorage.getItem('careerpilot_demo_user')
-      if (savedDemo) {
-        const parsed = JSON.parse(savedDemo)
-        return parsed.profile || parsed
-      }
-    } catch {}
-    return null
-  })
-  const [loading, setLoading] = useState(() => {
-    try {
-      if (localStorage.getItem('careerpilot_demo_user')) return false
-      if (localStorage.getItem('careerpilot_auth_user')) return false
-    } catch {}
-    return true
-  })
+  const [profile, setProfile] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [adminRole, setAdminRole] = useState(null)
+  const [adminLoading, setAdminLoading] = useState(false)
 
   // Multiple Target Profiles per user
   const [targetProfiles, setTargetProfiles] = useState([])
@@ -38,6 +25,63 @@ export function AuthProvider({ children }) {
   const [needsOnboarding, setNeedsOnboarding] = useState(false)
 
   const isConfigured = isSupabaseConfigured()
+
+  const adminCheckRef = useRef({ token: null, promise: null, result: null })
+
+  const verifyAdminStatus = useCallback(async (accessToken) => {
+    if (!accessToken) {
+      setIsAdmin(false)
+      setAdminRole(null)
+      return { isAdmin: false, role: null, status: 401, error: 'No active session token.' }
+    }
+    const cache = adminCheckRef.current
+    if (cache.token === accessToken && cache.result) {
+      return cache.result
+    }
+    if (cache.token === accessToken && cache.promise) {
+      return cache.promise
+    }
+    setAdminLoading(true)
+    const reqPromise = (async () => {
+      try {
+        const res = await fetch('http://localhost:8000/api/admin/me', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        const data = await res.json().catch(() => ({}))
+        if (res.ok && data?.is_admin) {
+          const result = { isAdmin: true, role: data.role || 'admin', status: 200, error: null }
+          adminCheckRef.current = { token: accessToken, promise: null, result }
+          setIsAdmin(true)
+          setAdminRole(result.role)
+          return result
+        }
+        const result = {
+          isAdmin: false,
+          role: null,
+          status: res.status,
+          error: data?.detail || 'Administrator access denied.',
+        }
+        adminCheckRef.current = { token: accessToken, promise: null, result }
+        setIsAdmin(false)
+        setAdminRole(null)
+        return result
+      } catch {
+        adminCheckRef.current = { token: null, promise: null, result: null }
+        setIsAdmin(false)
+        setAdminRole(null)
+        return {
+          isAdmin: false,
+          role: null,
+          status: 503,
+          error: 'Unable to reach the admin verification server on port 8000.',
+        }
+      } finally {
+        setAdminLoading(false)
+      }
+    })()
+    adminCheckRef.current = { token: accessToken, promise: reqPromise, result: null }
+    return reqPromise
+  }, [])
 
   // Helper to load multiple target profiles
   const loadTargetProfiles = useCallback(async (userId, currentUser, mainProfile) => {
@@ -112,7 +156,7 @@ export function AuthProvider({ children }) {
 
   // Securely log user activity without passwords or tokens
   const logActivity = useCallback(async (userId, activityType, metadata = {}) => {
-    if (!isConfigured || !userId || userId.startsWith('demo-')) return
+    if (!isConfigured || !userId) return
     try {
       await supabase.from('user_activity_logs').insert([
         {
@@ -132,20 +176,7 @@ export function AuthProvider({ children }) {
 
   // Fetch student profile from public.profiles table
   const fetchProfile = useCallback(async (userId, currentUser) => {
-    if (!isConfigured || !userId || userId.startsWith('demo-')) {
-      // Default placeholder fallback profile
-      const demoProfile = currentUser?.profile || {
-        id: userId || 'demo-user',
-        full_name: currentUser?.user_metadata?.full_name || 'Demo User',
-        college: currentUser?.user_metadata?.college || 'University Student',
-        degree: currentUser?.user_metadata?.degree || 'B.Tech',
-        branch: currentUser?.user_metadata?.branch || 'Computer Science',
-        graduation_year: currentUser?.user_metadata?.graduation_year || '2026',
-        target_job_role: currentUser?.user_metadata?.target_job_role || '',
-        avatar_url: null,
-      }
-      setProfile(demoProfile)
-      await loadTargetProfiles(userId, currentUser, demoProfile)
+    if (!isConfigured || !userId) {
       return
     }
 
@@ -189,25 +220,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let mounted = true
 
-    // 1. ALWAYS check if user set a demo session in localStorage first
-    const savedDemo = localStorage.getItem('careerpilot_demo_user')
-    if (savedDemo) {
-      try {
-        const parsed = JSON.parse(savedDemo)
-        if (mounted) {
-          setUser(parsed)
-          setProfile(parsed.profile || parsed)
-          loadTargetProfiles(parsed.id, parsed, parsed.profile || parsed)
-          setLoading(false)
-        }
-        return () => {
-          mounted = false
-        }
-      } catch {
-        localStorage.removeItem('careerpilot_demo_user')
-      }
-    }
-
     if (!isConfigured) {
       setLoading(false)
       return () => {
@@ -215,19 +227,17 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // 2. Check active Supabase session on mount with a strict 1.5s timeout
+    // Check active Supabase session on mount with a strict 2s timeout
     const sessionTimeout = setTimeout(() => {
       if (mounted) setLoading(false)
-    }, 1500)
+    }, 2000)
 
     Promise.race([
       supabase.auth.getSession(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Session fetch timeout')), 1500))
-    ]).then(({ data: { session } = {} } = {}) => {
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Session fetch timeout')), 2000))
+    ]).then(async ({ data: { session } = {} } = {}) => {
       if (!mounted) return
       clearTimeout(sessionTimeout)
-      // Safety check: if demo user was saved, never let null Supabase session overwrite
-      if (localStorage.getItem('careerpilot_demo_user')) return
 
       setSession(session)
       setUser(session?.user ?? null)
@@ -236,21 +246,23 @@ export function AuthProvider({ children }) {
           localStorage.setItem('careerpilot_auth_user', JSON.stringify(session.user))
         } catch {}
         fetchProfile(session.user.id, session.user)
+        await verifyAdminStatus(session.access_token)
       } else {
         localStorage.removeItem('careerpilot_auth_user')
+        setIsAdmin(false)
+        setAdminRole(null)
       }
-      setLoading(false)
+      if (mounted) setLoading(false)
     }).catch(() => {
       if (!mounted) return
       clearTimeout(sessionTimeout)
       setLoading(false)
     })
 
-    // 3. Listen for auth events (SIGN_IN, SIGN_OUT, TOKEN_REFRESHED, PASSWORD_RECOVERY)
+    // Listen for auth events (SIGN_IN, SIGN_OUT, TOKEN_REFRESHED, PASSWORD_RECOVERY)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, currentSession) => {
         if (!mounted) return
-        if (localStorage.getItem('careerpilot_demo_user')) return
 
         setSession(currentSession)
         setUser(currentSession?.user ?? null)
@@ -260,9 +272,12 @@ export function AuthProvider({ children }) {
             localStorage.setItem('careerpilot_auth_user', JSON.stringify(currentSession.user))
           } catch {}
           await fetchProfile(currentSession.user.id, currentSession.user)
+          await verifyAdminStatus(currentSession.access_token)
         } else {
           localStorage.removeItem('careerpilot_auth_user')
           setProfile(null)
+          setIsAdmin(false)
+          setAdminRole(null)
         }
 
         setLoading(false)
@@ -273,7 +288,7 @@ export function AuthProvider({ children }) {
       mounted = false
       subscription?.unsubscribe()
     }
-  }, [isConfigured, fetchProfile, loadTargetProfiles])
+  }, [isConfigured, fetchProfile, verifyAdminStatus])
 
   // Signup with Supabase (Does NOT ask for target job role at registration)
   const signUp = async ({
@@ -286,35 +301,11 @@ export function AuthProvider({ children }) {
     graduationYear,
   }) => {
     if (!isConfigured) {
-      // Demo mode fallback
-      const demoUser = {
-        id: 'demo-' + Date.now(),
-        email,
-        user_metadata: {
-          full_name: fullName,
-          college,
-          degree,
-          branch,
-          graduation_year: graduationYear,
-        },
+      return {
+        data: null,
+        error: new Error('Authentication service is not configured.'),
+        needsEmailConfirmation: false,
       }
-      const demoProfile = {
-        id: demoUser.id,
-        full_name: fullName,
-        college,
-        degree,
-        branch,
-        graduation_year: graduationYear,
-        target_job_role: '',
-        avatar_url: null,
-      }
-      setUser(demoUser)
-      setProfile(demoProfile)
-      setTargetProfiles([])
-      setActiveProfile(null)
-      setNeedsOnboarding(true)
-      localStorage.setItem('careerpilot_demo_user', JSON.stringify({ ...demoUser, profile: demoProfile }))
-      return { data: { user: demoUser }, error: null, needsEmailConfirmation: false }
     }
 
     const { data, error } = await supabase.auth.signUp({
@@ -347,48 +338,8 @@ export function AuthProvider({ children }) {
 
   // Sign in with Supabase
   const signIn = async ({ email, password }) => {
-    const cleanEmail = (email || '').trim().toLowerCase()
-    const isDemoEmail =
-      cleanEmail === 'demo@careerpilot.ai' ||
-      cleanEmail === 'demo.student@careerpilot.ai' ||
-      cleanEmail === 'demo@example.com' ||
-      cleanEmail.includes('demo')
-
-    if (!isConfigured || isDemoEmail) {
-      // Clean Fresh Demo Account:
-      // Starts with 0 profiles and needsOnboarding = true so you can set your own target role,
-      // create multiple profiles, and upload your own CV from scratch.
-      const demoUser = {
-        id: 'demo-student-clean',
-        email: email || 'demo@careerpilot.ai',
-        user_metadata: { full_name: 'Demo User' },
-      }
-      const demoProfile = {
-        id: 'demo-student-clean',
-        full_name: 'Demo User',
-        college: 'University Student',
-        degree: 'B.Tech',
-        branch: 'Computer Science',
-        graduation_year: '2026',
-        target_job_role: '',
-        avatar_url: null,
-      }
-
-      // Clear any leftover demo mock data so user starts completely clean
-      try {
-        localStorage.removeItem('careerpilot_target_profiles_demo-student-clean')
-        localStorage.removeItem('careerpilot_resumes_demo-student-clean')
-        localStorage.removeItem('careerpilot_roadmap_progress')
-        localStorage.removeItem('careerpilot_resumes_demo-user-123')
-      } catch {}
-
-      setUser(demoUser)
-      setProfile(demoProfile)
-      setTargetProfiles([])
-      setActiveProfile(null)
-      setNeedsOnboarding(true) // Triggers the target role onboarding prompt on login!
-      localStorage.setItem('careerpilot_demo_user', JSON.stringify({ ...demoUser, profile: demoProfile }))
-      return { data: { user: demoUser }, error: null }
+    if (!isConfigured) {
+      return { data: null, error: new Error('Authentication service is not configured.') }
     }
 
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -399,12 +350,14 @@ export function AuthProvider({ children }) {
     if (error) return { data: null, error }
 
     if (data.user) {
-      // Log successful login timestamp in user_activity_logs
       await logActivity(data.user.id, 'LOGIN', {
         provider: 'email',
         time: new Date().toISOString(),
       })
       await fetchProfile(data.user.id, data.user)
+      if (data.session?.access_token) {
+        await verifyAdminStatus(data.session.access_token)
+      }
     }
 
     return { data, error: null }
@@ -424,14 +377,13 @@ export function AuthProvider({ children }) {
 
     localStorage.removeItem('careerpilot_demo_user')
     localStorage.removeItem('careerpilot_auth_user')
-    localStorage.removeItem('careerpilot_target_profiles_demo-student-clean')
-    localStorage.removeItem('careerpilot_resumes_demo-student-clean')
-    localStorage.removeItem('careerpilot_analyses_demo-student-clean')
-    localStorage.removeItem('careerpilot_roadmap_demo-student-clean')
 
     setUser(null)
     setSession(null)
     setProfile(null)
+    adminCheckRef.current = { token: null, promise: null, result: null }
+    setIsAdmin(false)
+    setAdminRole(null)
     setTargetProfiles([])
     setActiveProfile(null)
     setNeedsOnboarding(false)
@@ -470,13 +422,7 @@ export function AuthProvider({ children }) {
     if (!user?.id) return { data: null, error: new Error('User not authenticated') }
 
     if (!isConfigured) {
-      const updated = { ...profile, ...updates }
-      setProfile(updated)
-      localStorage.setItem(
-        'careerpilot_demo_user',
-        JSON.stringify({ ...user, profile: updated })
-      )
-      return { data: updated, error: null }
+      return { data: null, error: new Error('Supabase is not configured.') }
     }
 
     try {
@@ -677,6 +623,10 @@ export function AuthProvider({ children }) {
     session,
     profile,
     loading,
+    isAdmin,
+    adminRole,
+    adminLoading,
+    verifyAdminStatus,
     isConfigured,
     targetProfiles,
     activeProfile,

@@ -563,8 +563,8 @@ export default function LandingPage() {
               Ready to audit your resume and step into your next interview prepared?
             </h2>
             <p className="type-body text-ink-secondary max-w-2xl mx-auto">
-              Create an account for full Supabase persistence or use the built-in Demo Mode to walk
-              through the entire workspace right away.
+              Create your student account to track resume analyses, skill gaps, mock interviews, and
+              spoken English progress in one workspace.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
               <Link

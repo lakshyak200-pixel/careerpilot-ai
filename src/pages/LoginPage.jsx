@@ -40,23 +40,13 @@ export default function LoginPage() {
     }
     setLoading(true)
     try {
-      await signIn({ email: email.trim(), password })
+      const res = await signIn({ email: email.trim(), password })
+      if (res?.error) {
+        throw res.error
+      }
       navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(err?.message || 'Unable to sign in. Please verify your credentials.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleDemoLogin = async () => {
-    setError(null)
-    setLoading(true)
-    try {
-      await signIn({ email: 'demo@careerpilot.ai', password: 'demo1234' })
-      navigate(redirectTo, { replace: true })
-    } catch (err) {
-      setError(err?.message || 'Demo sign-in could not be completed.')
     } finally {
       setLoading(false)
     }
@@ -120,9 +110,7 @@ export default function LoginPage() {
             <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#08142A]/75 border border-[#4BADFF]/25 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#A9B8D0]">
               <Info className="w-4 h-4 text-[#55D6FF] shrink-0 mt-0.5" />
               <span>
-                Supabase auth is not configured in environment variables. Use{' '}
-                <strong className="font-medium text-[#F4F7FF]">Demo Account Sign In</strong> below
-                to preview the platform.
+                Supabase authentication is not configured in environment variables.
               </span>
             </div>
           )}
@@ -243,26 +231,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Subtle Hairline Divider */}
-          <div className="my-5 sm:my-6 flex items-center gap-3">
-            <div className="earth-divider flex-1" />
-            <span className="text-[13px] font-medium text-[#A9B8D0] whitespace-nowrap">
-              Or continue with
-            </span>
-            <div className="earth-divider flex-1" />
-          </div>
-
-          {/* Demo Account Access */}
-          <button
-            type="button"
-            onClick={handleDemoLogin}
-            disabled={loading}
-            className="earth-btn-secondary w-full h-12 sm:h-[50px] rounded-xl text-[15px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4 text-[#55D6FF]" />
-            Demo Account Sign In
-          </button>
-
           {/* Footer Link */}
           <p className="mt-6 sm:mt-7 text-center text-[15px] text-[#A9B8D0]">
             Don&apos;t have an account?{' '}
@@ -271,6 +239,12 @@ export default function LoginPage() {
               className="font-semibold text-[#55D6FF] hover:text-[#F4F7FF] transition-colors"
             >
               Sign up
+            </Link>
+          </p>
+          <p className="mt-3 text-center text-xs text-[#7D8CA8]">
+            Administrator?{' '}
+            <Link to="/admin/login" className="text-[#A9B8D0] hover:text-[#55D6FF] transition-colors">
+              Sign in to Admin Portal
             </Link>
           </p>
         </section>

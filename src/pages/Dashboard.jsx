@@ -78,7 +78,7 @@ export default function Dashboard() {
       let loadedAnalyses = []
       let loadedInterviews = []
       let loadedRoadmaps = []
-      const token = session?.access_token || `demo-token-${user.id}`
+      const token = session?.access_token || ''
       const isLiveSupabaseUser = isSupabaseConfigured() && !user.id.startsWith('demo-')
 
       const quickFetch = async (url, options = {}, timeoutMs = 2500) => {
@@ -356,7 +356,7 @@ export default function Dashboard() {
 
   const handleDownloadResume = async (resume) => {
     try {
-      const token = session?.access_token || `demo-token-${user?.id || 'guest'}`
+      const token = session?.access_token || ''
       try {
         const res = await fetch(`${RESUMES_API_URL}/${resume.id}/signed-url`, {
           headers: { Authorization: `Bearer ${token}`, 'x-user-id': user?.id || '' },
@@ -392,7 +392,7 @@ export default function Dashboard() {
     setIsDeleting(true)
 
     try {
-      const token = session?.access_token || `demo-token-${user?.id || 'guest'}`
+      const token = session?.access_token || ''
       try {
         await fetch(`${RESUMES_API_URL}/${deleteTarget.id}`, {
           method: 'DELETE',

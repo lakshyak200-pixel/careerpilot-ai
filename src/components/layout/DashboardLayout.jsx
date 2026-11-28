@@ -47,8 +47,6 @@ export default function DashboardLayout() {
   const { user, session, profile, isConfigured } = useAuth()
   const pageTitle = PAGE_TITLES[location.pathname] || 'Dashboard'
 
-  const isDemoAccount = Boolean(user?.id?.startsWith('demo-'))
-
   // Live FastAPI GET /health check & live Supabase connection query
   useEffect(() => {
     let active = true
@@ -276,10 +274,10 @@ export default function DashboardLayout() {
                         </span>
                         <span
                           className={`font-medium ${
-                            !isDemoAccount && Boolean(session) ? 'text-[var(--success)]' : 'text-[var(--accent-primary)]'
+                            Boolean(session) ? 'text-[var(--success)]' : 'text-[var(--accent-primary)]'
                           }`}
                         >
-                          {!isDemoAccount && Boolean(session) ? 'Authenticated' : 'Demo Session'}
+                          {Boolean(session) ? 'Authenticated' : 'Signed Out'}
                         </span>
                       </div>
                     </div>
@@ -302,14 +300,11 @@ export default function DashboardLayout() {
               <div className="flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-[var(--accent-warm)] shrink-0" />
                 <span>
-                  <strong className="font-semibold text-[var(--text-primary)]">Demo Mode Active:</strong>{' '}
+                  <strong className="font-semibold text-[var(--text-primary)]">Authentication Unavailable:</strong>{' '}
                   Configure Supabase credentials in <code className="text-[var(--accent-primary)]">.env</code> for
                   cloud persistence.
                 </span>
               </div>
-              <span className="font-mono text-xs text-[var(--text-muted)] hidden sm:inline">
-                Local Session
-              </span>
             </div>
           )}
         </header>

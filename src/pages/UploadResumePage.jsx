@@ -98,7 +98,7 @@ export default function UploadResumePage() {
     }
 
     if (!token) {
-      token = `demo-token-${uid || 'guest'}`
+      token = session?.access_token || ''
     }
 
     return { token, uid: uid || 'guest-user', email, fullName }
