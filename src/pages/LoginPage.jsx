@@ -1,288 +1,280 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Flame,
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
   Eye,
   EyeOff,
+  Info,
+  Loader2,
   Lock,
   Mail,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
+  Rocket,
   Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import CosmicBackground from '../components/cosmic/CosmicBackground'
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { signIn, isConfigured } = useAuth()
 
+  const redirectTo = location.state?.from?.pathname || '/dashboard'
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
+  const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    setErrorMsg('')
+    setError(null)
+    if (!email.trim() || !password) {
+      setError('Please enter both your email address and password.')
+      return
+    }
     setLoading(true)
-
     try {
-      const { data, error } = await signIn({
-        email: email.trim(),
-        password,
-      })
-
-      if (error) {
-        setErrorMsg(error.message || 'Invalid email or password.')
-      } else {
-        const from = location.state?.from?.pathname || '/dashboard'
-        navigate(from, { replace: true })
-      }
+      await signIn({ email: email.trim(), password })
+      navigate(redirectTo, { replace: true })
     } catch (err) {
-      setErrorMsg(err.message || 'An unexpected error occurred during sign in.')
+      setError(err?.message || 'Unable to sign in. Please verify your credentials.')
     } finally {
       setLoading(false)
     }
   }
 
-  const handleQuickDemoLogin = async () => {
-    setEmail('demo@careerpilot.ai')
-    setPassword('demo1234')
+  const handleDemoLogin = async () => {
+    setError(null)
     setLoading(true)
-    setErrorMsg('')
     try {
-      const { error } = await signIn({
-        email: 'demo@careerpilot.ai',
-        password: 'demo1234',
-      })
-      if (error) {
-        setErrorMsg(error.message)
-      } else {
-        navigate('/dashboard', { replace: true })
-      }
+      await signIn({ email: 'demo@careerpilot.ai', password: 'demo1234' })
+      navigate(redirectTo, { replace: true })
     } catch (err) {
-      setErrorMsg(err.message || 'Demo sign in failed.')
+      setError(err?.message || 'Demo sign-in could not be completed.')
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen flex bg-[#121212] text-white">
-      {/* Left Column: Branding Showcase */}
-      <div className="hidden lg:flex lg:w-1/2 bg-[#181818] border-r border-[#2A2A2A] p-12 flex-col justify-between relative overflow-hidden">
-        <div className="absolute top-10 right-10 w-80 h-80 bg-[#FF8C00]/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-10 left-10 w-96 h-96 bg-[#FFA024]/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10 overflow-x-hidden">
+      <CosmicBackground variant="hero" />
 
-        <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FF8C00] to-[#E05A00] flex items-center justify-center shadow-[0_0_15px_rgba(255,140,0,0.35)]">
-              <Flame className="w-5 h-5 text-black fill-black" />
-            </div>
-            <span className="text-xl font-black tracking-tight text-white">
-              CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
-            </span>
-          </Link>
-
-          <div className="mt-20 max-w-md">
-            <span className="px-3 py-1 rounded-full bg-[#FF8C00]/20 text-[#FF8C00] text-xs font-black tracking-wider uppercase border border-[#FF8C00]/30">
-              Student Career Intelligence
-            </span>
-            <h1 className="text-4xl font-black mt-4 leading-tight text-white">
-              Sign in to your career command center.
-            </h1>
-            <p className="mt-4 text-[#A1A1AA] text-sm leading-relaxed">
-              Resume scoring, skill gap detection, and personalized interview practice synced directly with your university profile.
-            </p>
-
-            <div className="mt-10 space-y-4">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF8C00]" />
-                <span className="text-xs text-gray-200">Supabase Auth with persistent JWT sessions</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF8C00]" />
-                <span className="text-xs text-gray-200">PostgreSQL Row-Level Security on all student records</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#FF8C00]" />
-                <span className="text-xs text-gray-200">Instant AI mock interviews &amp; personalized learning roadmaps</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative z-10 text-xs text-[#A1A1AA] border-t border-[#2A2A2A] pt-6">
-          &copy; 2026 CareerPilot AI. All rights reserved.
-        </div>
+      {/* Subtle navigation back to Landing Page */}
+      <div className="relative z-10 w-full max-w-[548px] mb-3.5 sm:mb-4 flex items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A9B8D0] hover:text-[#F4F7FF] transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 text-[#55D6FF]" />
+          Back to CareerPilot AI
+        </Link>
       </div>
 
-      {/* Right Column: Sign In Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-md bg-[#202020] border border-[#303030] rounded-2xl p-7 sm:p-8 shadow-2xl">
-          {/* Mobile Logo */}
-          <div className="lg:hidden mb-6 text-center">
-            <Link to="/" className="inline-flex items-center gap-2">
-              <div className="w-9 h-9 bg-[#FF8C00] rounded-lg flex items-center justify-center">
-                <Flame className="w-5 h-5 text-black fill-black" />
+      {/* Centered Earth Horizon Dark Navy Glass Card (~548px desktop presence) */}
+      <main className="relative z-10 w-full max-w-[548px] animate-fade-in">
+        <section
+          aria-label="Sign in to CareerPilot AI"
+          className="earth-glass-panel px-6 py-7 sm:px-12 sm:py-11"
+        >
+          {/* Distinctive CareerPilot AI Crest + Wordmark + Subtitle */}
+          <div className="text-center mb-6 sm:mb-7">
+            <Link
+              to="/"
+              className="inline-flex flex-col items-center group focus:outline-none"
+            >
+              <div className="relative flex items-center justify-center w-14 h-14 mb-3.5">
+                {/* Soft atmospheric cyan-violet orbital glow */}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#55D6FF]/30 via-[#347DFF]/20 to-[#6957E8]/30 blur-md opacity-85 group-hover:opacity-100 transition-opacity"
+                />
+                {/* Crisp glowing crest frame */}
+                <span className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-b from-[#10264B]/95 to-[#08142A]/95 border border-[#55D6FF]/45 shadow-[0_0_24px_rgba(57,197,255,0.28),inset_0_1px_0_rgba(186,236,255,0.4)] group-hover:border-[#55D6FF]/75 transition-all">
+                  <Rocket
+                    className="w-6 h-6 text-[#55D6FF] drop-shadow-[0_0_10px_rgba(85,214,255,0.65)]"
+                    strokeWidth={2}
+                  />
+                </span>
               </div>
-              <span className="text-lg font-black text-white">
-                CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
-              </span>
+              <h1 className="type-page-title text-[#F4F7FF] leading-tight">
+                CareerPilot{' '}
+                <span className="bg-gradient-to-r from-[#55D6FF] via-[#7CCBFF] to-[#9E94FF] bg-clip-text text-transparent">
+                  AI
+                </span>
+              </h1>
             </Link>
-          </div>
-
-          <div className="mb-6">
-            <h2 className="text-xl sm:text-2xl font-black text-white">Welcome Back</h2>
-            <p className="text-xs text-[#A1A1AA] mt-1">
-              Sign in to access your resume analysis and practice roadmap.
+            <p className="mt-2 text-[15px] sm:text-base text-[#A9B8D0] leading-relaxed">
+              Your gateway to intelligent career navigation
             </p>
           </div>
 
+          {/* Restrained Supabase Config Info Strip (only when env vars are missing) */}
           {!isConfigured && (
-            <div className="mb-4 p-3 bg-[#241B10] border border-[#42290A] rounded-xl flex items-start gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-              <div className="text-xs text-[#FBBF24] leading-relaxed">
-                <strong>Demo Mode Active:</strong> You can sign in immediately with any credentials.
-              </div>
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#08142A]/75 border border-[#4BADFF]/25 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#A9B8D0]">
+              <Info className="w-4 h-4 text-[#55D6FF] shrink-0 mt-0.5" />
+              <span>
+                Supabase auth is not configured in environment variables. Use{' '}
+                <strong className="font-medium text-[#F4F7FF]">Demo Account Sign In</strong> below
+                to preview the platform.
+              </span>
             </div>
           )}
 
-          {errorMsg && (
-            <div className="mb-4 p-3 bg-[#2B1717] border border-[#522525] rounded-xl text-xs text-rose-300 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-
-          {/* Quick 1-Click Demo Login Button */}
-          <div className="mb-4">
-            <button
-              type="button"
-              onClick={handleQuickDemoLogin}
-              disabled={loading}
-              className="w-full py-2.5 px-4 bg-[#262626] hover:bg-[#303030] border border-[#FF8C00]/40 hover:border-[#FF8C00] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(255,140,0,0.15)] transition-all cursor-pointer group"
+          {/* Error Feedback */}
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 flex items-start gap-2.5 rounded-xl bg-rose-500/14 border border-rose-400/40 px-3.5 py-2.5 text-sm text-rose-100"
             >
-              <Sparkles className="w-4 h-4 text-[#FF8C00] group-hover:scale-110 transition-transform" />
-              <span>⚡ 1-Click Demo Sign In (Explore All Features)</span>
-            </button>
-          </div>
+              <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
+          {/* Credentials Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
-                Student Email
+            {/* Email */}
+            <div className="relative">
+              <label htmlFor="login-email" className="sr-only">
+                Email address
               </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  placeholder="student@university.edu"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#333333] text-xs focus:outline-none focus:border-[#FF8C00] bg-[#181818] text-white"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider">
-                  Password
-                </label>
-                <Link
-                  to="/forgot-password"
-                  className="text-xs font-semibold text-[#FF8C00] hover:text-[#FFA024]"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  placeholder="••••••••"
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-[#333333] text-xs focus:outline-none focus:border-[#FF8C00] bg-[#181818] text-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center">
-              <input
-                id="remember-me"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 text-[#FF8C00] border-[#333333] rounded focus:ring-[#FF8C00] cursor-pointer"
+              <Mail
+                className="w-[18px] h-[18px] text-[#A9B8D0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.9}
               />
-              <label htmlFor="remember-me" className="ml-2 block text-xs text-[#A1A1AA] cursor-pointer">
-                Keep me signed in on this device
-              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email address"
+                className="earth-input w-full h-[50px] sm:h-[54px] rounded-xl pl-12 pr-4 text-base"
+              />
             </div>
 
+            {/* Password */}
+            <div className="relative">
+              <label htmlFor="login-password" className="sr-only">
+                Password
+              </label>
+              <Lock
+                className="w-[18px] h-[18px] text-[#A9B8D0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.9}
+              />
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="earth-input w-full h-[50px] sm:h-[54px] rounded-xl pl-12 pr-12 text-base"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#A9B8D0] hover:text-[#F4F7FF] hover:bg-white/5 transition-colors cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? (
+                  <EyeOff className="w-[18px] h-[18px]" />
+                ) : (
+                  <Eye className="w-[18px] h-[18px]" />
+                )}
+              </button>
+            </div>
+
+            {/* Remember me + Forgot password */}
+            <div className="flex items-center justify-between pt-1 pb-2 text-sm">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={rememberMe}
+                onClick={() => setRememberMe((prev) => !prev)}
+                className="inline-flex items-center gap-2.5 text-[#A9B8D0] hover:text-[#F4F7FF] cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#55D6FF] rounded-md"
+              >
+                <span
+                  className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center border transition-all ${
+                    rememberMe
+                      ? 'bg-gradient-to-br from-[#4169FF] to-[#6957E8] border-[#8174FF] shadow-[0_0_12px_rgba(105,87,232,0.5)]'
+                      : 'bg-[var(--ui-bg)] border-[var(--border-strong)]'
+                  }`}
+                >
+                  {rememberMe && <Check className="w-3 h-3 text-[#F4F7FF]" strokeWidth={3} />}
+                </span>
+                <span>Remember me</span>
+              </button>
+
+              <Link
+                to="/forgot-password"
+                className="text-sm font-medium text-[#A9B8D0] hover:text-[#55D6FF] transition-colors"
+              >
+                Forgot Password?
+              </Link>
+            </div>
+
+            {/* Primary Gradient Sign In Button */}
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 px-4 bg-[#FF8C00] hover:bg-[#FFA024] text-black font-black rounded-xl disabled:opacity-50 transition-all shadow-[0_0_15px_rgba(255,140,0,0.3)] flex items-center justify-center gap-2 group text-xs cursor-pointer"
+              className="earth-btn-primary w-full h-[50px] sm:h-[54px] rounded-full text-base font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? (
-                <span>Signing In...</span>
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Signing in...
+                </>
               ) : (
                 <>
-                  <span>Sign In</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  Sign In
+                  <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-[#A1A1AA]">
-            Don&apos;t have an account yet?{' '}
-            <Link to="/register" className="font-bold text-[#FF8C00] hover:text-[#FFA024]">
-              Create an account
+          {/* Subtle Hairline Divider */}
+          <div className="my-5 sm:my-6 flex items-center gap-3">
+            <div className="earth-divider flex-1" />
+            <span className="text-[13px] font-medium text-[#A9B8D0] whitespace-nowrap">
+              Or continue with
+            </span>
+            <div className="earth-divider flex-1" />
+          </div>
+
+          {/* Demo Account Access */}
+          <button
+            type="button"
+            onClick={handleDemoLogin}
+            disabled={loading}
+            className="earth-btn-secondary w-full h-12 sm:h-[50px] rounded-xl text-[15px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 text-[#55D6FF]" />
+            Demo Account Sign In
+          </button>
+
+          {/* Footer Link */}
+          <p className="mt-6 sm:mt-7 text-center text-[15px] text-[#A9B8D0]">
+            Don&apos;t have an account?{' '}
+            <Link
+              to="/register"
+              className="font-semibold text-[#55D6FF] hover:text-[#F4F7FF] transition-colors"
+            >
+              Sign up
             </Link>
           </p>
-
-          {/* Demo Credentials Box */}
-          <div className="mt-5 p-3.5 bg-[#181818] border border-[#2E2E2E] rounded-xl text-[11px] text-gray-300 space-y-1.5">
-            <div className="font-bold text-white flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#FF8C00]" /> Demo Test Account:
-              </span>
-              <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/15 px-2 py-0.5 rounded">
-                Instant Access
-              </span>
-            </div>
-            <div className="flex justify-between items-center text-xs pt-0.5">
-              <span className="text-gray-400">Email:</span>
-              <code className="text-[#FF8C00] font-mono font-bold bg-[#121212] px-1.5 py-0.5 rounded border border-[#333333]">
-                demo@careerpilot.ai
-              </code>
-            </div>
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-gray-400">Password:</span>
-              <code className="text-[#FF8C00] font-mono font-bold bg-[#121212] px-1.5 py-0.5 rounded border border-[#333333]">
-                demo1234
-              </code>
-            </div>
-          </div>
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   )
 }

@@ -4,11 +4,11 @@ export function LoadingSkeleton({ count = 4, className = 'h-40' }) {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className={`${className} bg-[#1E1E1E] border border-[#2E2E2E] rounded-xl animate-pulse p-4 space-y-3`}
+          className={`${className} bg-[var(--ui-surface)] border border-[var(--border-subtle)] rounded-2xl animate-pulse p-5 space-y-3`}
         >
-          <div className="h-4 bg-[#2A2A2A] rounded w-3/4" />
-          <div className="h-3 bg-[#2A2A2A] rounded w-1/2" />
-          <div className="h-16 bg-[#252525] rounded w-full" />
+          <div className="h-4 bg-[var(--ui-surface-raised)] rounded w-3/4" />
+          <div className="h-3 bg-[var(--ui-surface-raised)] rounded w-1/2" />
+          <div className="h-16 bg-[var(--ui-bg)] rounded w-full" />
         </div>
       ))}
     </div>
@@ -22,16 +22,19 @@ export function EmptyState({
   action = null,
 }) {
   return (
-    <div className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-xl p-8 sm:p-12 text-center flex flex-col items-center justify-center max-w-md mx-auto space-y-3">
-      {Icon && (
-        <div className="w-12 h-12 rounded-xl bg-[#FF8C00]/10 border border-[#FF8C00]/25 flex items-center justify-center text-[#FF8C00]">
-          <Icon className="w-6 h-6" />
+    <div className="cosmic-surface w-full p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <div className="flex items-start gap-4 min-w-0">
+        {Icon && (
+          <div className="w-12 h-12 rounded-2xl bg-[var(--ui-bg)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)] shrink-0">
+            <Icon className="w-6 h-6" />
+          </div>
+        )}
+        <div className="space-y-1 min-w-0">
+          <h3 className="type-card-title text-[var(--text-primary)]">{title}</h3>
+          <p className="type-supporting text-[var(--text-secondary)] leading-relaxed">{description}</p>
         </div>
-      )}
-      <h3 className="text-base font-bold text-white">{title}</h3>
-      <p className="text-xs text-[#A1A1AA] leading-relaxed">{description}</p>
-      {action && <div className="pt-2">{action}</div>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   )
 }
-

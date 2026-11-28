@@ -414,12 +414,12 @@ export default function EnglishFluencyPage() {
          ========================================================================= */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 bg-gradient-to-r from-[#1E1E1E] via-[#222222] to-[#1E1E1E] border border-[#2F2F2F] rounded-2xl shadow-lg relative overflow-hidden">
         <div className="space-y-1.5 relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FF8C00]/15 border border-[#FF8C00]/30 text-[#FF8C00] text-xs font-black uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#5cd4f5]/15 border border-[#5cd4f5]/30 text-[#5cd4f5] text-xs font-black uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Spoken English & Fluency AI</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            EnglishFluency <span className="text-[#FF8C00]">AI Coach</span>
+            EnglishFluency <span className="text-[#5cd4f5]">AI Coach</span>
           </h1>
           <p className="text-xs sm:text-sm text-gray-400 max-w-2xl leading-relaxed">
             Practice spoken English conversations with AI teacher Emma, track your speaking speed (WPM), eliminate filler words, and refine grammar for campus placements and workplace confidence.
@@ -433,7 +433,7 @@ export default function EnglishFluencyPage() {
             <span className="font-bold">ASR: Whisper</span>
           </div>
           <div className="px-3 py-1.5 rounded-xl bg-[#282828] border border-[#3A3A3A] text-[11px] text-gray-300 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#FF8C00]" />
+            <span className="w-2 h-2 rounded-full bg-[#5cd4f5]" />
             <span className="font-bold">Chat: Qwen 2.5</span>
           </div>
           <div className="px-3 py-1.5 rounded-xl bg-[#282828] border border-[#3A3A3A] text-[11px] text-gray-300 flex items-center gap-1.5">
@@ -462,8 +462,8 @@ export default function EnglishFluencyPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-[#FF8C00] text-black shadow-[0_0_15px_rgba(255,140,0,0.3)]'
-                  : 'bg-[#202020] text-gray-400 hover:text-white hover:bg-[#282828] border border-[#2D2D2D]'
+                  ? 'bg-[#5cd4f5] text-black shadow-[0_8px_24px_rgba(92,212,245,0.20)]'
+                  : 'bg-[var(--ui-surface)] text-gray-400 hover:text-white hover:bg-[#282828] border border-[#2D2D2D]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -483,7 +483,7 @@ export default function EnglishFluencyPage() {
             {/* Conversation Settings Card */}
             <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-4 sm:p-5 space-y-4">
               <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#FF8C00]" />
+                <BookOpen className="w-4 h-4 text-[#5cd4f5]" />
                 <span>Conversation Settings</span>
               </h3>
 
@@ -500,7 +500,7 @@ export default function EnglishFluencyPage() {
                       onClick={() => setDifficulty(lvl)}
                       className={`py-2 px-2 rounded-xl text-xs font-bold capitalize transition-all cursor-pointer ${
                         difficulty === lvl
-                          ? 'bg-[#FF8C00]/20 border border-[#FF8C00] text-[#FF8C00]'
+                          ? 'bg-[#5cd4f5]/20 border border-[#5cd4f5] text-[#5cd4f5]'
                           : 'bg-[#151515] border border-[#282828] text-gray-400 hover:text-white'
                       }`}
                     >
@@ -518,7 +518,7 @@ export default function EnglishFluencyPage() {
                 <select
                   value={selectedTopic}
                   onChange={(e) => setSelectedTopic(e.target.value)}
-                  className="w-full bg-[#151515] border border-[#303030] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF8C00]"
+                  className="w-full bg-[#151515] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#5cd4f5]"
                 >
                   <option value="intro">Self Introduction & College Life</option>
                   <option value="hr_interview">HR & Behavioral Interview</option>
@@ -542,7 +542,7 @@ export default function EnglishFluencyPage() {
                     }
                   ])
                 }}
-                className="w-full py-2 bg-[#252525] hover:bg-[#303030] text-gray-300 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-[#333]"
+                className="w-full py-2 bg-[var(--ui-surface-raised)] hover:bg-[#303030] text-gray-300 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-[#333]"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-gray-400" />
                 <span>New Session Context</span>
@@ -552,7 +552,7 @@ export default function EnglishFluencyPage() {
             {/* Speaking Tips Card */}
             <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-4 sm:p-5 space-y-3">
               <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                <Info className="w-3.5 h-3.5 text-[#FF8C00]" />
+                <Info className="w-3.5 h-3.5 text-[#5cd4f5]" />
                 <span>Fluency Guidelines</span>
               </h4>
               <ul className="text-xs text-gray-400 space-y-2 list-disc list-inside">
@@ -575,7 +575,7 @@ export default function EnglishFluencyPage() {
                 >
                   <div
                     className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs font-black ${
-                      m.role === 'user' ? 'bg-[#FF8C00] text-black' : 'bg-[#2E2E2E] text-white border border-[#404040]'
+                      m.role === 'user' ? 'bg-[#5cd4f5] text-black' : 'bg-[var(--ui-surface-soft)] text-white border border-[var(--border-strong)]'
                     }`}
                   >
                     {m.role === 'user' ? 'YOU' : 'AI'}
@@ -585,21 +585,21 @@ export default function EnglishFluencyPage() {
                     <div
                       className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                         m.role === 'user'
-                          ? 'bg-[#FF8C00] text-black font-medium rounded-tr-none'
-                          : 'bg-[#242424] text-gray-200 border border-[#333] rounded-tl-none'
+                          ? 'bg-[#5cd4f5] text-black font-medium rounded-tr-none'
+                          : 'bg-[var(--ui-surface-raised)] text-gray-200 border border-[#333] rounded-tl-none'
                       }`}
                     >
                       <p>{m.content}</p>
 
                       {/* AI Voice Replay Button */}
                       {m.role === 'assistant' && m.voiceBase64 && (
-                        <div className="mt-2.5 pt-2 border-t border-[#383838] flex items-center gap-2">
+                        <div className="mt-2.5 pt-2 border-t border-[var(--border-strong)] flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => playBase64Audio(m.voiceBase64)}
                             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#303030] hover:bg-[#3D3D3D] text-[11px] font-bold text-gray-200 transition-colors"
                           >
-                            <Volume2 className="w-3 h-3 text-[#FF8C00]" />
+                            <Volume2 className="w-3 h-3 text-[#5cd4f5]" />
                             <span>Replay Voice</span>
                           </button>
                         </div>
@@ -611,7 +611,7 @@ export default function EnglishFluencyPage() {
               ))}
 
               {isProcessing && (
-                <div className="flex items-center gap-2 text-xs text-[#FF8C00] italic animate-pulse p-2">
+                <div className="flex items-center gap-2 text-xs text-[#5cd4f5] italic animate-pulse p-2">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Emma is listening, assessing fluency & generating response...</span>
                 </div>
@@ -619,7 +619,7 @@ export default function EnglishFluencyPage() {
             </div>
 
             {/* Microphone Recording & Input Bar */}
-            <div className="p-3 sm:p-4 bg-[#141414] border-t border-[#2A2A2A] space-y-3">
+            <div className="p-3 sm:p-4 bg-[var(--ui-bg)] border-t border-[var(--border-subtle)] space-y-3">
               {/* Live Recording Status Card */}
               {isRecording && (
                 <div className="flex items-center justify-between p-3 bg-red-950/40 border border-red-500/40 rounded-xl text-xs text-red-300 animate-pulse">
@@ -640,7 +640,7 @@ export default function EnglishFluencyPage() {
                   className={`p-3 rounded-xl flex items-center gap-2 text-xs font-black transition-all cursor-pointer ${
                     isRecording
                       ? 'bg-red-500 hover:bg-red-600 text-white animate-pulse'
-                      : 'bg-[#FF8C00] hover:bg-[#FFA024] text-black shadow-[0_0_12px_rgba(255,140,0,0.35)]'
+                      : 'bg-[#5cd4f5] hover:bg-[#7ee0fa] text-black shadow-[0_8px_24px_rgba(92,212,245,0.20)]'
                   } disabled:opacity-50`}
                 >
                   {isRecording ? <MicOff className="w-4 h-4 font-black" /> : <Mic className="w-4 h-4 font-black" />}
@@ -655,14 +655,14 @@ export default function EnglishFluencyPage() {
                   onKeyDown={(e) => e.key === 'Enter' && handleSendText()}
                   placeholder={isRecording ? 'Listening...' : 'Or type a response to Emma...'}
                   disabled={isRecording || isProcessing}
-                  className="flex-1 bg-[#1F1F1F] border border-[#333] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#FF8C00] disabled:opacity-50"
+                  className="flex-1 bg-[#1F1F1F] border border-[#333] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#5cd4f5] disabled:opacity-50"
                 />
 
                 <button
                   type="button"
                   onClick={handleSendText}
                   disabled={!textInput.trim() || isProcessing}
-                  className="p-2.5 bg-[#282828] hover:bg-[#333] text-[#FF8C00] rounded-xl border border-[#383838] transition-colors disabled:opacity-40 cursor-pointer"
+                  className="p-2.5 bg-[#282828] hover:bg-[#333] text-[#5cd4f5] rounded-xl border border-[var(--border-strong)] transition-colors disabled:opacity-40 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -687,15 +687,15 @@ export default function EnglishFluencyPage() {
                 onClick={() => setSelectedChallenge(ch)}
                 className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
                   selectedChallenge.id === ch.id
-                    ? 'bg-[#FF8C00]/10 border-[#FF8C00]'
-                    : 'bg-[#1E1E1E] border-[#2C2C2C] hover:border-[#3D3D3D]'
+                    ? 'bg-[#5cd4f5]/10 border-[#5cd4f5]'
+                    : 'bg-[var(--ui-surface)] border-[#2C2C2C] hover:border-[#3D3D3D]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2A2A2A] text-gray-300">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--ui-surface-raised)] text-gray-300">
                     {ch.category}
                   </span>
-                  <span className="text-[10px] font-bold text-[#FF8C00]">{ch.difficulty}</span>
+                  <span className="text-[10px] font-bold text-[#5cd4f5]">{ch.difficulty}</span>
                 </div>
                 <h4 className="text-xs font-bold text-white">{ch.title}</h4>
                 <p className="text-[11px] text-gray-400 mt-1 line-clamp-2">{ch.prompt}</p>
@@ -705,7 +705,7 @@ export default function EnglishFluencyPage() {
 
           <div className="lg:col-span-8 bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 sm:p-6 space-y-5">
             <div className="space-y-2 border-b border-[#2C2C2C] pb-4">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FF8C00]/20 text-[#FF8C00] text-[10px] font-black uppercase">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#5cd4f5]/20 text-[#5cd4f5] text-[10px] font-black uppercase">
                 <Flame className="w-3 h-3" />
                 <span>{selectedChallenge.category} &bull; {selectedChallenge.timeLimit}s Target</span>
               </div>
@@ -720,9 +720,9 @@ export default function EnglishFluencyPage() {
             </div>
 
             {/* Recording Controls */}
-            <div className="bg-[#171717] border border-[#262626] rounded-2xl p-6 text-center space-y-4">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[#202020] border border-[#303030]">
-                <Mic className={`w-8 h-8 ${isRecording ? 'text-red-500 animate-pulse' : 'text-[#FF8C00]'}`} />
+            <div className="bg-[#171717] border border-[var(--border-subtle)] rounded-2xl p-6 text-center space-y-4">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--ui-surface)] border border-[var(--border-subtle)]">
+                <Mic className={`w-8 h-8 ${isRecording ? 'text-red-500 animate-pulse' : 'text-[#5cd4f5]'}`} />
               </div>
 
               <div>
@@ -742,7 +742,7 @@ export default function EnglishFluencyPage() {
                   className={`px-6 py-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
                     isRecording
                       ? 'bg-red-500 hover:bg-red-600 text-white animate-pulse'
-                      : 'bg-[#FF8C00] hover:bg-[#FFA024] text-black shadow-[0_0_15px_rgba(255,140,0,0.35)]'
+                      : 'bg-[#5cd4f5] hover:bg-[#7ee0fa] text-black shadow-[0_8px_24px_rgba(92,212,245,0.20)]'
                   }`}
                 >
                   {isRecording ? 'Stop Recording & Score' : 'Start Recording'}
@@ -752,7 +752,7 @@ export default function EnglishFluencyPage() {
 
             {/* Display Transcript if recorded */}
             {latestTranscript && (
-              <div className="p-4 bg-[#141414] border border-[#282828] rounded-xl space-y-2">
+              <div className="p-4 bg-[var(--ui-bg)] border border-[#282828] rounded-xl space-y-2">
                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wide">
                   Recognized Speech (Whisper):
                 </h4>
@@ -772,7 +772,7 @@ export default function EnglishFluencyPage() {
         <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 sm:p-6 space-y-6">
           <div className="space-y-1">
             <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#FF8C00]" />
+              <ShieldCheck className="w-5 h-5 text-[#5cd4f5]" />
               <span>Grammar Doctor & Sentence Refinement</span>
             </h3>
             <p className="text-xs text-gray-400">
@@ -786,7 +786,7 @@ export default function EnglishFluencyPage() {
               value={grammarInput}
               onChange={(e) => setGrammarInput(e.target.value)}
               placeholder="e.g. She don't like playing chess. He is very good in mathematics."
-              className="w-full bg-[#151515] border border-[#303030] rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#FF8C00]"
+              className="w-full bg-[#151515] border border-[var(--border-subtle)] rounded-xl p-3.5 text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#5cd4f5]"
             />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -795,7 +795,7 @@ export default function EnglishFluencyPage() {
                   type="button"
                   onClick={() => handleCheckGrammar()}
                   disabled={!grammarInput.trim() || isCheckingGrammar}
-                  className="px-5 py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl transition-all disabled:opacity-40 flex items-center gap-2 cursor-pointer shadow-[0_0_12px_rgba(255,140,0,0.3)]"
+                  className="px-5 py-2.5 bg-[#5cd4f5] hover:bg-[#7ee0fa] text-black text-xs font-black rounded-xl transition-all disabled:opacity-40 flex items-center gap-2 cursor-pointer shadow-[0_8px_24px_rgba(92,212,245,0.20)]"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{isCheckingGrammar ? 'Analyzing...' : 'Analyze Grammar'}</span>
@@ -803,7 +803,7 @@ export default function EnglishFluencyPage() {
                 <button
                   type="button"
                   onClick={() => setGrammarInput('She don\'t likes playing chess. He is good in mathematics.')}
-                  className="px-3 py-2 bg-[#252525] hover:bg-[#2F2F2F] text-gray-300 text-xs font-bold rounded-xl border border-[#383838]"
+                  className="px-3 py-2 bg-[var(--ui-surface-raised)] hover:bg-[#2F2F2F] text-gray-300 text-xs font-bold rounded-xl border border-[var(--border-strong)]"
                 >
                   Load Example Error
                 </button>
@@ -819,7 +819,7 @@ export default function EnglishFluencyPage() {
               </h4>
               <div className="space-y-3">
                 {grammarFindings.map((f, i) => (
-                  <div key={i} className="p-4 bg-[#161616] border border-amber-500/30 rounded-xl space-y-2.5">
+                  <div key={i} className="p-4 bg-[var(--ui-bg)] border border-amber-500/30 rounded-xl space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold">
                         {f.error_category || 'Grammar Refinement'}
@@ -865,7 +865,7 @@ export default function EnglishFluencyPage() {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-4 bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl space-y-1">
                   <span className="text-[10px] font-bold text-gray-400 uppercase">Speaking Speed</span>
-                  <div className="text-2xl font-black text-[#FF8C00]">
+                  <div className="text-2xl font-black text-[#5cd4f5]">
                     {latestAssessment.speech_metrics?.wpm || 0} <span className="text-xs text-gray-400 font-normal">WPM</span>
                   </div>
                   <span className="text-[11px] text-gray-300 block">{latestAssessment.speech_metrics?.pace_label} pace</span>
@@ -906,7 +906,7 @@ export default function EnglishFluencyPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 space-y-3">
                   <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
-                    <Mic className="w-4 h-4 text-[#FF8C00]" />
+                    <Mic className="w-4 h-4 text-[#5cd4f5]" />
                     <span>Transcribed Audio (Whisper)</span>
                   </h4>
                   <p className="text-xs sm:text-sm text-gray-300 leading-relaxed bg-[#151515] p-3.5 rounded-xl border border-[#282828] italic">
@@ -919,7 +919,7 @@ export default function EnglishFluencyPage() {
 
                 <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 space-y-3">
                   <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
-                    <Award className="w-4 h-4 text-[#FF8C00]" />
+                    <Award className="w-4 h-4 text-[#5cd4f5]" />
                     <span>Personalized Strengths & Action Plan</span>
                   </h4>
                   <div className="space-y-2 text-xs">
@@ -949,7 +949,7 @@ export default function EnglishFluencyPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('conversation')}
-                className="px-4 py-2 bg-[#FF8C00] text-black text-xs font-bold rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-[#5cd4f5] text-black text-xs font-bold rounded-xl cursor-pointer"
               >
                 Go to Conversation Practice
               </button>
@@ -965,13 +965,13 @@ export default function EnglishFluencyPage() {
         <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-              <BarChart2 className="w-4 h-4 text-[#FF8C00]" />
+              <BarChart2 className="w-4 h-4 text-[#5cd4f5]" />
               <span>Speaking Sessions History ({historySessions.length})</span>
             </h3>
             <button
               type="button"
               onClick={loadHistory}
-              className="text-xs text-gray-400 hover:text-[#FF8C00] flex items-center gap-1 cursor-pointer"
+              className="text-xs text-gray-400 hover:text-[#5cd4f5] flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               <span>Refresh</span>
@@ -1002,7 +1002,7 @@ export default function EnglishFluencyPage() {
                       </td>
                       <td className="py-3 px-3">
                         <span className="font-bold text-white block">{s.topic}</span>
-                        <span className="text-[10px] text-[#FF8C00] capitalize">{s.difficulty}</span>
+                        <span className="text-[10px] text-[#5cd4f5] capitalize">{s.difficulty}</span>
                       </td>
                       <td className="py-3 px-3 text-gray-300">{s.duration_seconds}s</td>
                       <td className="py-3 px-3 font-bold text-white">{s.wpm}</td>

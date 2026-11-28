@@ -3,6 +3,7 @@ import { Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ProtectedRoute, PublicOnlyRoute } from './components/layout/ProtectedRoute'
 import LoadingSpinner from './components/ui/LoadingSpinner'
+import { ToastProvider } from './components/ui/ToastProvider'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -24,7 +25,8 @@ const ExploreCareersPage = lazy(() => import('./pages/ExploreCareersPage'))
 function App() {
   return (
     <AuthProvider>
-      <Suspense fallback={<LoadingSpinner />}>
+      <ToastProvider>
+        <Suspense fallback={<LoadingSpinner />}>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
@@ -71,7 +73,8 @@ function App() {
             </Route>
           </Route>
         </Routes>
-      </Suspense>
+        </Suspense>
+      </ToastProvider>
     </AuthProvider>
   )
 }

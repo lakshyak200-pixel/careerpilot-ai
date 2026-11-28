@@ -1,42 +1,52 @@
-import { useState, useRef, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  UploadCloud,
-  FileText,
-  X,
-  CheckCircle,
   AlertCircle,
   AlertTriangle,
-  Sparkles,
   ArrowRight,
-  Trash2,
-  Edit3,
-  Plus,
-  Save,
-  Check,
-  RefreshCw,
-  ExternalLink,
-  BookOpen,
   Award,
+  BookOpen,
   Briefcase,
-  GraduationCap,
-  Download,
-  Eye,
-  Clock,
-  Layers,
+  Check,
+  CheckCircle,
   ChevronRight,
+  Cpu,
+  Download,
+  FileText,
+  GraduationCap,
+  Plus,
+  RefreshCw,
+  Save,
   ShieldCheck,
-  Cpu
+  Sparkles,
+  Trash2,
+  UploadCloud,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
+import { isSupabaseConfigured, supabase } from '../utils/supabaseClient'
+import { API_BASE_URL } from '../utils/apiClient'
 import SectionHeader from '../components/common/SectionHeader'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import { useToast } from '../components/ui/ToastProvider'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api/resumes'
+const FASTAPI_BASE_URL = `${API_BASE_URL}/resumes`
+
+function createRecordUuid() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0
+    const v = c === 'x' ? r : (r & 0x3) | 0x8
+    return v.toString(16)
+  })
+}
 
 export default function UploadResumePage() {
   const navigate = useNavigate()
   const { user, session } = useAuth()
+  const { toast } = useToast()
   const fileInputRef = useRef(null)
 
   // Upload State
@@ -52,9 +62,11 @@ export default function UploadResumePage() {
   // Extracted Data & Review State
   const [activeResumeRecord, setActiveResumeRecord] = useState(null)
   const [extractedData, setExtractedData] = useState(null)
-  const [activeTab, setActiveTab] = useState('review') // 'review' | 'raw_text' | 'json'
+  const [activeTab, setActiveTab] = useState('review')
   const [isSavingCorrections, setIsSavingCorrections] = useState(false)
   const [downloadingId, setDownloadingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // Inputs for adding new items
   const [newSkillInput, setNewSkillInput] = useState('')
@@ -62,25 +74,10 @@ export default function UploadResumePage() {
   const [newCertInput, setNewCertInput] = useState('')
 
   // Resumes History
-  const [previousResumes, setPreviousResumes] = useState(() => {
-    try {
-      const cached = localStorage.getItem('careerpilot_resumes_' + (user?.id || 'demo-user')) ||
-                     localStorage.getItem('careerpilot_resumes_demo-user')
-      if (cached) return JSON.parse(cached)
-    } catch {}
-    return []
-  })
-  const [loadingHistory, setLoadingHistory] = useState(() => {
-    try {
-      const cached = localStorage.getItem('careerpilot_resumes_' + (user?.id || 'demo-user')) ||
-                     localStorage.getItem('careerpilot_resumes_demo-user')
-      if (cached && JSON.parse(cached).length > 0) return false
-    } catch {}
-    return true
-  })
+  const [previousResumes, setPreviousResumes] = useState([])
+  const [loadingHistory, setLoadingHistory] = useState(true)
 
-  // Helper to get fresh token and user ID
-  const getAuthCredentials = async () => {
+  const getAuthCredentials = useCallback(async () => {
     let token = session?.access_token || ''
     let uid = user?.id || ''
     let email = user?.email || ''
@@ -101,37 +98,31 @@ export default function UploadResumePage() {
     }
 
     if (!token) {
-      token = 'demo-token-' + (uid || 'guest')
+      token = `demo-token-${uid || 'guest'}`
     }
 
     return { token, uid: uid || 'guest-user', email, fullName }
-  }
+  }, [session?.access_token, user])
 
-  // Fetch student's real uploaded resumes from Supabase/FastAPI
-  const loadResumes = async () => {
+  const loadResumes = useCallback(async () => {
     const creds = await getAuthCredentials()
 
     try {
-      // 1. Try FastAPI with 2.5s timeout
       try {
-        const ctrl = new AbortController()
-        const tId = setTimeout(() => ctrl.abort(), 2500)
         const res = await fetch(FASTAPI_BASE_URL, {
-          signal: ctrl.signal,
           headers: {
             Authorization: `Bearer ${creds.token}`,
             'x-user-id': creds.uid,
             'x-user-email': creds.email,
-            'x-user-name': creds.fullName
-          }
+            'x-user-name': creds.fullName,
+          },
         })
-        clearTimeout(tId)
         if (res.ok) {
           const data = await res.json()
           setPreviousResumes(data)
           if (creds.uid && Array.isArray(data)) {
             try {
-              localStorage.setItem('careerpilot_resumes_' + creds.uid, JSON.stringify(data))
+              localStorage.setItem(`careerpilot_resumes_${creds.uid}`, JSON.stringify(data))
               window.dispatchEvent(new Event('careerpilot_resumes_updated'))
             } catch {}
           }
@@ -139,46 +130,54 @@ export default function UploadResumePage() {
           return
         }
       } catch {
-        // Backend offline fallback to Supabase
+        // Fallback to Supabase / local cache
       }
 
-      // Supabase Direct Query Fallback with 2.5s timeout
-      if (isSupabaseConfigured()) {
-        try {
-          const queryPromise = supabase
-            .from('resumes')
-            .select('*')
-            .order('uploaded_at', { ascending: false })
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Supabase query timeout')), 2500)
-          )
-          const { data, error } = await Promise.race([queryPromise, timeoutPromise])
+      if (
+        isSupabaseConfigured() &&
+        creds.uid &&
+        !creds.uid.startsWith('demo-') &&
+        creds.uid !== 'guest-user'
+      ) {
+        const { data, error } = await supabase
+          .from('resumes')
+          .select('*')
+          .eq('user_id', creds.uid)
+          .order('created_at', { ascending: false })
 
-          if (!error && data) {
-            setPreviousResumes(data)
-            setLoadingHistory(false)
-            return
-          }
-        } catch {}
+        if (!error && data) {
+          setPreviousResumes(data)
+          setLoadingHistory(false)
+          return
+        }
       }
 
-      // LocalStorage Demo Fallback
-      const cached = localStorage.getItem('careerpilot_resumes_' + creds.uid)
+      const cached = localStorage.getItem(`careerpilot_resumes_${creds.uid}`)
       if (cached) {
         setPreviousResumes(JSON.parse(cached))
+      } else {
+        setPreviousResumes([])
       }
     } catch (err) {
       console.warn('Error loading resume history:', err)
     } finally {
       setLoadingHistory(false)
     }
-  }
+  }, [getAuthCredentials])
 
   useEffect(() => {
-    loadResumes()
-  }, [user?.id])
+    let ignore = false
+    async function init() {
+      if (!ignore) {
+        await loadResumes()
+      }
+    }
+    init()
+    return () => {
+      ignore = true
+    }
+  }, [loadResumes])
 
-  // Handle Drag & Drop / Selection
   const handleFile = (file) => {
     if (!file) return
 
@@ -187,7 +186,7 @@ export default function UploadResumePage() {
     const isAllowed = allowedExtensions.some((ext) => name.endsWith(ext))
 
     if (!isAllowed) {
-      setErrorMsg('Invalid file type. Only PDF and DOCX documents are accepted.')
+      setErrorMsg('Invalid file type. Only PDF, DOCX, and TXT documents are accepted.')
       setSelectedFile(null)
       setActualFileObj(null)
       return
@@ -195,7 +194,7 @@ export default function UploadResumePage() {
 
     const maxSizeBytes = 5 * 1024 * 1024 // 5 MB
     if (file.size > maxSizeBytes) {
-      setErrorMsg(`File size exceeds 5MB limit (${(file.size / 1024 / 1024).toFixed(2)} MB).`)
+      setErrorMsg(`File size exceeds the 5 MB limit (${(file.size / 1024 / 1024).toFixed(2)} MB).`)
       setSelectedFile(null)
       setActualFileObj(null)
       return
@@ -206,11 +205,11 @@ export default function UploadResumePage() {
     setActualFileObj(file)
     setSelectedFile({
       name: file.name,
-      size: (file.size / (1024 * 1024)).toFixed(2) + ' MB',
+      size: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
       type: file.type || 'application/octet-stream',
       uploadedAt: 'Ready to parse',
       isPdf: name.endsWith('.pdf'),
-      isDocx: name.endsWith('.docx')
+      isDocx: name.endsWith('.docx'),
     })
     setUploadProgress(0)
     setUploadStage('Ready to upload and process')
@@ -226,7 +225,6 @@ export default function UploadResumePage() {
     handleFile(e.dataTransfer.files?.[0])
   }
 
-  // Upload to FastAPI Backend (/api/resumes/upload) with fallback
   const handleUploadAndParse = async () => {
     if (!actualFileObj) return
 
@@ -234,11 +232,10 @@ export default function UploadResumePage() {
     setErrorMsg('')
     setSuccessMsg('')
     setUploadProgress(15)
-    setUploadStage('Verifying file signature & size limit (<= 5MB)...')
+    setUploadStage('Verifying file signature & 5 MB size limit...')
 
     const creds = await getAuthCredentials()
 
-    // Attempt FastAPI upload
     try {
       setUploadProgress(35)
       setUploadStage('Uploading to private Supabase Storage path...')
@@ -249,7 +246,6 @@ export default function UploadResumePage() {
       setUploadProgress(60)
       setUploadStage('Parsing text with PyMuPDF / python-docx & extracting NLP entities...')
 
-      // Add 6-second timeout controller so UI never hangs if server is offline
       const controller = new AbortController()
       const timeoutId = setTimeout(() => controller.abort(), 6000)
 
@@ -261,10 +257,10 @@ export default function UploadResumePage() {
             Authorization: `Bearer ${creds.token}`,
             'x-user-id': creds.uid,
             'x-user-email': creds.email,
-            'x-user-name': creds.fullName
+            'x-user-name': creds.fullName,
           },
           body: formData,
-          signal: controller.signal
+          signal: controller.signal,
         })
       } finally {
         clearTimeout(timeoutId)
@@ -281,22 +277,21 @@ export default function UploadResumePage() {
         setExtractedData(result.parsed_data || {})
 
         try {
-          const key = 'careerpilot_resumes_' + creds.uid
+          const key = `careerpilot_resumes_${creds.uid}`
           const existing = JSON.parse(localStorage.getItem(key) || '[]')
           const updated = [result, ...existing.filter((r) => r.id !== result.id)]
           localStorage.setItem(key, JSON.stringify(updated))
           window.dispatchEvent(new Event('careerpilot_resumes_updated'))
-        } catch (e) {
-          console.warn('Storage sync err:', e)
-        }
+        } catch {}
 
         if (result.parsed_data?.is_scanned_pdf) {
           setErrorMsg(
             result.parsed_data.warning ||
-              'Scanned or image-based PDF detected with little to no selectable text. Please review and enter your details manually.'
+              'Scanned or image-based PDF detected with little selectable text. Review and add your details manually below.'
           )
         } else {
-          setSuccessMsg('Resume successfully parsed! Review and verify your extracted details below.')
+          setSuccessMsg('Resume parsed cleanly. Review and verify your extracted details below.')
+          toast?.success?.('Resume uploaded and parsed successfully!')
         }
 
         await loadResumes()
@@ -305,7 +300,6 @@ export default function UploadResumePage() {
       } else if (response) {
         const errData = await response.json().catch(() => ({}))
         const detail = errData.detail || 'Backend parsing error.'
-        console.warn('FastAPI upload returned error:', detail)
         if (response.status !== 500 && response.status !== 503) {
           setErrorMsg(detail)
           setIsUploading(false)
@@ -313,24 +307,29 @@ export default function UploadResumePage() {
         }
       }
     } catch (backendErr) {
-      console.warn('FastAPI server unreachable or timed out; falling back to direct upload:', backendErr)
+      console.warn('FastAPI unreachable or timed out; falling back to direct upload:', backendErr)
     }
 
-    // Client-side Fallback (if Python backend is starting or offline)
+    // Client-side Fallback
     try {
       setUploadProgress(70)
-      setUploadStage('Preparing extracted candidate profile...')
+      setUploadStage('Saving file to private Supabase Storage path...')
 
-      const fileExt = actualFileObj.name.split('.').pop()
-      const filePath = `resumes/${creds.uid}/${Date.now()}_${actualFileObj.name.replace(/\s+/g, '_')}`
+      const sanitizedName = actualFileObj.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const filePath = `${creds.uid}/${Date.now()}_${sanitizedName}`
+      const isLiveSupabaseUser =
+        isSupabaseConfigured() &&
+        creds.uid &&
+        !creds.uid.startsWith('demo-') &&
+        creds.uid !== 'guest-user'
 
-      if (isSupabaseConfigured()) {
+      if (isLiveSupabaseUser) {
         try {
           const uploadPromise = supabase.storage
             .from('resumes')
             .upload(filePath, actualFileObj, { upsert: true })
-          
-          const timeoutPromise = new Promise((_, reject) => 
+
+          const timeoutPromise = new Promise((_, reject) =>
             setTimeout(() => reject(new Error('Storage timeout')), 4000)
           )
           await Promise.race([uploadPromise, timeoutPromise])
@@ -339,61 +338,59 @@ export default function UploadResumePage() {
         }
       }
 
-      setUploadProgress(80)
-      setUploadStage('Extracting entities & formatting fallback data...')
+      setUploadProgress(85)
+      setUploadStage('Saving resume record...')
 
-      const simulatedParsedData = {
-        full_name: creds.fullName || 'Candidate',
-        email: creds.email || 'student@careerpilot.ai',
-        phone: '+1 (555) 234-5678',
-        technical_skills: ['JavaScript', 'React', 'Python', 'SQL', 'Git', 'HTML/CSS', 'FastAPI'],
-        soft_skills: ['Problem Solving', 'Teamwork', 'Communication', 'Adaptability'],
-        education: [
-          {
-            institution: 'University of Technology',
-            degree: 'Bachelor of Science',
-            field_of_study: 'Computer Science',
-            year: '2026',
-            gpa: '3.8/4.0'
-          }
-        ],
-        projects: [
-          {
-            title: 'Full Stack Career Guidance Engine',
-            technologies: ['React', 'FastAPI', 'Supabase', 'Tailwind CSS'],
-            description: 'Architected an automated student career portal with NLP resume entity extraction and mock interviews.'
-          }
-        ],
-        internship_experience: [
-          {
-            role: 'Software Engineering Intern',
-            organization: 'Tech Innovations Lab',
-            duration: 'Jun 2025 - Aug 2025',
-            description: 'Assisted in building REST APIs and microservice endpoints with automated test pipelines.'
-          }
-        ],
-        work_experience: [],
-        certifications: ['AWS Certified Cloud Practitioner', 'Meta Front-End Developer Specialization'],
-        raw_text_preview: `Sample extracted text preview for ${actualFileObj.name}...`
+      let rawText = ''
+      if (actualFileObj.name.toLowerCase().endsWith('.txt')) {
+        rawText = await actualFileObj.text().catch(() => '')
       }
 
+      const emptyParsedData = {
+        full_name: creds.fullName || '',
+        email: creds.email || '',
+        phone: '',
+        technical_skills: [],
+        soft_skills: [],
+        education: [],
+        projects: [],
+        internship_experience: [],
+        work_experience: [],
+        certifications: [],
+        summary: rawText ? rawText.slice(0, 350) : null,
+        is_scanned_pdf: false,
+        warning:
+          'FastAPI NLP parsing service is currently offline. Your document was saved; enter or verify your details below and click Save Corrections.',
+      }
+
+      const nowIso = new Date().toISOString()
+      const resolvedMime =
+        actualFileObj.type ||
+        (actualFileObj.name.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : actualFileObj.name.toLowerCase().endsWith('.docx')
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'text/plain')
+
       const newRecord = {
-        id: 'res_' + Date.now(),
+        id: createRecordUuid(),
         user_id: creds.uid,
         file_name: actualFileObj.name,
         file_path: filePath,
-        file_size: actualFileObj.size,
-        file_type: actualFileObj.name.endsWith('.pdf') ? 'application/pdf' : 'application/docx',
-        uploaded_at: new Date().toISOString(),
-        processing_status: 'completed',
-        parsed_data: simulatedParsedData
+        file_size_bytes: actualFileObj.size,
+        mime_type: resolvedMime,
+        extracted_text: rawText,
+        processing_status: 'pending',
+        parsed_data: emptyParsedData,
+        created_at: nowIso,
+        updated_at: nowIso,
       }
 
-      if (isSupabaseConfigured()) {
+      if (isLiveSupabaseUser) {
         await supabase.from('resumes').insert([newRecord]).select()
       }
 
-      const key = 'careerpilot_resumes_' + creds.uid
+      const key = `careerpilot_resumes_${creds.uid}`
       const existing = JSON.parse(localStorage.getItem(key) || '[]')
       const updated = [newRecord, ...existing]
       localStorage.setItem(key, JSON.stringify(updated))
@@ -401,65 +398,48 @@ export default function UploadResumePage() {
 
       setUploadProgress(100)
       setActiveResumeRecord(newRecord)
-      setExtractedData(simulatedParsedData)
-      setSuccessMsg('Resume parsed successfully! You can verify and tweak any extracted fields below.')
+      setExtractedData(emptyParsedData)
+      setErrorMsg(emptyParsedData.warning)
       await loadResumes()
     } catch (fallbackErr) {
-      console.error('Fallback parse error:', fallbackErr)
-      setErrorMsg('Failed to upload and parse resume. Please ensure file is valid.')
+      console.error('Fallback upload error:', fallbackErr)
+      setErrorMsg('Failed to upload resume. Please ensure the file is valid and try again.')
     } finally {
       setIsUploading(false)
     }
   }
 
-  // Handle skill removal
   const handleRemoveSkill = (skillToRemove, type = 'tech') => {
-    if (type === 'tech') {
-      setExtractedData((prev) => ({
-        ...prev,
-        technical_skills: (prev.technical_skills || []).filter((s) => s !== skillToRemove)
-      }))
-    } else {
-      setExtractedData((prev) => ({
-        ...prev,
-        soft_skills: (prev.soft_skills || []).filter((s) => s !== skillToRemove)
-      }))
-    }
+    const key = type === 'tech' ? 'technical_skills' : 'soft_skills'
+    setExtractedData((prev) => ({
+      ...prev,
+      [key]: (prev[key] || []).filter((s) => s !== skillToRemove),
+    }))
   }
 
-  // Handle skill addition
   const handleAddSkill = (type = 'tech') => {
-    if (type === 'tech') {
-      const val = newSkillInput.trim()
-      if (!val) return
-      if (!(extractedData.technical_skills || []).some((s) => s.toLowerCase() === val.toLowerCase())) {
-        setExtractedData((prev) => ({
-          ...prev,
-          technical_skills: [...(prev.technical_skills || []), val]
-        }))
-      }
-      setNewSkillInput('')
-    } else {
-      const val = newSoftSkillInput.trim()
-      if (!val) return
-      if (!(extractedData.soft_skills || []).some((s) => s.toLowerCase() === val.toLowerCase())) {
-        setExtractedData((prev) => ({
-          ...prev,
-          soft_skills: [...(prev.soft_skills || []), val]
-        }))
-      }
-      setNewSoftSkillInput('')
+    const isTech = type === 'tech'
+    const key = isTech ? 'technical_skills' : 'soft_skills'
+    const val = (isTech ? newSkillInput : newSoftSkillInput).trim()
+    if (!val) return
+
+    if (!(extractedData?.[key] || []).some((s) => s.toLowerCase() === val.toLowerCase())) {
+      setExtractedData((prev) => ({
+        ...prev,
+        [key]: [...(prev[key] || []), val],
+      }))
     }
+    if (isTech) setNewSkillInput('')
+    else setNewSoftSkillInput('')
   }
 
-  // Handle certification add/remove
   const handleAddCert = () => {
     const val = newCertInput.trim()
     if (!val) return
-    if (!(extractedData.certifications || []).includes(val)) {
+    if (!(extractedData?.certifications || []).includes(val)) {
       setExtractedData((prev) => ({
         ...prev,
-        certifications: [...(prev.certifications || []), val]
+        certifications: [...(prev.certifications || []), val],
       }))
     }
     setNewCertInput('')
@@ -468,17 +448,17 @@ export default function UploadResumePage() {
   const handleRemoveCert = (cert) => {
     setExtractedData((prev) => ({
       ...prev,
-      certifications: (prev.certifications || []).filter((c) => c !== cert)
+      certifications: (prev.certifications || []).filter((c) => c !== cert),
     }))
   }
 
-  // Handle Education edits
   const handleUpdateEducation = (index, field, value) => {
-    const updated = [...(extractedData.education || [])]
-    if (updated[index]) {
-      updated[index][field] = value
-      setExtractedData({ ...extractedData, education: updated })
-    }
+    setExtractedData((prev) => {
+      const updated = [...(prev?.education || [])]
+      if (!updated[index]) return prev
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, education: updated }
+    })
   }
 
   const handleAddEducation = () => {
@@ -486,25 +466,31 @@ export default function UploadResumePage() {
       ...prev,
       education: [
         ...(prev.education || []),
-        { institution: '', degree: 'B.Tech', field_of_study: 'Computer Science', year: '2026', gpa: '' }
-      ]
+        {
+          institution: '',
+          degree: 'B.Tech',
+          field_of_study: 'Computer Science',
+          year: '2026',
+          gpa: '',
+        },
+      ],
     }))
   }
 
   const handleRemoveEducation = (index) => {
     setExtractedData((prev) => ({
       ...prev,
-      education: (prev.education || []).filter((_, i) => i !== index)
+      education: (prev.education || []).filter((_, i) => i !== index),
     }))
   }
 
-  // Handle Project edits
   const handleUpdateProject = (index, field, value) => {
-    const updated = [...(extractedData.projects || [])]
-    if (updated[index]) {
-      updated[index][field] = value
-      setExtractedData({ ...extractedData, projects: updated })
-    }
+    setExtractedData((prev) => {
+      const updated = [...(prev?.projects || [])]
+      if (!updated[index]) return prev
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, projects: updated }
+    })
   }
 
   const handleAddProject = () => {
@@ -512,26 +498,30 @@ export default function UploadResumePage() {
       ...prev,
       projects: [
         ...(prev.projects || []),
-        { title: 'New Project', technologies: ['React', 'Python'], description: 'Key accomplishments and metrics.' }
-      ]
+        {
+          title: 'New Project',
+          technologies: ['React', 'Python'],
+          description: 'Key accomplishments and metrics.',
+        },
+      ],
     }))
   }
 
   const handleRemoveProject = (index) => {
     setExtractedData((prev) => ({
       ...prev,
-      projects: (prev.projects || []).filter((_, i) => i !== index)
+      projects: (prev.projects || []).filter((_, i) => i !== index),
     }))
   }
 
-  // Handle Experience edits
   const handleUpdateExperience = (index, field, value, isIntern = false) => {
     const key = isIntern ? 'internship_experience' : 'work_experience'
-    const updated = [...(extractedData[key] || [])]
-    if (updated[index]) {
-      updated[index][field] = value
-      setExtractedData({ ...extractedData, [key]: updated })
-    }
+    setExtractedData((prev) => {
+      const updated = [...(prev?.[key] || [])]
+      if (!updated[index]) return prev
+      updated[index] = { ...updated[index], [field]: value }
+      return { ...prev, [key]: updated }
+    })
   }
 
   const handleAddExperience = (isIntern = false) => {
@@ -545,9 +535,9 @@ export default function UploadResumePage() {
           organization: 'Company Name',
           duration: '3-6 months',
           description: 'Key deliverables, technical stack, and results achieved.',
-          is_internship: isIntern
-        }
-      ]
+          is_internship: isIntern,
+        },
+      ],
     }))
   }
 
@@ -555,11 +545,10 @@ export default function UploadResumePage() {
     const key = isIntern ? 'internship_experience' : 'work_experience'
     setExtractedData((prev) => ({
       ...prev,
-      [key]: (prev[key] || []).filter((_, i) => i !== index)
+      [key]: (prev[key] || []).filter((_, i) => i !== index),
     }))
   }
 
-  // Save student corrections via PUT /api/resumes/{id}
   const handleSaveCorrections = async () => {
     if (!activeResumeRecord?.id || !extractedData) return
 
@@ -569,7 +558,6 @@ export default function UploadResumePage() {
     const creds = await getAuthCredentials()
     let saved = false
 
-    // Try FastAPI PUT endpoint
     try {
       const res = await fetch(`${FASTAPI_BASE_URL}/${activeResumeRecord.id}`, {
         method: 'PUT',
@@ -578,20 +566,17 @@ export default function UploadResumePage() {
           'Content-Type': 'application/json',
           'x-user-id': creds.uid,
           'x-user-email': creds.email,
-          'x-user-name': creds.fullName
+          'x-user-name': creds.fullName,
         },
-        body: JSON.stringify({ parsed_data: extractedData })
+        body: JSON.stringify({ parsed_data: extractedData }),
       })
 
       if (res.ok) {
         saved = true
       }
-    } catch (err) {
-      console.warn('FastAPI PUT failed, falling back to direct Supabase update:', err)
-    }
+    } catch {}
 
-    // Direct Supabase Fallback
-    if (!saved && isSupabaseConfigured()) {
+    if (!saved && isSupabaseConfigured() && !creds.uid.startsWith('demo-')) {
       try {
         const { error } = await supabase
           .from('resumes')
@@ -604,19 +589,33 @@ export default function UploadResumePage() {
       }
     }
 
+    // Keep local cache synced
+    try {
+      const key = `careerpilot_resumes_${creds.uid}`
+      const cached = JSON.parse(localStorage.getItem(key) || '[]')
+      const updated = cached.map((item) =>
+        item.id === activeResumeRecord.id ? { ...item, parsed_data: extractedData } : item
+      )
+      localStorage.setItem(key, JSON.stringify(updated))
+      window.dispatchEvent(new Event('careerpilot_resumes_updated'))
+      if (creds.uid.startsWith('demo-')) saved = true
+    } catch {}
+
     setIsSavingCorrections(false)
 
     if (saved) {
-      setSuccessMsg('Your corrections were successfully saved and synced to your database record!')
+      setSuccessMsg('Corrections saved and synchronized with your resume record.')
+      toast?.success?.('Resume details updated!')
       await loadResumes()
     } else {
-      setErrorMsg('Could not update resume record. Please check your network connection.')
+      setErrorMsg('Could not update resume record. Check your backend or network connection.')
     }
   }
 
-  // Delete resume
-  const handleDeleteResume = async (resumeId) => {
-    if (!confirm('Are you sure you want to delete this resume?')) return
+  const handleConfirmDeleteResume = async () => {
+    if (!deleteTarget) return
+    setIsDeleting(true)
+    const resumeId = deleteTarget.id
 
     const creds = await getAuthCredentials()
     let deleted = false
@@ -626,21 +625,23 @@ export default function UploadResumePage() {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${creds.token}`,
-          'x-user-id': creds.uid
-        }
+          'x-user-id': creds.uid,
+        },
       })
       if (res.ok) deleted = true
-    } catch {
-      // Fallback
-    }
+    } catch {}
 
-    if (!deleted && isSupabaseConfigured()) {
+    if (!deleted && isSupabaseConfigured() && !creds.uid.startsWith('demo-')) {
+      if (deleteTarget.file_path) {
+        try {
+          await supabase.storage.from('resumes').remove([deleteTarget.file_path])
+        } catch {}
+      }
       const { error } = await supabase.from('resumes').delete().eq('id', resumeId)
       if (!error) deleted = true
     }
 
-    // Always clear from localStorage
-    const key = 'careerpilot_resumes_' + creds.uid
+    const key = `careerpilot_resumes_${creds.uid}`
     const cached = JSON.parse(localStorage.getItem(key) || '[]')
     const filtered = cached.filter((r) => r.id !== resumeId)
     localStorage.setItem(key, JSON.stringify(filtered))
@@ -651,11 +652,13 @@ export default function UploadResumePage() {
       setExtractedData(null)
     }
 
+    setIsDeleting(false)
+    setDeleteTarget(null)
     setSuccessMsg('Resume deleted successfully.')
+    toast?.success?.('Resume removed from your workspace.')
     await loadResumes()
   }
 
-  // Download resume file
   const handleDownloadResume = async (resume) => {
     setDownloadingId(resume.id)
     try {
@@ -664,19 +667,17 @@ export default function UploadResumePage() {
         const res = await fetch(`${FASTAPI_BASE_URL}/${resume.id}/signed-url`, {
           headers: {
             Authorization: `Bearer ${creds.token}`,
-            'x-user-id': creds.uid
-          }
+            'x-user-id': creds.uid,
+          },
         })
         if (res.ok) {
           const data = await res.json()
           if (data.signed_url) {
-            window.open(data.signed_url, '_blank')
+            window.open(data.signed_url, '_blank', 'noopener,noreferrer')
             return
           }
         }
-      } catch {
-        // Fallback
-      }
+      } catch {}
 
       if (isSupabaseConfigured() && resume.file_path) {
         const { data, error } = await supabase.storage
@@ -684,20 +685,20 @@ export default function UploadResumePage() {
           .createSignedUrl(resume.file_path, 3600)
 
         if (!error && data?.signedUrl) {
-          window.open(data.signedUrl, '_blank')
+          window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
           return
         }
       }
 
-      alert('Could not generate private signed download URL for this file.')
+      toast?.error?.('Could not generate private signed download URL for this file.')
     } catch (err) {
       console.error('Download error:', err)
+      toast?.error?.('Failed to download resume.')
     } finally {
       setDownloadingId(null)
     }
   }
 
-  // Load a stored resume for review
   const handleReviewStoredResume = (r) => {
     setActiveResumeRecord(r)
     setExtractedData(
@@ -711,65 +712,68 @@ export default function UploadResumePage() {
         projects: [],
         internship_experience: [],
         work_experience: [],
-        certifications: []
+        certifications: [],
       }
     )
-    setSuccessMsg(`Loaded extracted details for ${r.file_name}. You can edit and save corrections below.`)
-    window.scrollTo({ top: 400, behavior: 'smooth' })
+    setSuccessMsg(`Loaded extracted details for ${r.file_name}. Edit and save corrections below.`)
+    window.scrollTo({ top: 380, behavior: 'smooth' })
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <SectionHeader
-            title="CV Upload & Resume Parser"
-            badge="PyMuPDF + NLP"
-          />
-          <p className="text-xs text-[#A1A1AA] mt-1">
-            Upload your resume in PDF or DOCX format. Our NLP engine extracts your skills, education, and career history for instant review.
-          </p>
-        </div>
+    <div className="space-y-5 max-w-7xl mx-auto pb-6">
+      <SectionHeader
+        badge="PyMuPDF + spaCy NER"
+        title="CV Upload & Resume Parser"
+        subtitle="Upload PDF, DOCX, or TXT resumes to extract technical skills, education, and work experience into private storage."
+        icon={UploadCloud}
+        action={
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard/resume-analysis')}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface hover:bg-surface-elevated px-4 py-2 text-xs font-semibold text-ink-primary transition-colors cursor-pointer"
+          >
+            <span>Go to AI Analysis</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => navigate('/dashboard/resume-analysis')}
-          className="px-4 py-2 bg-[#252525] hover:bg-[#2A2A2A] border border-[#3A3A3A] hover:border-[#FF8C00] text-xs font-bold text-gray-200 hover:text-[#FF8C00] rounded-xl flex items-center gap-1.5 transition-all shadow-sm"
-        >
-          <span>Go to AI Analysis</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
+      {/* Pipeline Info Banner */}
+      <div className="saas-card p-4 flex items-start gap-3">
+        <div className="w-8 h-8 rounded-xl bg-brand-500/12 border border-brand-500/25 flex items-center justify-center shrink-0">
+          <Cpu className="w-4 h-4 text-[var(--cp-cyan-bright)]" />
+        </div>
+        <div className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
+          <strong className="text-ink-primary">FastAPI + Supabase Storage Pipeline:</strong> Uploaded
+          resumes are checked against a 5 MB limit, stored under user-scoped paths (
+          <code className="text-brand-300 bg-surface-inset px-1.5 py-0.5 rounded border border-border">
+            resumes/&lt;user_id&gt;/
+          </code>
+          ), and parsed with PyMuPDF and python-docx.
+        </div>
       </div>
 
-      {/* Backend & Security Pipeline Notice */}
-      <div className="p-3.5 bg-[#1A1A1A] border border-[#303030] rounded-xl flex items-start gap-3">
-        <div className="w-7 h-7 rounded-lg bg-[#FF8C00]/15 border border-[#FF8C00]/30 flex items-center justify-center shrink-0 mt-0.5">
-          <Cpu className="w-4 h-4 text-[#FF8C00]" />
-        </div>
-        <div className="text-xs text-[#A1A1AA] leading-relaxed">
-          <span className="font-bold text-white">FastAPI + Supabase Storage Pipeline:</span> Uploaded files are verified (magic bytes signature &le; 5MB), parsed using PyMuPDF & python-docx, isolated in private user paths <code className="text-[#FF8C00] bg-[#121212] px-1.5 py-0.5 rounded border border-[#303030]">resumes/&lt;user_id&gt;/</code>, and recorded in PostgreSQL with Row-Level Security.
-        </div>
-      </div>
-
-      {/* Alerts */}
       {errorMsg && (
-        <div className="p-3.5 bg-[#2B1717] border border-[#522525] rounded-xl flex items-center gap-2.5 text-xs font-semibold text-rose-300 animate-fade-in">
+        <div
+          role="alert"
+          className="saas-card border-rose-500/30 bg-rose-500/10 p-3.5 flex items-center gap-2.5 text-xs text-rose-200 animate-fade-in"
+        >
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3.5 bg-[#14261C] border border-[#234A34] rounded-xl flex items-center gap-2.5 text-xs font-semibold text-emerald-300 animate-fade-in">
+        <div className="saas-card border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-center gap-2.5 text-xs text-emerald-200 animate-fade-in">
           <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Drag & Drop Zone */}
+        {/* Left Column */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Drag & Drop Dropzone */}
           <div
             onDragOver={(e) => {
               e.preventDefault()
@@ -778,10 +782,18 @@ export default function UploadResumePage() {
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-2xl p-10 text-center cursor-pointer transition-all ${
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                fileInputRef.current?.click()
+              }
+            }}
+            className={`rounded-2xl border-2 border-dashed p-7 text-center cursor-pointer transition-all ${
               isDragging
-                ? 'border-[#FF8C00] bg-[#FF8C00]/10 scale-[0.99]'
-                : 'border-[#333333] hover:border-[#FF8C00] bg-[#1A1A1A] hover:bg-[#202020]'
+                ? 'border-brand-500 bg-brand-500/10 scale-[0.99]'
+                : 'border-border-strong bg-surface hover:border-brand-500/60 hover:bg-surface-elevated/60'
             }`}
           >
             <input
@@ -792,37 +804,91 @@ export default function UploadResumePage() {
               className="hidden"
             />
 
-            <div className="w-16 h-16 rounded-2xl bg-[#FF8C00]/15 border border-[#FF8C00]/30 text-[#FF8C00] mx-auto flex items-center justify-center mb-4 shadow-[0_0_15px_rgba(255,140,0,0.15)]">
+            <div className="w-16 h-16 rounded-2xl bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] mx-auto flex items-center justify-center mb-4">
               <UploadCloud className="w-8 h-8" />
             </div>
 
-            <h3 className="text-base font-bold text-white">
+            <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
               Drag and drop your resume file here
             </h3>
-            <p className="text-xs text-[#A1A1AA] mt-1.5">
-              or <span className="text-[#FF8C00] font-semibold underline hover:text-[#FFA024]">browse from your computer</span>
+            <p className="text-[15px] text-[var(--text-secondary)] mt-1.5">
+              or <span className="text-[var(--cp-cyan-bright)] font-semibold underline">browse from device</span>
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-2 px-3 py-1 bg-[#121212] border border-[#303030] rounded-full text-[11px] text-[#A1A1AA]">
-              <span>Supports PDF, DOCX</span>
+            <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 bg-surface-inset border border-border rounded-full text-[14px] text-[var(--text-secondary)]">
+              <span>PDF, DOCX, TXT</span>
               <span>•</span>
-              <span>Max 5MB</span>
+              <span>Max 5 MB</span>
               <span>•</span>
-              <span>PyMuPDF & python-docx Extraction</span>
+              <span>PyMuPDF &amp; python-docx</span>
             </div>
           </div>
 
-          {/* Active / Selected File Card */}
+          {/* 3-Stage Parsing Overview (fills left column cleanly before a file is selected) */}
+          {!selectedFile && !extractedData && (
+            <div className="saas-card p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                <h3 className="type-card-title text-[var(--text-primary)]">
+                  How CV Parsing &amp; Extraction Works
+                </h3>
+                <span className="text-[13px] font-mono text-[var(--accent-primary)]">
+                  3-Step Pipeline
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {[
+                  {
+                    step: '01',
+                    title: 'Document Parsing',
+                    desc: 'Extracts raw layout text cleanly from PDF, DOCX, or TXT files.',
+                    color: 'text-[#5cd4f5] border-[rgba(92,212,245,0.28)] bg-[rgba(92,212,245,0.10)]',
+                  },
+                  {
+                    step: '02',
+                    title: 'spaCy NER V2',
+                    desc: 'Identifies technical skills, degrees, projects, and experience.',
+                    color: 'text-[#a78bfa] border-[rgba(167,139,250,0.28)] bg-[rgba(167,139,250,0.10)]',
+                  },
+                  {
+                    step: '03',
+                    title: 'Review & Sync',
+                    desc: 'Edit any extracted field before saving to your active profile.',
+                    color: 'text-[#4ade9a] border-[rgba(74,222,154,0.28)] bg-[rgba(74,222,154,0.10)]',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--ui-bg)] p-4 space-y-2"
+                  >
+                    <span className={`inline-flex px-2.5 py-0.5 rounded-md border font-mono text-xs font-semibold ${item.color}`}>
+                      Step {item.step}
+                    </span>
+                    <h4 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                      {item.title}
+                    </h4>
+                    <p className="text-[14.5px] text-[var(--text-secondary)] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Selected File Upload Card */}
           {selectedFile && (
-            <div className="bg-[#202020] rounded-2xl p-5 border border-[#303030] space-y-4">
+            <div className="saas-card p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#FF8C00]/15 border border-[#FF8C00]/30 text-[#FF8C00] flex items-center justify-center">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-white">{selectedFile.name}</h4>
-                    <p className="text-xs text-[#A1A1AA]">
+                  <div className="min-w-0">
+                    <h4 className="text-[16px] font-semibold text-[var(--text-primary)] truncate">
+                      {selectedFile.name}
+                    </h4>
+                    <p className="text-[15px] text-[var(--text-muted)]">
                       {selectedFile.size} • {selectedFile.uploadedAt}
                     </p>
                   </div>
@@ -835,22 +901,22 @@ export default function UploadResumePage() {
                     setActualFileObj(null)
                     setUploadProgress(0)
                   }}
-                  className="p-1.5 text-gray-400 hover:text-white hover:bg-[#2E2E2E] rounded-lg cursor-pointer transition-colors"
+                  aria-label="Clear selected file"
+                  className="p-1.5 text-ink-muted hover:text-ink-primary hover:bg-surface-elevated rounded-lg cursor-pointer transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Upload Progress & Processing Status */}
               {isUploading && (
                 <div className="space-y-1.5 pt-1">
-                  <div className="flex justify-between text-xs text-[#A1A1AA] font-medium">
+                  <div className="flex justify-between text-xs text-ink-secondary font-medium">
                     <span>{uploadStage || 'Processing document...'}</span>
-                    <span className="font-bold text-[#FF8C00]">{uploadProgress}%</span>
+                    <span className="font-bold text-[var(--cp-cyan-bright)]">{uploadProgress}%</span>
                   </div>
-                  <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
+                  <div className="w-full h-2 bg-surface-inset rounded-full overflow-hidden border border-border">
                     <div
-                      className="h-full bg-gradient-to-r from-[#FF8C00] to-[#FFA024] rounded-full transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-[#39C5FF] via-[#347DFF] to-[#8174FF] rounded-full transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -862,18 +928,18 @@ export default function UploadResumePage() {
                   type="button"
                   onClick={handleUploadAndParse}
                   disabled={isUploading}
-                  className="px-6 py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] text-black font-extrabold text-xs rounded-xl shadow-[0_0_15px_rgba(255,140,0,0.3)] transition-all flex items-center gap-2 group disabled:opacity-50 cursor-pointer"
+                  className="cosmic-btn-primary px-6 py-3 text-sm disabled:opacity-50 cursor-pointer"
                 >
                   {isUploading ? (
                     <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-black" />
+                      <RefreshCw className="w-4 h-4 animate-spin" />
                       <span>Processing with NLP Engine...</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4 text-black" />
-                      <span>Upload & Parse CV</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      <Sparkles className="w-4 h-4" />
+                      <span>Upload &amp; Parse CV</span>
+                      <ArrowRight className="w-4 h-4" />
                     </>
                   )}
                 </button>
@@ -881,46 +947,47 @@ export default function UploadResumePage() {
             </div>
           )}
 
-          {/* ============================================================= */}
-          {/* EXTRACTED RESUME REVIEW & EDIT SECTION */}
-          {/* ============================================================= */}
+          {/* Extracted Resume Editor */}
           {extractedData && (
-            <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] space-y-6 animate-fade-in shadow-xl">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#2C2C2C] pb-4">
+            <div className="saas-card p-6 space-y-6 animate-fade-in">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border pb-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-black text-white">Review & Correct Extracted Details</h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
+                      Review &amp; Correct Extracted Details
+                    </h3>
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/30">
                       Editable
                     </span>
                     {activeResumeRecord?.processing_status && (
                       <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+                        className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${
                           activeResumeRecord.processing_status === 'completed'
-                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                            : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                         }`}
                       >
                         Status: {activeResumeRecord.processing_status}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#A1A1AA] mt-1">
-                    Review extracted skills, education, projects, and work history. Click any tag to remove or edit any field below.
+                  <p className="text-[15px] text-[var(--text-secondary)] mt-1">
+                    Verify extracted skills, education, projects, and work experience before running
+                    role alignment analysis.
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={handleSaveCorrections}
                     disabled={isSavingCorrections}
-                    className="px-4 py-2 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-4 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-ink-primary text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     {isSavingCorrections ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Save className="w-3.5 h-3.5" />
+                      <Save className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                     )}
                     <span>Save Corrections</span>
                   </button>
@@ -935,165 +1002,178 @@ export default function UploadResumePage() {
                         },
                       })
                     }
-                    className="px-4 py-2 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl shadow-[0_0_15px_rgba(255,140,0,0.3)] flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="cosmic-btn-primary px-4 py-2 text-xs cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-black" />
-                    <span>Run AI Analysis (Model V2 &amp; V4.1)</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-black" />
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Run AI Analysis</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              {/* Scanned PDF Warning Banner */}
               {extractedData.is_scanned_pdf && (
-                <div className="p-3.5 bg-[#2B2314] border border-[#524122] rounded-xl flex items-start gap-3 text-xs text-amber-200">
+                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-start gap-3 text-xs text-amber-200">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold">Scanned or Image-Based Document Detected</p>
-                    <p className="mt-0.5 text-[#D1D5DB] leading-relaxed">
+                    <p className="font-semibold text-amber-300">
+                      Scanned or Image-Based Document Detected
+                    </p>
+                    <p className="mt-0.5 leading-relaxed">
                       {extractedData.warning ||
-                        'This PDF contains very little digital selectable text. Please review and manually type your skills below, or upload a direct text export.'}
+                        'Little digital text could be selected from this PDF. Review and fill in your skills manually below.'}
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* Tabs: Review Form vs JSON */}
-              <div className="flex gap-2 border-b border-[#2C2C2C] pb-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('review')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'review'
-                      ? 'bg-[#FF8C00] text-black font-black'
-                      : 'text-gray-400 hover:text-white hover:bg-[#282828]'
-                  }`}
-                >
-                  Structured Form View
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('json')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                    activeTab === 'json'
-                      ? 'bg-[#FF8C00] text-black font-black'
-                      : 'text-gray-400 hover:text-white hover:bg-[#282828]'
-                  }`}
-                >
-                  Raw JSON Metadata
-                </button>
+              <div className="flex gap-2 border-b border-[rgba(164,179,204,0.14)] pb-2.5">
+                {[
+                  { id: 'review', label: 'Structured Form View' },
+                  { id: 'json', label: 'Raw JSON Metadata' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                      activeTab === tab.id
+                        ? 'bg-[var(--ui-surface-raised)] text-[var(--accent-primary)] border border-[var(--accent-primary)]'
+                        : 'text-ink-muted hover:text-ink-primary hover:bg-[var(--ui-surface)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
               {activeTab === 'review' ? (
                 <div className="space-y-6">
-                  {/* Section 1: Contact Details */}
+                  {/* Contact */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-gray-300 mb-1">Full Name</label>
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
+                        Full Name
+                      </label>
                       <input
                         type="text"
                         value={extractedData.full_name || ''}
-                        onChange={(e) => setExtractedData({ ...extractedData, full_name: e.target.value })}
+                        onChange={(e) =>
+                          setExtractedData({ ...extractedData, full_name: e.target.value })
+                        }
                         placeholder="Candidate Name"
-                        className="w-full text-xs px-3 py-2 bg-[#181818] border border-[#333333] text-white rounded-xl focus:outline-none focus:border-[#FF8C00]"
+                        className="w-full text-xs px-3 py-2 bg-surface-inset border border-border text-ink-primary rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-300 mb-1">Email Address</label>
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
+                        Email Address
+                      </label>
                       <input
                         type="email"
                         value={extractedData.email || ''}
-                        onChange={(e) => setExtractedData({ ...extractedData, email: e.target.value })}
+                        onChange={(e) =>
+                          setExtractedData({ ...extractedData, email: e.target.value })
+                        }
                         placeholder="candidate@email.com"
-                        className="w-full text-xs px-3 py-2 bg-[#181818] border border-[#333333] text-white rounded-xl focus:outline-none focus:border-[#FF8C00]"
+                        className="w-full text-xs px-3 py-2 bg-surface-inset border border-border text-ink-primary rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-300 mb-1">Phone Number</label>
+                      <label className="block text-[15px] font-medium text-ink-muted mb-1">
+                        Phone Number
+                      </label>
                       <input
                         type="text"
                         value={extractedData.phone || ''}
-                        onChange={(e) => setExtractedData({ ...extractedData, phone: e.target.value })}
-                        placeholder="+1 (555) 000-0000"
-                        className="w-full text-xs px-3 py-2 bg-[#181818] border border-[#333333] text-white rounded-xl focus:outline-none focus:border-[#FF8C00]"
+                        onChange={(e) =>
+                          setExtractedData({ ...extractedData, phone: e.target.value })
+                        }
+                        placeholder="+91 / +1 ..."
+                        className="w-full text-xs px-3 py-2 bg-surface-inset border border-border text-ink-primary rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                       />
                     </div>
                   </div>
 
-                  {/* Section 2: Technical Skills */}
+                  {/* Technical Skills */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-white flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-[#FF8C00]" />
+                      <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Technical Skills ({extractedData.technical_skills?.length || 0})</span>
-                      </label>
-                      <span className="text-[11px] text-[#A1A1AA]">Click &times; to remove</span>
+                      </span>
+                      <span className="text-[14px] text-[var(--text-muted)]">Click × to remove</span>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 p-3 bg-[#181818] border border-[#303030] rounded-xl min-h-[52px]">
+                    <div className="flex flex-wrap gap-2 p-3 bg-surface-inset border border-border rounded-xl min-h-[52px]">
                       {(extractedData.technical_skills || []).map((skill, idx) => (
                         <span
-                          key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#242424] text-gray-200 border border-[#383838] hover:border-[#FF8C00] transition-colors"
+                          key={`${skill}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-elevated text-ink-primary border border-border-strong"
                         >
                           <span>{skill}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveSkill(skill, 'tech')}
-                            className="text-gray-400 hover:text-[#FF8C00]"
+                            aria-label={`Remove ${skill}`}
+                            className="text-ink-muted hover:text-[var(--cp-cyan-bright)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
                         </span>
                       ))}
 
-                      {(!extractedData.technical_skills || extractedData.technical_skills.length === 0) && (
-                        <span className="text-xs text-gray-500 italic py-1">No technical skills detected. Type below to add.</span>
+                      {(!extractedData.technical_skills ||
+                        extractedData.technical_skills.length === 0) && (
+                        <span className="text-[14px] text-[var(--text-muted)] italic py-1">
+                          No technical skills detected. Add skills below.
+                        </span>
                       )}
                     </div>
 
-                    {/* Add Tech Skill Input */}
                     <div className="flex gap-2">
                       <input
                         type="text"
                         value={newSkillInput}
                         onChange={(e) => setNewSkillInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill('tech'))}
+                        onKeyDown={(e) =>
+                          e.key === 'Enter' && (e.preventDefault(), handleAddSkill('tech'))
+                        }
                         placeholder="Add technical skill (e.g. React, PostgreSQL, Docker)..."
-                        className="flex-1 text-xs px-3 py-2 bg-[#181818] border border-[#333333] text-white rounded-xl focus:outline-none focus:border-[#FF8C00]"
+                        className="flex-1 text-xs px-3 py-2 bg-surface-inset border border-border text-ink-primary rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                       />
                       <button
                         type="button"
                         onClick={() => handleAddSkill('tech')}
-                        className="px-3 py-2 bg-[#282828] hover:bg-[#333333] border border-[#3A3A3A] hover:border-[#FF8C00] text-xs font-bold text-gray-200 hover:text-[#FF8C00] rounded-xl flex items-center gap-1 transition-colors"
+                        className="px-3.5 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-xs font-semibold text-ink-primary rounded-xl flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Add</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Section 3: Soft Skills */}
+                  {/* Soft Skills */}
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-white flex items-center gap-1.5">
-                        <Award className="w-3.5 h-3.5 text-[#FF8C00]" />
+                      <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Soft Skills ({extractedData.soft_skills?.length || 0})</span>
-                      </label>
-                      <span className="text-[11px] text-[#A1A1AA]">Click &times; to remove</span>
+                      </span>
+                      <span className="text-[14px] text-[var(--text-muted)]">Click × to remove</span>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 p-3 bg-[#181818] border border-[#303030] rounded-xl min-h-[52px]">
+                    <div className="flex flex-wrap gap-2 p-3 bg-surface-inset border border-border rounded-xl min-h-[52px]">
                       {(extractedData.soft_skills || []).map((skill, idx) => (
                         <span
-                          key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#242424] text-gray-200 border border-[#383838] hover:border-[#FF8C00] transition-colors"
+                          key={`${skill}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-elevated text-ink-primary border border-border-strong"
                         >
                           <span>{skill}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveSkill(skill, 'soft')}
-                            className="text-gray-400 hover:text-[#FF8C00]"
+                            aria-label={`Remove ${skill}`}
+                            className="text-ink-muted hover:text-[var(--cp-cyan-bright)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -1101,7 +1181,9 @@ export default function UploadResumePage() {
                       ))}
 
                       {(!extractedData.soft_skills || extractedData.soft_skills.length === 0) && (
-                        <span className="text-xs text-gray-500 italic py-1">No soft skills detected. Type below to add.</span>
+                        <span className="text-[14px] text-[var(--text-muted)] italic py-1">
+                          No soft skills detected. Add skills below.
+                        </span>
                       )}
                     </div>
 
@@ -1110,32 +1192,34 @@ export default function UploadResumePage() {
                         type="text"
                         value={newSoftSkillInput}
                         onChange={(e) => setNewSoftSkillInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill('soft'))}
-                        placeholder="Add soft skill (e.g. Critical Thinking, Leadership)..."
-                        className="flex-1 text-xs px-3 py-2 bg-[#181818] border border-[#333333] text-white rounded-xl focus:outline-none focus:border-[#FF8C00]"
+                        onKeyDown={(e) =>
+                          e.key === 'Enter' && (e.preventDefault(), handleAddSkill('soft'))
+                        }
+                        placeholder="Add soft skill (e.g. Communication, Leadership)..."
+                        className="flex-1 text-xs px-3 py-2 bg-surface-inset border border-border text-ink-primary rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                       />
                       <button
                         type="button"
                         onClick={() => handleAddSkill('soft')}
-                        className="px-3 py-2 bg-[#282828] hover:bg-[#333333] border border-[#3A3A3A] hover:border-[#FF8C00] text-xs font-bold text-gray-200 hover:text-[#FF8C00] rounded-xl flex items-center gap-1 transition-colors"
+                        className="px-3.5 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-xs font-semibold text-ink-primary rounded-xl flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Add</span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Section 4: Education */}
+                  {/* Education */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-white flex items-center gap-1.5">
-                        <GraduationCap className="w-3.5 h-3.5 text-[#FF8C00]" />
+                      <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                        <GraduationCap className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Education History</span>
-                      </label>
+                      </span>
                       <button
                         type="button"
                         onClick={handleAddEducation}
-                        className="text-xs text-[#FF8C00] hover:text-[#FFA024] font-bold flex items-center gap-1"
+                        className="text-xs text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Add School</span>
@@ -1143,59 +1227,85 @@ export default function UploadResumePage() {
                     </div>
 
                     {(extractedData.education || []).map((edu, idx) => (
-                      <div key={idx} className="p-3 bg-[#181818] border border-[#303030] rounded-xl space-y-2 relative">
+                      <div
+                        key={idx}
+                        className="p-3.5 bg-surface-inset border border-border rounded-xl space-y-2.5 relative"
+                      >
                         <button
                           type="button"
                           onClick={() => handleRemoveEducation(idx)}
-                          className="absolute top-2.5 right-2.5 text-gray-500 hover:text-rose-400 p-1"
+                          aria-label="Remove education entry"
+                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-rose-400 p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pr-6">
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">Institution / College</label>
+                            <label className="text-[15px] font-medium text-ink-muted">
+                              Institution / College
+                            </label>
                             <input
                               type="text"
                               value={edu.institution || ''}
-                              onChange={(e) => handleUpdateEducation(idx, 'institution', e.target.value)}
-                              placeholder="Stanford University"
-                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                              onChange={(e) =>
+                                handleUpdateEducation(idx, 'institution', e.target.value)
+                              }
+                              placeholder="University / Institute"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">Degree & Major</label>
+                            <label className="text-[15px] font-medium text-ink-muted">
+                              Degree
+                            </label>
                             <input
                               type="text"
-                              value={`${edu.degree || ''} ${edu.field_of_study || ''}`.trim()}
-                              onChange={(e) => {
+                              value={edu.degree || ''}
+                              onChange={(e) =>
                                 handleUpdateEducation(idx, 'degree', e.target.value)
-                              }}
-                              placeholder="B.Tech Computer Science"
-                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                              }
+                              placeholder="B.Tech / B.Sc"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-[15px] font-medium text-ink-muted">
+                              Field of Study / Major
+                            </label>
+                            <input
+                              type="text"
+                              value={edu.field_of_study || ''}
+                              onChange={(e) =>
+                                handleUpdateEducation(idx, 'field_of_study', e.target.value)
+                              }
+                              placeholder="Computer Science"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                             />
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2.5">
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">Year</label>
+                            <label className="text-[15px] font-medium text-ink-muted">Year</label>
                             <input
                               type="text"
                               value={edu.year || ''}
                               onChange={(e) => handleUpdateEducation(idx, 'year', e.target.value)}
                               placeholder="2026"
-                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">GPA / Percentage</label>
+                            <label className="text-[15px] font-medium text-ink-muted">
+                              GPA / Percentage
+                            </label>
                             <input
                               type="text"
                               value={edu.gpa || ''}
                               onChange={(e) => handleUpdateEducation(idx, 'gpa', e.target.value)}
-                              placeholder="3.8 / 4.0 or 85%"
-                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                              placeholder="8.5 CGPA or 85%"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                             />
                           </div>
                         </div>
@@ -1203,17 +1313,17 @@ export default function UploadResumePage() {
                     ))}
                   </div>
 
-                  {/* Section 5: Projects */}
+                  {/* Projects */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-white flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-[#FF8C00]" />
+                      <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Projects</span>
-                      </label>
+                      </span>
                       <button
                         type="button"
                         onClick={handleAddProject}
-                        className="text-xs text-[#FF8C00] hover:text-[#FFA024] font-bold flex items-center gap-1"
+                        className="text-xs text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] font-semibold flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                         <span>Add Project</span>
@@ -1221,31 +1331,43 @@ export default function UploadResumePage() {
                     </div>
 
                     {(extractedData.projects || []).map((proj, idx) => (
-                      <div key={idx} className="p-3 bg-[#181818] border border-[#303030] rounded-xl space-y-2 relative">
+                      <div
+                        key={idx}
+                        className="p-3.5 bg-surface-inset border border-border rounded-xl space-y-2.5 relative"
+                      >
                         <button
                           type="button"
                           onClick={() => handleRemoveProject(idx)}
-                          className="absolute top-2.5 right-2.5 text-gray-500 hover:text-rose-400 p-1"
+                          aria-label="Remove project"
+                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-rose-400 p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
 
                         <div className="pr-6">
-                          <label className="text-[11px] font-bold text-gray-400">Project Title</label>
+                          <label className="text-[15px] font-medium text-ink-muted">
+                            Project Title
+                          </label>
                           <input
                             type="text"
                             value={proj.title || ''}
                             onChange={(e) => handleUpdateProject(idx, 'title', e.target.value)}
                             placeholder="Project Name"
-                            className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                            className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                           />
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-gray-400">Technologies (comma separated)</label>
+                          <label className="text-[15px] font-medium text-ink-muted">
+                            Technologies (comma separated)
+                          </label>
                           <input
                             type="text"
-                            value={Array.isArray(proj.technologies) ? proj.technologies.join(', ') : proj.technologies || ''}
+                            value={
+                              Array.isArray(proj.technologies)
+                                ? proj.technologies.join(', ')
+                                : proj.technologies || ''
+                            }
                             onChange={(e) =>
                               handleUpdateProject(
                                 idx,
@@ -1253,118 +1375,175 @@ export default function UploadResumePage() {
                                 e.target.value.split(',').map((t) => t.trim())
                               )
                             }
-                            placeholder="React, Node.js, PostgreSQL"
-                            className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                            placeholder="React, FastAPI, PostgreSQL"
+                            className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                           />
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-gray-400">Description</label>
+                          <label className="text-[15px] font-medium text-ink-muted">
+                            Description
+                          </label>
                           <textarea
                             rows={2}
                             value={proj.description || ''}
-                            onChange={(e) => handleUpdateProject(idx, 'description', e.target.value)}
+                            onChange={(e) =>
+                              handleUpdateProject(idx, 'description', e.target.value)
+                            }
                             placeholder="Key features, metrics, and outcomes..."
-                            className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                            className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                           />
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Section 6: Experience & Internships */}
+                  {/* Experience & Internships */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-black text-white flex items-center gap-1.5">
-                        <Briefcase className="w-3.5 h-3.5 text-[#FF8C00]" />
-                        <span>Internships & Work Experience</span>
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => handleAddExperience(true)}
-                        className="text-xs text-[#FF8C00] hover:text-[#FFA024] font-bold flex items-center gap-1"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Add Experience</span>
-                      </button>
+                      <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                        <Briefcase className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
+                        <span>Internships &amp; Work Experience</span>
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => handleAddExperience(true)}
+                          className="text-xs text-[var(--cp-cyan-bright)] hover:text-[var(--cp-cyan-bright)] font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Internship</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAddExperience(false)}
+                          className="text-[15px] text-[var(--text-secondary)] hover:text-ink-primary font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Full-Time</span>
+                        </button>
+                      </div>
                     </div>
 
                     {[
-                      ...(extractedData.internship_experience || []).map((e) => ({ ...e, is_internship: true })),
-                      ...(extractedData.work_experience || []).map((e) => ({ ...e, is_internship: false }))
-                    ].map((exp, idx) => (
-                      <div key={idx} className="p-3 bg-[#181818] border border-[#303030] rounded-xl space-y-2 relative">
+                      ...(extractedData.internship_experience || []).map((e, originalIdx) => ({
+                        ...e,
+                        is_internship: true,
+                        originalIdx,
+                      })),
+                      ...(extractedData.work_experience || []).map((e, originalIdx) => ({
+                        ...e,
+                        is_internship: false,
+                        originalIdx,
+                      })),
+                    ].map((exp) => (
+                      <div
+                        key={`${exp.is_internship ? 'intern' : 'work'}-${exp.originalIdx}`}
+                        className="p-3.5 bg-surface-inset border border-border rounded-xl space-y-2.5 relative"
+                      >
                         <button
                           type="button"
-                          onClick={() => handleRemoveExperience(idx, exp.is_internship)}
-                          className="absolute top-2.5 right-2.5 text-gray-500 hover:text-rose-400 p-1"
+                          onClick={() =>
+                            handleRemoveExperience(exp.originalIdx, exp.is_internship)
+                          }
+                          aria-label="Remove experience entry"
+                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-rose-400 p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-6">
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">Role</label>
+                            <label className="text-[15px] font-medium text-ink-muted">Role</label>
                             <input
                               type="text"
                               value={exp.role || ''}
-                              onChange={(e) => handleUpdateExperience(idx, 'role', e.target.value, exp.is_internship)}
+                              onChange={(e) =>
+                                handleUpdateExperience(
+                                  exp.originalIdx,
+                                  'role',
+                                  e.target.value,
+                                  exp.is_internship
+                                )
+                              }
                               placeholder="Software Intern"
-                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-gray-400">Organization / Company</label>
+                            <label className="text-[15px] font-medium text-ink-muted">
+                              Organization / Company
+                            </label>
                             <input
                               type="text"
                               value={exp.organization || ''}
-                              onChange={(e) => handleUpdateExperience(idx, 'organization', e.target.value, exp.is_internship)}
-                              placeholder="Acme Corp"
-                              className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                              onChange={(e) =>
+                                handleUpdateExperience(
+                                  exp.originalIdx,
+                                  'organization',
+                                  e.target.value,
+                                  exp.is_internship
+                                )
+                              }
+                              placeholder="Organization"
+                              className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-gray-400">Duration & Description</label>
+                          <label className="text-[15px] font-medium text-ink-muted">
+                            Duration &amp; Description
+                          </label>
                           <textarea
                             rows={2}
                             value={exp.description || ''}
-                            onChange={(e) => handleUpdateExperience(idx, 'description', e.target.value, exp.is_internship)}
+                            onChange={(e) =>
+                              handleUpdateExperience(
+                                exp.originalIdx,
+                                'description',
+                                e.target.value,
+                                exp.is_internship
+                              )
+                            }
                             placeholder="Key responsibilities and achievements..."
-                            className="w-full text-xs px-2.5 py-1.5 bg-[#202020] border border-[#333333] text-white rounded-lg mt-0.5"
+                            className="w-full text-xs px-2.5 py-1.5 bg-surface border border-border text-ink-primary rounded-lg mt-0.5"
                           />
                         </div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Section 7: Certifications */}
+                  {/* Certifications */}
                   <div className="space-y-2.5">
-                    <label className="text-xs font-black text-white flex items-center gap-1.5">
-                      <Award className="w-3.5 h-3.5 text-[#FF8C00]" />
+                    <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                       <span>Certifications</span>
-                    </label>
+                    </span>
 
-                    <div className="flex flex-wrap gap-2 p-3 bg-[#181818] border border-[#303030] rounded-xl min-h-[46px]">
+                    <div className="flex flex-wrap gap-2 p-3 bg-surface-inset border border-border rounded-xl min-h-[46px]">
                       {(extractedData.certifications || []).map((cert, idx) => (
                         <span
-                          key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-[#242424] text-gray-200 border border-[#383838]"
+                          key={`${cert}-${idx}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-elevated text-ink-primary border border-border-strong"
                         >
                           <span>{cert}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveCert(cert)}
-                            className="text-gray-400 hover:text-[#FF8C00]"
+                            aria-label={`Remove ${cert}`}
+                            className="text-ink-muted hover:text-[var(--cp-cyan-bright)] cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
                         </span>
                       ))}
 
-                      {(!extractedData.certifications || extractedData.certifications.length === 0) && (
-                        <span className="text-xs text-gray-500 italic py-1">No certifications detected.</span>
+                      {(!extractedData.certifications ||
+                        extractedData.certifications.length === 0) && (
+                        <span className="text-[14px] text-[var(--text-muted)] italic py-1">
+                          No certifications detected.
+                        </span>
                       )}
                     </div>
 
@@ -1373,24 +1552,25 @@ export default function UploadResumePage() {
                         type="text"
                         value={newCertInput}
                         onChange={(e) => setNewCertInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddCert())}
+                        onKeyDown={(e) =>
+                          e.key === 'Enter' && (e.preventDefault(), handleAddCert())
+                        }
                         placeholder="Add certification (e.g. AWS Certified Developer)..."
-                        className="flex-1 text-xs px-3 py-2 bg-[#181818] border border-[#333333] text-white rounded-xl focus:outline-none focus:border-[#FF8C00]"
+                        className="flex-1 text-xs px-3 py-2 bg-surface-inset border border-border text-ink-primary rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                       />
                       <button
                         type="button"
                         onClick={handleAddCert}
-                        className="px-3 py-2 bg-[#282828] hover:bg-[#333333] border border-[#3A3A3A] hover:border-[#FF8C00] text-xs font-bold text-gray-200 hover:text-[#FF8C00] rounded-xl flex items-center gap-1 transition-colors"
+                        className="px-3.5 py-2 border border-border-strong bg-surface-elevated hover:bg-surface text-xs font-semibold text-ink-primary rounded-xl flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3.5 h-3.5" />
+                        <Plus className="w-3.5 h-3.5 text-[var(--cp-cyan-bright)]" />
                         <span>Add</span>
                       </button>
                     </div>
                   </div>
                 </div>
               ) : (
-                /* JSON Tab */
-                <pre className="p-4 bg-[#121212] border border-[#303030] rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto max-h-96">
+                <pre className="p-4 bg-surface-inset border border-border rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto max-h-96">
                   {JSON.stringify(extractedData, null, 2)}
                 </pre>
               )}
@@ -1398,58 +1578,58 @@ export default function UploadResumePage() {
           )}
         </div>
 
-        {/* Right Column: Tips & Next Actions */}
+        {/* Right Column */}
         <div className="space-y-6">
-          {/* ATS Optimization Tips Card */}
-          <div className="bg-[#202020] border border-[#303030] rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FF8C00]/15 border border-[#FF8C00]/30 text-[#FF8C00] flex items-center justify-center">
+          <div className="saas-card p-5 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-brand-500/12 border border-brand-500/25 text-[var(--cp-cyan-bright)] flex items-center justify-center">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-sm font-black text-white">ATS Optimization Tips</h4>
-                <p className="text-[11px] text-[#A1A1AA]">Maximize parsing fidelity</p>
+                <h3 className="type-card-title text-[var(--text-primary)]">ATS Optimization Tips</h3>
+                <p className="text-[15px] text-[var(--text-muted)]">Maximize parsing fidelity</p>
               </div>
             </div>
 
-            <ul className="space-y-3 text-xs text-[#A1A1AA]">
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#FF8C00] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-white">Single-column layout:</strong> Multi-column tables often confuse older ATS systems and extract text out-of-order.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#FF8C00] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-white">Quantified bullet points:</strong> Use metrics (e.g. "Reduced API latency by 35% using Redis caching").
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#FF8C00] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-white">Include core headings:</strong> Education, Technical Skills, Projects, and Work Experience.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check className="w-4 h-4 text-[#FF8C00] shrink-0 mt-0.5" />
-                <span>
-                  <strong className="text-white">Clean date ranges:</strong> Always specify Month + Year for project and college dates.
-                </span>
-              </li>
+            <ul className="space-y-3 text-[15px] text-[var(--text-secondary)]">
+              {[
+                {
+                  title: 'Single-column layout',
+                  body: 'Clean top-to-bottom sections prevent text extraction order issues.',
+                },
+                {
+                  title: 'Quantified outcomes',
+                  body: 'Include concrete metrics in project and internship descriptions.',
+                },
+                {
+                  title: 'Clear headings',
+                  body: 'Use standard headings like Education, Skills, Projects, and Experience.',
+                },
+                {
+                  title: 'Selectable text PDFs',
+                  body: 'Export PDFs directly rather than scanning paper copies as images.',
+                },
+              ].map((tip) => (
+                <li key={tip.title} className="flex items-start gap-2.5">
+                  <Check className="w-4 h-4 text-[var(--cp-cyan-bright)] shrink-0 mt-0.5" />
+                  <span>
+                    <strong className="text-ink-primary">{tip.title}:</strong> {tip.body}
+                  </span>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Next Recommended Step Card */}
-          <div className="bg-gradient-to-br from-[#241A10] to-[#1E1E1E] border border-[#4D2E0E] rounded-2xl p-5 space-y-3 shadow-lg">
-            <span className="text-[10px] font-black uppercase tracking-wider text-[#FF8C00]">
+          <div className="saas-card saas-gradient-hero p-5 space-y-3">
+            <span className="text-[14px] font-semibold tracking-normal text-[var(--cp-cyan-bright)]">
               Next Recommended Step
             </span>
-            <h4 className="text-sm font-black text-white">
+            <h3 className="type-card-title text-[var(--text-primary)]">
               Calculate Job Role Alignment
-            </h4>
-            <p className="text-xs text-[#D1D5DB] leading-relaxed">
-              After reviewing and saving your verified skills, navigate to Resume Analysis to calculate match scores against live industry job descriptions.
+            </h3>
+            <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
+              Once your extracted skills look accurate, run AI Resume Analysis against target job
+              benchmarks or a custom Job Description.
             </p>
             <button
               type="button"
@@ -1461,66 +1641,73 @@ export default function UploadResumePage() {
                   },
                 })
               }
-              className="w-full py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-md cursor-pointer"
+              className="w-full cosmic-btn-primary py-2.5 text-sm cursor-pointer"
             >
               <span>Start AI Resume Analysis</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Upload History Quick Card */}
-          <div className="bg-[#202020] border border-[#303030] rounded-2xl p-5 space-y-3">
+          <div className="saas-card p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black text-white uppercase tracking-wider">
+              <h3 className="type-card-title text-[var(--text-primary)]">
                 Uploaded Resumes ({previousResumes.length})
-              </h4>
+              </h3>
               <button
                 type="button"
                 onClick={loadResumes}
-                className="text-gray-400 hover:text-[#FF8C00] p-1"
-                title="Refresh list"
+                aria-label="Refresh uploaded resumes"
+                className="text-ink-muted hover:text-[var(--cp-cyan-bright)] p-1 cursor-pointer"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
             {loadingHistory ? (
-              <p className="text-xs text-gray-500 italic">Loading uploaded documents...</p>
+              <p className="text-[15px] text-[var(--text-muted)] italic">Loading uploaded documents...</p>
             ) : previousResumes.length === 0 ? (
-              <p className="text-xs text-gray-500 italic">No resumes uploaded yet.</p>
+              <p className="text-[15px] text-[var(--text-muted)] italic">No resumes uploaded yet.</p>
             ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {previousResumes.map((r) => (
                   <div
                     key={r.id}
-                    className="p-2.5 bg-[#181818] hover:bg-[#252525] border border-[#2D2D2D] rounded-xl flex items-center justify-between gap-2 transition-colors"
+                    className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-colors ${
+                      activeResumeRecord?.id === r.id
+                        ? 'border-brand-500/40 bg-brand-500/8'
+                        : 'border-border bg-surface-inset/70 hover:bg-surface-elevated/60'
+                    }`}
                   >
-                    <div
-                      className="min-w-0 cursor-pointer flex-1"
+                    <button
+                      type="button"
                       onClick={() => handleReviewStoredResume(r)}
+                      className="min-w-0 flex-1 text-left cursor-pointer"
                     >
-                      <p className="text-xs font-bold text-white truncate hover:text-[#FF8C00]">
+                      <p className="text-[15px] font-semibold text-ink-primary truncate hover:text-[var(--cp-cyan-bright)]">
                         {r.file_name}
                       </p>
-                      <p className="text-[10px] text-gray-400">
-                        {r.uploaded_at ? new Date(r.uploaded_at).toLocaleDateString() : 'Recent'}
+                      <p className="text-[15px] text-[var(--text-muted)]">
+                        {r.created_at || r.uploaded_at
+                          ? new Date(r.created_at || r.uploaded_at).toLocaleDateString()
+                          : 'Recent'}
                       </p>
-                    </div>
+                    </button>
 
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => handleDownloadResume(r)}
-                        className="p-1.5 text-gray-400 hover:text-[#FF8C00] rounded-lg"
-                        title="Download signed URL"
+                        disabled={downloadingId === r.id}
+                        aria-label={`Download ${r.file_name}`}
+                        className="p-1.5 text-ink-muted hover:text-[var(--cp-cyan-bright)] rounded-lg cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleDeleteResume(r.id)}
-                        className="p-1.5 text-gray-400 hover:text-rose-400 rounded-lg"
-                        title="Delete resume"
+                        onClick={() => setDeleteTarget(r)}
+                        aria-label={`Delete ${r.file_name}`}
+                        className="p-1.5 text-ink-muted hover:text-rose-400 rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1532,6 +1719,17 @@ export default function UploadResumePage() {
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDeleteResume}
+        isLoading={isDeleting}
+        title="Delete Resume"
+        description={`Delete "${deleteTarget?.file_name || 'this resume'}" from storage and your history?`}
+        confirmLabel="Delete Resume"
+        variant="danger"
+      />
     </div>
   )
 }

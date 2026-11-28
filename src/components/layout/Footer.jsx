@@ -1,93 +1,117 @@
 import { Link } from 'react-router-dom'
-import { Rocket, Heart, ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Rocket, ShieldCheck } from 'lucide-react'
+import { API_BASE_URL } from '../../utils/apiClient'
+
+const CURRENT_YEAR = new Date().getFullYear()
 
 export default function Footer() {
+  const apiDocsUrl = `${API_BASE_URL.replace(/\/api$/, '')}/docs`
+
   const footerLinks = {
-    Platform: [
+    Workspace: [
       { name: 'Explore Careers', href: '/explore-careers' },
-      { name: 'AI Resume Analysis', href: '/dashboard/resume-analysis' },
-      { name: 'AI Mock Interviews', href: '/dashboard/mock-interview' },
+      { name: 'Resume Analysis', href: '/dashboard/resume-analysis' },
+      { name: 'Skill Gap Matrix', href: '/dashboard/skill-gap' },
       { name: 'Learning Roadmap', href: '/dashboard/roadmap' },
+      { name: 'Mock Interviews', href: '/dashboard/mock-interview' },
+      { name: 'Spoken English AI', href: '/dashboard/spoken-english' },
     ],
-    Resources: [
-      { name: 'Curated Roles Catalog', href: '/explore-careers' },
-      { name: 'Skill Gap Benchmarks', href: '/dashboard/skill-gap' },
-      { name: 'ATS Verification Tips', href: '/dashboard/upload-resume' },
-      { name: 'FastAPI Backend API Docs', href: 'http://localhost:8000/docs', external: true },
+    Pipeline: [
+      { name: 'PyMuPDF & python-docx', href: '/dashboard/upload-resume' },
+      { name: 'spaCy NER V2 Extraction', href: '/dashboard/resume-analysis' },
+      { name: 'Qwen2.5 LoRA V4.1 Coaching', href: '/dashboard/mock-interview' },
+      { name: 'FastAPI Docs', href: apiDocsUrl, external: true },
     ],
-    Legal: [
-      { name: 'Privacy Policy', href: '#' },
-      { name: 'Terms of Service', href: '#' },
-      { name: 'Security & RLS', href: '#' },
-      { name: 'Responsible AI Notice', href: '#' },
+    Account: [
+      { name: 'Dashboard', href: '/dashboard' },
+      { name: 'Profile & Settings', href: '/dashboard/profile' },
+      { name: 'Sign In', href: '/login' },
+      { name: 'Create Account', href: '/register' },
     ],
   }
 
   return (
-    <footer className="bg-[#141414] border-t border-[#262626] text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8 lg:gap-10">
-          {/* Brand Info */}
-          <div className="lg:col-span-2 space-y-4">
-            <Link to="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-[#FF8C00] text-black flex items-center justify-center shadow-[0_0_12px_rgba(255,140,0,0.3)]">
-                <Rocket className="w-4 h-4 font-black" />
+    <footer className="relative overflow-hidden border-t border-[var(--border-subtle)] bg-[rgba(16,19,24,0.95)] text-[var(--text-secondary)]">
+      {/* Subtle Horizon Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-48 opacity-65"
+        style={{
+          background:
+            'radial-gradient(65% 80% at 50% 100%, rgba(101, 201, 232, 0.08) 0%, rgba(167, 139, 250, 0.05) 45%, transparent 78%)',
+        }}
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
+          {/* Brand Column */}
+          <div className="md:col-span-5 space-y-4">
+            <Link to="/" className="inline-flex items-center gap-3 group">
+              <div className="w-10 h-10 rounded-xl bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] flex items-center justify-center">
+                <Rocket className="w-4 h-4 text-[var(--accent-primary)]" />
               </div>
-              <span className="text-lg font-black text-white tracking-tight">
-                CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
-              </span>
+              <div>
+                <span className="font-heading text-lg font-bold text-[var(--text-primary)] tracking-tight">
+                  CareerPilot{' '}
+                  <span className="bg-gradient-to-r from-[#65c9e8] to-[#a78bfa] bg-clip-text text-transparent">
+                    AI
+                  </span>
+                </span>
+              </div>
             </Link>
 
-            <p className="text-xs text-[#A1A1AA] max-w-sm leading-relaxed">
-              AI-powered career discovery and readiness platform for university students and fresh graduates.
-              Analyze your CV, close verified skill gaps, and practice real-time technical interviews.
+            <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-md">
+              An AI-powered career intelligence platform connecting resume parsing, explainable skill gap
+              audits, milestone roadmaps, and mock interview practice in one cohesive flow.
             </p>
 
-            <div className="pt-2 text-[11px] text-[#71717A]">
-              Built with Python FastAPI, PyMuPDF, Sentence Transformers & Supabase.
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[var(--text-secondary)] bg-[var(--ui-surface)] px-3 py-2 rounded-lg border border-[var(--border-subtle)]">
+              <ShieldCheck className="w-4 h-4 text-[var(--success)] shrink-0" />
+              <span>Supabase Auth &bull; User-Scoped Storage &bull; FastAPI</span>
             </div>
           </div>
 
-          {/* Link Columns */}
-          {Object.entries(footerLinks).map(([title, links]) => (
-            <div key={title} className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                <span className="w-1 h-3 bg-[#FF8C00] rounded-full inline-block" />
-                <span>{title}</span>
-              </h3>
-              <ul className="space-y-2">
-                {links.map((link) => (
-                  <li key={link.name}>
-                    {link.external ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-[#A1A1AA] hover:text-[#FF8C00] transition-colors inline-flex items-center gap-1"
-                      >
-                        <span>{link.name}</span>
-                        <ArrowUpRight className="w-3 h-3 text-gray-500" />
-                      </a>
-                    ) : (
-                      <Link
-                        to={link.href}
-                        className="text-xs text-[#A1A1AA] hover:text-[#FF8C00] transition-colors"
-                      >
-                        {link.name}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          {/* Navigation Columns */}
+          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+            {Object.entries(footerLinks).map(([category, items]) => (
+              <div key={category}>
+                <h3 className="font-heading text-sm font-semibold text-[var(--text-primary)] mb-4">
+                  {category}
+                </h3>
+                <ul className="space-y-2.5 text-[15px]">
+                  {items.map((item) => (
+                    <li key={item.name}>
+                      {item.external ? (
+                        <a
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors inline-flex items-center gap-1"
+                        >
+                          <span>{item.name}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5" />
+                        </a>
+                      ) : (
+                        <Link
+                          to={item.href}
+                          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                        >
+                          {item.name}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
 
-        {/* Bottom Copyright & Disclaimer */}
-        <div className="mt-12 pt-6 border-t border-[#262626] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#71717A]">
-          <p>© {new Date().getFullYear()} CareerPilot AI. All rights reserved.</p>
-          <p className="text-[11px] text-gray-500">
-            Skill match scores measure documented alignment and do not guarantee hiring eligibility.
+        <div className="mt-12 pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[var(--text-muted)]">
+          <p>© {CURRENT_YEAR} CareerPilot AI. Built for structured career readiness.</p>
+          <p className="text-center sm:text-right text-[var(--text-secondary)]">
+            Alignment scores measure documented CV evidence and support preparation rather than
+            hiring guarantees.
           </p>
         </div>
       </div>

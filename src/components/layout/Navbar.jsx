@@ -1,19 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Rocket,
   Compass,
   FileSearch,
-  MessageSquare,
-  Map,
-  Search,
-  Bell,
-  Menu,
-  X,
-  User,
   LayoutDashboard,
   LogOut,
-  Flame,
+  Map,
+  Menu,
+  MessageSquare,
+  Rocket,
+  Search,
+  Sparkles,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
@@ -26,33 +24,42 @@ export default function Navbar() {
   const navigate = useNavigate()
   const { user, profile, signOut } = useAuth()
 
+  const routeKey = `${location.pathname}${location.search}`
+  const [prevRouteKey, setPrevRouteKey] = useState(routeKey)
+
+  if (routeKey !== prevRouteKey) {
+    setPrevRouteKey(routeKey)
+    if (isOpen) setIsOpen(false)
+    if (showSearch) setShowSearch(false)
+  }
+
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10)
-    window.addEventListener('scroll', handleScroll)
+    const handleScroll = () => setScrolled(window.scrollY > 12)
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  useEffect(() => {
-    setIsOpen(false)
-    setShowSearch(false)
-  }, [location])
-
   const navLinks = [
-    { name: 'Home', path: '/', icon: Flame },
-    { name: 'Explore Careers', path: user ? '/dashboard/explore-careers' : '/explore-careers', icon: Compass },
-    { name: 'Resume Analyzer', path: '/dashboard/resume-analysis', icon: FileSearch },
-    { name: 'Mock Interviews', path: '/dashboard/mock-interview', icon: MessageSquare },
-    { name: 'Learning Roadmap', path: '/dashboard/roadmap', icon: Map },
+    { name: 'Overview', path: '/', icon: Sparkles },
+    {
+      name: 'Careers',
+      path: user ? '/dashboard/explore-careers' : '/explore-careers',
+      icon: Compass,
+    },
+    { name: 'Resume Audit', path: '/dashboard/resume-analysis', icon: FileSearch },
+    { name: 'Mock Interview', path: '/dashboard/mock-interview', icon: MessageSquare },
+    { name: 'Roadmap', path: '/dashboard/roadmap', icon: Map },
   ]
 
   const userDisplayName = profile?.full_name || user?.user_metadata?.full_name || 'Student'
-  const initials = userDisplayName
-    .split(' ')
-    .filter(Boolean)
-    .map((n) => n[0])
-    .join('')
-    .substring(0, 2)
-    .toUpperCase() || 'ST'
+  const initials =
+    userDisplayName
+      .split(' ')
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join('')
+      .substring(0, 2)
+      .toUpperCase() || 'ST'
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
@@ -77,111 +84,102 @@ export default function Navbar() {
   }
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-200 border-b ${
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b ${
         scrolled
-          ? 'bg-[#161616]/95 backdrop-blur-md border-[#2E2E2E] shadow-xl'
-          : 'bg-[#1A1A1A] border-[#2A2A2A]'
+          ? 'bg-[rgba(16,19,24,0.92)] backdrop-blur-xl border-[var(--border-strong)] shadow-[0_8px_28px_rgba(0,0,0,0.45)]'
+          : 'bg-[rgba(16,19,24,0.72)] backdrop-blur-md border-[var(--border-subtle)]'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16">
-          {/* Left: Brand Logo (Manhwa18-inspired orange pilot flame) */}
-          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 bg-gradient-to-br from-[#FF8C00] to-[#E67E00] rounded-lg flex items-center justify-center shadow-[0_0_15px_rgba(255,140,0,0.3)] group-hover:scale-105 transition-transform">
-              <Rocket className="w-4 h-4 sm:w-5 sm:h-5 text-black font-extrabold" />
+      <nav aria-label="Primary Navigation" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 sm:h-[72px]">
+          {/* Brand */}
+          <Link to="/" className="flex items-center gap-3 group shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] flex items-center justify-center group-hover:border-[var(--accent-primary)] transition-colors">
+              <Rocket className="w-4 h-4 text-[var(--accent-primary)]" />
             </div>
             <div className="flex flex-col">
-              <span className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-1">
-                CAREERPILOT<span className="text-[#FF8C00]">.AI</span>
+              <span className="font-heading text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight leading-none">
+                CareerPilot{' '}
+                <span className="bg-gradient-to-r from-[#65c9e8] to-[#a78bfa] bg-clip-text text-transparent">
+                  AI
+                </span>
               </span>
-              <span className="text-[9px] uppercase tracking-widest text-[#A1A1AA] font-bold -mt-1 hidden sm:block">
-                AI Career Discovery
+              <span className="text-xs text-[var(--text-muted)] mt-0.5 hidden sm:block font-normal">
+                Earth Horizon Career Studio
               </span>
             </div>
           </Link>
 
-          {/* Center: Desktop Navigation Links with Orange Highlights */}
+          {/* Desktop Navigation Links */}
           <div className="hidden lg:flex items-center gap-1">
             {navLinks.map((link) => {
-              const Icon = link.icon
               const active = isActiveLink(link.path)
               return (
                 <Link
                   key={link.name}
                   to={link.path}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  className={`relative px-3.5 py-2.5 rounded-lg text-[15px] font-medium transition-colors ${
                     active
-                      ? 'bg-[#FF8C00] text-black shadow-[0_0_12px_rgba(255,140,0,0.35)]'
-                      : 'text-[#D4D4D8] hover:text-[#FF8C00] hover:bg-[#242424]'
+                      ? 'text-[var(--text-primary)] bg-[var(--ui-surface-raised)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[rgba(255,255,255,0.04)]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
                   <span>{link.name}</span>
+                  {active && (
+                    <span className="absolute bottom-1.5 left-3.5 right-3.5 h-[2px] rounded-full bg-gradient-to-r from-[#65c9e8] to-[#a78bfa]" />
+                  )}
                 </Link>
               )
             })}
           </div>
 
-          {/* Right: Search, Notifications & Auth Profile */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Search Bar / Icon */}
-            <div className="relative">
-              {showSearch ? (
-                <form onSubmit={handleSearchSubmit} className="flex items-center">
+          {/* Right Controls */}
+          <div className="flex items-center gap-2">
+            {showSearch ? (
+              <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5">
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search careers & skills..."
+                    placeholder="Search roles or skills..."
                     autoFocus
-                    className="w-48 sm:w-64 bg-[#121212] border border-[#FF8C00] text-xs text-white placeholder-gray-500 rounded-lg px-3 py-1.5 outline-none"
+                    className="earth-input w-44 sm:w-60 rounded-lg pl-9 pr-3 py-2 !text-sm !min-h-[40px]"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowSearch(false)}
-                    className="ml-1 p-1 text-gray-400 hover:text-white"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </form>
-              ) : (
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowSearch(true)}
-                  title="Search careers & tools"
-                  className="p-2 text-gray-300 hover:text-[#FF8C00] hover:bg-[#242424] rounded-lg transition-colors"
+                  onClick={() => setShowSearch(false)}
+                  aria-label="Close search"
+                  className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--ui-surface-raised)] transition-colors cursor-pointer"
                 >
-                  <Search className="w-4 h-4" />
+                  <X className="w-4 h-4" />
                 </button>
-              )}
-            </div>
-
-            {/* Notification Bell */}
-            {user && (
+              </form>
+            ) : (
               <button
                 type="button"
-                title="Notifications"
-                onClick={() => navigate('/dashboard')}
-                className="relative p-2 text-gray-300 hover:text-[#FF8C00] hover:bg-[#242424] rounded-lg transition-colors"
+                onClick={() => setShowSearch(true)}
+                aria-label="Search careers and skills"
+                title="Search careers & skills"
+                className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg border border-transparent hover:border-[var(--border-subtle)] transition-all cursor-pointer"
               >
-                <Bell className="w-4 h-4" />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#FF8C00] rounded-full shadow-[0_0_8px_#FF8C00]" />
+                <Search className="w-4 h-4" />
               </button>
             )}
 
-            {/* User Profile Avatar or Login/Signup */}
             {user ? (
               <div className="flex items-center gap-2">
                 <Link
                   to="/dashboard"
-                  title="Open Dashboard"
-                  className="flex items-center gap-2 pl-2 pr-3 py-1 bg-[#242424] hover:bg-[#2C2C2C] border border-[#333333] hover:border-[#FF8C00]/40 rounded-lg transition-colors"
+                  className="flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 min-h-[40px] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] rounded-lg transition-all"
                 >
-                  <div className="w-7 h-7 rounded-md bg-[#FF8C00] text-black text-xs font-black flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-md bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4] text-xs font-bold flex items-center justify-center">
                     {initials}
                   </div>
-                  <span className="text-xs font-bold text-white hidden md:inline max-w-[100px] truncate">
+                  <span className="text-sm font-medium text-[var(--text-primary)] hidden md:inline max-w-[110px] truncate">
                     {userDisplayName.split(' ')[0]}
                   </span>
                 </Link>
@@ -189,96 +187,103 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={handleSignOut}
+                  aria-label="Sign out"
                   title="Sign Out"
-                  className="p-2 text-gray-400 hover:text-red-400 hover:bg-[#242424] rounded-lg transition-colors hidden sm:block"
+                  className="hidden sm:flex p-2.5 text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--ui-surface-raised)] rounded-lg transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2.5">
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 text-xs font-bold text-gray-200 hover:text-white hover:bg-[#242424] rounded-lg transition-colors"
+                  className="px-3.5 py-2 text-[15px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   Sign In
                 </Link>
-                <Link
-                  to="/register"
-                  className="px-3.5 py-1.5 text-xs font-extrabold text-black bg-[#FF8C00] hover:bg-[#FFA024] rounded-lg transition-all shadow-[0_0_14px_rgba(255,140,0,0.35)]"
-                >
-                  Sign Up
+                <Link to="/register" className="cosmic-btn-primary px-5 py-2 text-[15px]">
+                  Get Started
                 </Link>
               </div>
             )}
 
-            {/* Mobile Menu Toggle Button */}
             <button
               type="button"
-              onClick={() => setIsOpen(!isOpen)}
-              className="lg:hidden p-2 text-gray-300 hover:text-white hover:bg-[#242424] rounded-lg transition-colors"
+              onClick={() => setIsOpen((prev) => !prev)}
+              aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isOpen}
+              className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg border border-[var(--border-subtle)] transition-colors cursor-pointer"
             >
-              {isOpen ? <X className="w-5 h-5 text-[#FF8C00]" /> : <Menu className="w-5 h-5" />}
+              {isOpen ? <X className="w-5 h-5 text-[var(--accent-primary)]" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Mobile Drawer Navigation */}
-      {isOpen && (
-        <div className="lg:hidden bg-[#161616] border-b border-[#2A2A2A] px-4 pt-3 pb-5 space-y-2">
-          {navLinks.map((link) => {
-            const Icon = link.icon
-            const active = isActiveLink(link.path)
-            return (
-              <Link
-                key={link.name}
-                to={link.path}
-                className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-bold ${
-                  active
-                    ? 'bg-[#FF8C00] text-black font-extrabold'
-                    : 'text-gray-300 hover:bg-[#222222] hover:text-white'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{link.name}</span>
-              </Link>
-            )
-          })}
+        {/* Mobile Drawer */}
+        {isOpen && (
+          <div className="lg:hidden border-t border-[var(--border-subtle)] py-4 space-y-1.5 animate-fade-in">
+            {navLinks.map((link) => {
+              const Icon = link.icon
+              const active = isActiveLink(link.path)
+              return (
+                <Link
+                  key={link.name}
+                  to={link.path}
+                  onClick={() => setIsOpen(false)}
+                  className={`flex items-center gap-3 px-3.5 py-3 min-h-[44px] rounded-lg text-[15px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--ui-surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--ui-surface)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${active ? 'text-[var(--accent-primary)]' : ''}`} />
+                  <span>{link.name}</span>
+                </Link>
+              )
+            })}
 
-          <div className="pt-3 border-t border-[#262626] flex items-center justify-between">
-            {user ? (
-              <div className="flex items-center justify-between w-full">
-                <Link to="/dashboard" className="text-xs font-bold text-[#FF8C00] flex items-center gap-1.5">
-                  <LayoutDashboard className="w-4 h-4" /> Go to Dashboard
-                </Link>
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="text-xs font-bold text-red-400 hover:underline"
-                >
-                  Sign Out
-                </button>
-              </div>
-            ) : (
-              <div className="flex gap-2 w-full pt-1">
-                <Link
-                  to="/login"
-                  className="flex-1 py-2 text-center text-xs font-bold bg-[#242424] border border-[#333333] text-white rounded-lg"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="flex-1 py-2 text-center text-xs font-bold bg-[#FF8C00] text-black rounded-lg"
-                >
-                  Create Account
-                </Link>
-              </div>
-            )}
+            <div className="pt-3 mt-2 border-t border-[var(--border-subtle)]">
+              {user ? (
+                <div className="flex items-center justify-between gap-2.5">
+                  <Link
+                    to="/dashboard"
+                    onClick={() => setIsOpen(false)}
+                    className="flex-1 cosmic-btn-primary py-2.5 px-3.5 text-[15px]"
+                  >
+                    <LayoutDashboard className="w-4 h-4" />
+                    <span>Open Dashboard</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="py-2.5 px-3.5 min-h-[44px] rounded-lg bg-[var(--ui-surface)] border border-[var(--border-strong)] text-sm font-medium text-[var(--danger)] cursor-pointer"
+                  >
+                    Sign Out
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2.5">
+                  <Link
+                    to="/login"
+                    onClick={() => setIsOpen(false)}
+                    className="flex-1 cosmic-btn-secondary py-2.5 text-[15px]"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setIsOpen(false)}
+                    className="flex-1 cosmic-btn-primary py-2.5 text-[15px]"
+                  >
+                    Get Started
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </nav>
+        )}
+      </nav>
+    </header>
   )
 }
