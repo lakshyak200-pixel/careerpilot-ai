@@ -23,13 +23,14 @@ from starlette.concurrency import run_in_threadpool
 
 from app.services.english_fluency_engine import (
     CONVERSATION_TOPICS,
-    transcribe_audio,
-    measure_speech,
-    analyze_grammar,
-    chat_with_ai,
+    DIFFICULTY_LEVELS,
+    analyze_grammar_with_meta,
+    assess_audio,
+    chat_with_ai_with_meta,
     generate_speech,
-    generate_feedback_report,
-    get_audio_duration
+    get_audio_duration,
+    should_use_gemini,
+    transcribe_audio_with_metadata,
 )
 from app.services.supabase_service import supabase_service
 
@@ -66,12 +67,16 @@ class PracticeSubmitRequest(BaseModel):
 @router.get("/topics")
 async def get_topics():
     """List available spoken English conversation & practice topics."""
-    return {"topics": CONVERSATION_TOPICS}
+    return {
+        "topics": CONVERSATION_TOPICS,
+        "difficulty_levels": list(DIFFICULTY_LEVELS),
+        "external_ai_enabled": should_use_gemini(),
+    }
 
 
 @router.post("/transcribe")
-async def transcribe_speech(audio: UploadFile = File(...)):
-    """Transcribe an uploaded voice recording to text using Whisper."""
+async def transcribe_speech(audio: UploadFile = File(...), external_consent: bool = Form(True)):
+    """Transcribe an uploaded voice recording to text using Gemini (with Whisper fallback)."""
     ext = pathlib.Path(audio.filename or "recording.wav").suffix.lower()
     if ext not in ALLOWED_AUDIO_EXT:
         raise HTTPException(
@@ -90,12 +95,15 @@ async def transcribe_speech(audio: UploadFile = File(...)):
         tmp_path = tmp.name
 
     try:
-        transcript = await run_in_threadpool(transcribe_audio, tmp_path)
+        res = await run_in_threadpool(transcribe_audio_with_metadata, tmp_path, external_consent)
         duration = await run_in_threadpool(get_audio_duration, tmp_path)
         return {
-            "transcript": transcript,
+            "transcript": res.get("transcript", ""),
+            "language_analysis": res.get("language_analysis"),
+            "provider": res.get("provider"),
+            "fallback_reason": res.get("fallback_reason"),
             "duration_seconds": duration,
-            "filename": audio.filename
+            "filename": audio.filename,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
@@ -108,17 +116,18 @@ async def transcribe_speech(audio: UploadFile = File(...)):
 
 @router.post("/conversation")
 async def handle_conversation(req: ConversationRequest):
-    """Chat with the AI English Teacher Emma (powered by base Qwen 2.5-1.5B)."""
+    """Chat with the AI English Teacher Emma (Gemini primary with Qwen2.5-1.5B fallback)."""
     sid = req.session_id or f"sess_{uuid.uuid4().hex[:12]}"
 
     try:
-        ai_reply = await run_in_threadpool(
-            chat_with_ai,
+        res = await run_in_threadpool(
+            chat_with_ai_with_meta,
             req.text,
             sid,
             req.difficulty or "intermediate",
-            req.topic_id or "intro"
+            req.topic_id or "intro",
         )
+        ai_reply = res["reply"]
 
         voice_base64 = None
         voice_mime = None
@@ -134,10 +143,12 @@ async def handle_conversation(req: ConversationRequest):
         return {
             "session_id": sid,
             "ai_response": ai_reply,
+            "provider": res.get("provider"),
+            "fallback_reason": res.get("fallback_reason"),
             "voice_base64": voice_base64,
             "voice_mime_type": voice_mime,
             "difficulty": req.difficulty,
-            "topic_id": req.topic_id
+            "topic_id": req.topic_id,
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Conversation engine error: {str(e)}")
@@ -147,14 +158,25 @@ async def handle_conversation(req: ConversationRequest):
 async def check_grammar(req: GrammarCheckRequest):
     """Analyze English grammar, detect errors and suggest natural corrections."""
     try:
-        findings = await run_in_threadpool(analyze_grammar, req.text)
+        res = await run_in_threadpool(analyze_grammar_with_meta, req.text)
+        findings = res["findings"]
         return {
             "original_text": req.text,
             "error_count": len(findings),
-            "findings": findings
+            "findings": findings,
+            "provider": res.get("provider"),
+            "fallback_reason": res.get("fallback_reason"),
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Grammar analysis failed: {str(e)}")
+
+
+def _extract_bearer_token(authorization: Optional[str]) -> str:
+    if not authorization:
+        return ""
+    if authorization.lower().startswith("bearer "):
+        return authorization.split(" ", 1)[1].strip()
+    return authorization.strip()
 
 
 @router.post("/assess")
@@ -164,12 +186,14 @@ async def assess_speaking(
     topic_id: Optional[str] = Form("intro"),
     difficulty: Optional[str] = Form("intermediate"),
     voice_name: Optional[str] = Form("en-US-JennyNeural"),
-    x_user_id: Optional[str] = Header(None)
+    external_consent: bool = Form(True),
+    x_user_id: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
 ):
     """
     End-to-end Speaking Assessment:
-    Audio -> Whisper ASR -> Speech Metrics (WPM, Fillers, Diversity) ->
-    Grammar Review -> AI Teacher Response -> Edge TTS Voice -> Supabase Persistence.
+    Audio -> Gemini (or Whisper fallback) -> Speech Metrics ->
+    0-10 Multimodal Assessment & Grammar Review -> Edge TTS -> Supabase Persistence.
     """
     ext = pathlib.Path(audio.filename or "speech.wav").suffix.lower()
     if ext not in ALLOWED_AUDIO_EXT:
@@ -191,30 +215,16 @@ async def assess_speaking(
         tmp_path = tmp.name
 
     try:
-        # 1. Transcribe with Whisper
-        transcript = await run_in_threadpool(transcribe_audio, tmp_path)
-        if not transcript:
-            raise HTTPException(status_code=422, detail="No speech was detected in the recording. Please speak clearly into your microphone.")
-
-        # 2. Compute speech analytics
-        metrics = await run_in_threadpool(measure_speech, tmp_path, transcript)
-
-        # 3. Analyze grammar
-        grammar_findings = await run_in_threadpool(analyze_grammar, transcript)
-
-        # 4. Generate feedback report
-        feedback = await run_in_threadpool(generate_feedback_report, metrics, grammar_findings)
-
-        # 5. Generate AI teacher response
-        ai_response = await run_in_threadpool(
-            chat_with_ai,
-            transcript,
-            sid,
+        report = await run_in_threadpool(
+            assess_audio,
+            tmp_path,
             difficulty or "intermediate",
-            topic_id or "intro"
+            topic_id or "intro",
+            external_consent,
         )
+        report["session_id"] = sid
 
-        # 6. Generate spoken response via Edge TTS
+        ai_response = report.get("ai_response") or ""
         voice_base64 = None
         voice_mime = None
         if ai_response:
@@ -225,42 +235,37 @@ async def assess_speaking(
             except Exception as tts_err:
                 print("TTS voice synthesis notice:", tts_err)
 
-        report = {
-            "session_id": sid,
-            "topic_id": topic_id,
-            "difficulty": difficulty,
-            "transcript": transcript,
-            "speech_metrics": metrics,
-            "grammar_findings": grammar_findings,
-            "strengths": feedback["strengths"],
-            "areas_for_improvement": feedback["areas_for_improvement"],
-            "recommendations": feedback["recommendations"],
-            "ai_response": ai_response,
-            "voice_base64": voice_base64,
-            "voice_mime_type": voice_mime
-        }
+        report["voice_base64"] = voice_base64
+        report["voice_mime_type"] = voice_mime
 
-        # 7. Persist to Supabase if authenticated
-        if x_user_id and not x_user_id.startswith("demo-") and supabase_service.is_configured:
+        # Persist to Supabase if authenticated
+        if x_user_id and not x_user_id.startswith("demo-"):
             try:
                 topic_title = next((t["title"] for t in CONVERSATION_TOPICS if t["id"] == topic_id), "General Practice")
+                metrics = report.get("speech_metrics", {})
                 db_record = {
                     "user_id": x_user_id,
                     "session_id": sid,
                     "topic": topic_title,
                     "difficulty": difficulty,
-                    "transcript": transcript,
+                    "transcript": report.get("transcript", ""),
                     "duration_seconds": metrics.get("duration_seconds", 0),
                     "word_count": metrics.get("word_count", 0),
                     "wpm": metrics.get("wpm", 0),
                     "vocabulary_diversity": metrics.get("vocabulary_diversity", 0),
                     "filler_words": metrics.get("filler_words", []),
-                    "grammar_findings": grammar_findings,
-                    "strengths": feedback["strengths"],
-                    "areas_for_improvement": feedback["areas_for_improvement"],
+                    "grammar_findings": report.get("grammar_findings", []),
+                    "strengths": report.get("strengths", []),
+                    "areas_for_improvement": report.get("areas_for_improvement", []),
+                    "spoken_language": report.get("spoken_language", "English"),
+                    "hindi_detected": report.get("hindi_detected", False),
+                    "overall_score_10": report.get("overall_score_10"),
+                    "assessment": report.get("assessment") or {},
                     "ai_response": ai_response,
                 }
-                supabase_service.client.table("english_speaking_sessions").insert(db_record).execute()
+                user_jwt = _extract_bearer_token(authorization)
+                save_res = await supabase_service.insert_english_speaking_session(db_record, user_jwt)
+                report["storage"] = save_res.get("storage")
             except Exception as db_err:
                 print("Supabase session save notice (skipped gracefully):", db_err)
 
@@ -278,28 +283,31 @@ async def assess_speaking(
 
 
 @router.get("/history")
-async def get_speaking_history(x_user_id: Optional[str] = Header(None)):
+async def get_speaking_history(
+    x_user_id: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
     """Fetch previous speaking sessions for the authenticated user."""
-    if not x_user_id or x_user_id.startswith("demo-") or not supabase_service.is_configured:
+    if not x_user_id or x_user_id.startswith("demo-"):
         return {"sessions": []}
 
     try:
-        resp = supabase_service.client.table("english_speaking_sessions") \
-            .select("*") \
-            .eq("user_id", x_user_id) \
-            .order("created_at", desc=True) \
-            .limit(20) \
-            .execute()
-        return {"sessions": resp.data or []}
+        user_jwt = _extract_bearer_token(authorization)
+        sessions = await supabase_service.get_english_speaking_sessions(x_user_id, user_jwt, limit=20)
+        return {"sessions": sessions}
     except Exception as e:
         print("Error fetching speaking history:", e)
         return {"sessions": []}
 
 
 @router.post("/practice/submit")
-async def submit_practice_record(req: PracticeSubmitRequest, x_user_id: Optional[str] = Header(None)):
+async def submit_practice_record(
+    req: PracticeSubmitRequest,
+    x_user_id: Optional[str] = Header(None),
+    authorization: Optional[str] = Header(None),
+):
     """Submit a completed daily speaking exercise record."""
-    if x_user_id and not x_user_id.startswith("demo-") and supabase_service.is_configured:
+    if x_user_id and not x_user_id.startswith("demo-"):
         try:
             db_record = {
                 "user_id": x_user_id,
@@ -311,7 +319,8 @@ async def submit_practice_record(req: PracticeSubmitRequest, x_user_id: Optional
                 "filler_count": req.filler_count,
                 "grammar_score": req.grammar_score
             }
-            supabase_service.client.table("english_practice_records").insert(db_record).execute()
+            user_jwt = _extract_bearer_token(authorization)
+            await supabase_service.insert_english_practice_record(db_record, user_jwt)
         except Exception as e:
             print("Practice record save notice:", e)
 

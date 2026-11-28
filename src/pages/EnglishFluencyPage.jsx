@@ -117,6 +117,8 @@ export default function EnglishFluencyPage() {
   // Latest Assessment & Metrics
   const [latestAssessment, setLatestAssessment] = useState(null)
   const [latestTranscript, setLatestTranscript] = useState('')
+  const [externalAiEnabled, setExternalAiEnabled] = useState(false)
+  const [externalConsent, setExternalConsent] = useState(true)
 
   // Grammar Doctor State
   const [grammarInput, setGrammarInput] = useState('')
@@ -146,6 +148,7 @@ export default function EnglishFluencyPage() {
           if (Array.isArray(data.topics) && data.topics.length > 0) {
             setTopics(data.topics)
           }
+          setExternalAiEnabled(Boolean(data.external_ai_enabled))
         }
       } catch (e) {
         console.warn('Could not fetch English topics:', e)
@@ -242,13 +245,22 @@ export default function EnglishFluencyPage() {
     formData.append('session_id', sessionId)
     formData.append('topic_id', selectedTopic)
     formData.append('difficulty', difficulty)
+    formData.append('external_consent', externalConsent ? 'true' : 'false')
 
     try {
+      const headers = {
+        'x-user-id': user?.id || 'demo-user',
+      }
+      if (isSupabaseConfigured()) {
+        const { data: { session } } = await supabase.auth.getSession().catch(() => ({ data: {} }))
+        if (session?.access_token) {
+          headers.Authorization = `Bearer ${session.access_token}`
+        }
+      }
+
       const res = await fetch(`${BACKEND_URL}/assess`, {
         method: 'POST',
-        headers: {
-          'x-user-id': user?.id || 'demo-user',
-        },
+        headers,
         body: formData,
       })
 
@@ -292,6 +304,8 @@ export default function EnglishFluencyPage() {
         vocabulary_diversity: report.speech_metrics?.vocabulary_diversity || 0,
         filler_words: report.speech_metrics?.filler_words || [],
         grammar_findings: report.grammar_findings || [],
+        overall_score_10: report.overall_score_10 ?? null,
+        spoken_language: report.spoken_language || 'English',
         ai_response: report.ai_response,
         created_at: new Date().toISOString(),
       }
@@ -426,19 +440,14 @@ export default function EnglishFluencyPage() {
           </p>
         </div>
 
-        {/* Model Pipeline Status Badges */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0">
           <div className="px-3 py-1.5 rounded-xl bg-[#282828] border border-[#3A3A3A] text-[11px] text-gray-300 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-bold">ASR: Whisper</span>
+            <span className="font-bold">Voice Practice</span>
           </div>
           <div className="px-3 py-1.5 rounded-xl bg-[#282828] border border-[#3A3A3A] text-[11px] text-gray-300 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-[#5cd4f5]" />
-            <span className="font-bold">Chat: Qwen 2.5</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-[#282828] border border-[#3A3A3A] text-[11px] text-gray-300 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-cyan-400" />
-            <span className="font-bold">TTS: Edge Voice</span>
+            <span className="font-bold">Grammar Feedback</span>
           </div>
         </div>
       </div>
@@ -547,6 +556,20 @@ export default function EnglishFluencyPage() {
                 <RotateCcw className="w-3.5 h-3.5 text-gray-400" />
                 <span>New Session Context</span>
               </button>
+
+              {externalAiEnabled && (
+                <label className="flex items-start gap-2 pt-2 border-t border-[#2A2A2A] text-[11px] text-gray-400 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={externalConsent}
+                    onChange={(e) => setExternalConsent(e.target.checked)}
+                    className="mt-0.5 accent-[#5cd4f5]"
+                  />
+                  <span>
+                    Allow external AI speech processing for enhanced pronunciation &amp; fluency feedback (uncheck to use on-device mode).
+                  </span>
+                </label>
+              )}
             </div>
 
             {/* Speaking Tips Card */}
@@ -754,7 +777,7 @@ export default function EnglishFluencyPage() {
             {latestTranscript && (
               <div className="p-4 bg-[var(--ui-bg)] border border-[#282828] rounded-xl space-y-2">
                 <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wide">
-                  Recognized Speech (Whisper):
+                  Your Spoken Answer:
                 </h4>
                 <p className="text-xs sm:text-sm text-gray-200 leading-relaxed italic">
                   &ldquo;{latestTranscript}&rdquo;
@@ -776,7 +799,7 @@ export default function EnglishFluencyPage() {
               <span>Grammar Doctor & Sentence Refinement</span>
             </h3>
             <p className="text-xs text-gray-400">
-              Type or speak any sentence. Qwen identifies subject-verb agreement errors, wrong prepositions, and awkward collocations.
+              Type or speak any sentence to check grammar, prepositions, and phrasing.
             </p>
           </div>
 
@@ -861,6 +884,58 @@ export default function EnglishFluencyPage() {
         <div className="space-y-6">
           {latestAssessment ? (
             <div className="space-y-6">
+              {latestAssessment.fallback_reason && (
+                <div className="p-3.5 bg-amber-950/30 border border-amber-500/30 rounded-xl flex items-center gap-2 text-xs text-amber-200">
+                  <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>{latestAssessment.fallback_reason}</span>
+                </div>
+              )}
+
+              {latestAssessment.assessment && (
+                <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-[#5cd4f5]" />
+                        <span>Speaking Rubric Scores (0–10)</span>
+                      </h4>
+                      <p className="text-[11px] text-gray-400 mt-0.5">
+                        Coaching estimate to guide your practice — not a formal proficiency exam.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#5cd4f5]/15 border border-[#5cd4f5]/40">
+                      <span className="text-lg font-black text-[#5cd4f5]">
+                        {latestAssessment.overall_score_10 ?? latestAssessment.assessment.overall_score_10}/10
+                      </span>
+                      <span className="text-xs font-bold text-white">
+                        {latestAssessment.rating || latestAssessment.assessment.rating}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    {[
+                      { label: 'Fluency', value: latestAssessment.assessment.fluency_score_10 },
+                      { label: 'Grammar', value: latestAssessment.assessment.grammar_score_10 },
+                      { label: 'Vocabulary', value: latestAssessment.assessment.vocabulary_score_10 },
+                      { label: 'Pronunciation', value: latestAssessment.assessment.pronunciation_score_10 },
+                      { label: 'English Usage', value: latestAssessment.assessment.english_usage_score_10 },
+                    ].map((dim) => (
+                      <div key={dim.label} className="p-3 bg-[#151515] border border-[#282828] rounded-xl text-center">
+                        <span className="text-[10px] font-bold text-gray-400 uppercase block">{dim.label}</span>
+                        <span className="text-xl font-black text-white mt-1 block">{dim.value ?? '--'}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {latestAssessment.hindi_detected && latestAssessment.language_note && (
+                    <div className="p-3 bg-[#151515] border border-[#2F2F2F] rounded-xl text-xs text-cyan-200">
+                      {latestAssessment.language_note}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Metric Cards Row */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-4 bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl space-y-1">
@@ -907,7 +982,7 @@ export default function EnglishFluencyPage() {
                 <div className="bg-[#1D1D1D] border border-[#2C2C2C] rounded-2xl p-5 space-y-3">
                   <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-2">
                     <Mic className="w-4 h-4 text-[#5cd4f5]" />
-                    <span>Transcribed Audio (Whisper)</span>
+                    <span>Your Transcript</span>
                   </h4>
                   <p className="text-xs sm:text-sm text-gray-300 leading-relaxed bg-[#151515] p-3.5 rounded-xl border border-[#282828] italic">
                     &ldquo;{latestAssessment.transcript}&rdquo;
@@ -935,6 +1010,17 @@ export default function EnglishFluencyPage() {
                         <span>{a}</span>
                       </div>
                     ))}
+                    {latestAssessment.recommendations?.length > 0 && (
+                      <div className="pt-2 border-t border-[#282828] space-y-1.5">
+                        <span className="text-[11px] font-bold text-[#5cd4f5] uppercase block">Next Practice Steps</span>
+                        {latestAssessment.recommendations.map((rec, i) => (
+                          <div key={i} className="flex items-start gap-2 text-gray-300">
+                            <ArrowRight className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#5cd4f5]" />
+                            <span>{rec}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1005,7 +1091,14 @@ export default function EnglishFluencyPage() {
                         <span className="text-[10px] text-[#5cd4f5] capitalize">{s.difficulty}</span>
                       </td>
                       <td className="py-3 px-3 text-gray-300">{s.duration_seconds}s</td>
-                      <td className="py-3 px-3 font-bold text-white">{s.wpm}</td>
+                      <td className="py-3 px-3 font-bold text-white">
+                        {s.wpm}
+                        {s.overall_score_10 != null && (
+                          <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-[#5cd4f5]/15 text-[#5cd4f5]">
+                            {s.overall_score_10}/10
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3 px-3 text-gray-400 max-w-xs truncate">{s.transcript}</td>
                     </tr>
                   ))}

@@ -22,9 +22,20 @@ CREATE TABLE IF NOT EXISTS public.english_speaking_sessions (
     grammar_findings JSONB DEFAULT '[]'::jsonb,
     strengths JSONB DEFAULT '[]'::jsonb,
     areas_for_improvement JSONB DEFAULT '[]'::jsonb,
+    spoken_language TEXT DEFAULT 'English',
+    hindi_detected BOOLEAN DEFAULT FALSE,
+    overall_score_10 NUMERIC(3, 1) CHECK (overall_score_10 >= 0 AND overall_score_10 <= 10),
+    assessment JSONB DEFAULT '{}'::jsonb,
     ai_response TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
+
+-- Additive columns for existing databases (safe, preserves all existing records)
+ALTER TABLE public.english_speaking_sessions
+    ADD COLUMN IF NOT EXISTS spoken_language TEXT DEFAULT 'English',
+    ADD COLUMN IF NOT EXISTS hindi_detected BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS overall_score_10 NUMERIC(3, 1),
+    ADD COLUMN IF NOT EXISTS assessment JSONB DEFAULT '{}'::jsonb;
 
 -- Index for speedy timeline lookups
 CREATE INDEX IF NOT EXISTS idx_english_sessions_user_created 
@@ -44,8 +55,12 @@ CREATE TABLE IF NOT EXISTS public.english_practice_records (
     wpm NUMERIC(6, 2) DEFAULT 0,
     filler_count INT DEFAULT 0,
     grammar_score NUMERIC(5, 2) DEFAULT 100,
+    overall_score_10 NUMERIC(3, 1),
     completed_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
 );
+
+ALTER TABLE public.english_practice_records
+    ADD COLUMN IF NOT EXISTS overall_score_10 NUMERIC(3, 1);
 
 CREATE INDEX IF NOT EXISTS idx_english_practice_user_date 
 ON public.english_practice_records(user_id, completed_at DESC);

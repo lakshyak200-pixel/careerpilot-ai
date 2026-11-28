@@ -12,6 +12,8 @@ from app.config import settings
 _LOCAL_RESUMES_DB: Dict[str, Dict[str, Any]] = {}
 _LOCAL_STORAGE: Dict[str, bytes] = {}
 _LOCAL_ANALYSES_DB: Dict[str, Dict[str, Any]] = {}
+_LOCAL_ENGLISH_SESSIONS: List[Dict[str, Any]] = []
+_LOCAL_ENGLISH_PRACTICE: List[Dict[str, Any]] = []
 
 FAST_CONNECT_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 
@@ -374,5 +376,79 @@ class SupabaseService:
         ]
         results.sort(key=lambda x: x.get("created_at", ""), reverse=True)
         return results
+
+    async def insert_english_speaking_session(self, record: Dict[str, Any], user_jwt: str = "") -> Dict[str, Any]:
+        """Persist an EnglishFluencyAI speaking session to Supabase (with local fallback)."""
+        payload = {
+            "id": str(uuid.uuid4()),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            **record,
+        }
+        if self.is_remote_available() and user_jwt and not user_jwt.startswith("demo-"):
+            url = f"{self.base_url}/rest/v1/english_speaking_sessions"
+            headers = self._get_headers(user_jwt)
+            try:
+                async with httpx.AsyncClient(timeout=FAST_CONNECT_TIMEOUT) as client:
+                    response = await client.post(url, json=record, headers=headers)
+                    # If additive columns are not yet migrated in Supabase, retry with base columns
+                    if response.status_code == 400:
+                        base_keys = {
+                            "user_id", "session_id", "topic", "difficulty", "transcript",
+                            "duration_seconds", "word_count", "wpm", "vocabulary_diversity",
+                            "filler_words", "grammar_findings", "strengths",
+                            "areas_for_improvement", "ai_response",
+                        }
+                        base_record = {k: v for k, v in record.items() if k in base_keys}
+                        response = await client.post(url, json=base_record, headers=headers)
+                if response.status_code in (200, 201):
+                    data = response.json()
+                    saved = data[0] if isinstance(data, list) and data else payload
+                    return {"saved": True, "storage": "supabase", "record": saved}
+            except Exception as e:
+                print(f"[Supabase English Session] Remote insert notice: {type(e).__name__}")
+
+        _LOCAL_ENGLISH_SESSIONS.insert(0, payload)
+        return {"saved": True, "storage": "local", "record": payload}
+
+    async def get_english_speaking_sessions(self, user_id: str, user_jwt: str = "", limit: int = 20) -> List[Dict[str, Any]]:
+        """Fetch previous EnglishFluencyAI speaking sessions from Supabase (with local fallback)."""
+        if self.is_remote_available() and user_jwt and not user_jwt.startswith("demo-"):
+            url = (
+                f"{self.base_url}/rest/v1/english_speaking_sessions"
+                f"?user_id=eq.{urllib.parse.quote(user_id)}&order=created_at.desc&limit={int(limit)}"
+            )
+            headers = self._get_headers(user_jwt)
+            try:
+                async with httpx.AsyncClient(timeout=FAST_CONNECT_TIMEOUT) as client:
+                    response = await client.get(url, headers=headers)
+                if response.status_code == 200:
+                    data = response.json()
+                    if isinstance(data, list):
+                        return data
+            except Exception as e:
+                print(f"[Supabase English History] Remote fetch notice: {e}")
+
+        return [item for item in _LOCAL_ENGLISH_SESSIONS if item.get("user_id") == user_id][:limit]
+
+    async def insert_english_practice_record(self, record: Dict[str, Any], user_jwt: str = "") -> Dict[str, Any]:
+        """Persist a completed daily English speaking challenge record."""
+        payload = {
+            "id": str(uuid.uuid4()),
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            **record,
+        }
+        if self.is_remote_available() and user_jwt and not user_jwt.startswith("demo-"):
+            url = f"{self.base_url}/rest/v1/english_practice_records"
+            headers = self._get_headers(user_jwt)
+            try:
+                async with httpx.AsyncClient(timeout=FAST_CONNECT_TIMEOUT) as client:
+                    response = await client.post(url, json=record, headers=headers)
+                if response.status_code in (200, 201):
+                    return {"saved": True, "storage": "supabase"}
+            except Exception as e:
+                print(f"[Supabase English Practice] Remote insert notice: {e}")
+
+        _LOCAL_ENGLISH_PRACTICE.insert(0, payload)
+        return {"saved": True, "storage": "local"}
 
 supabase_service = SupabaseService()

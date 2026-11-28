@@ -1,8 +1,12 @@
 import os
+from pathlib import Path
 from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
 
-# Load .env file from backend or parent
+# Load .env file from backend directory, current directory, or parent
+_BACKEND_ENV = Path(__file__).resolve().parent.parent / ".env"
+if _BACKEND_ENV.exists():
+    load_dotenv(_BACKEND_ENV)
 load_dotenv()
 load_dotenv("../.env")
 
@@ -16,6 +20,10 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-1.5-flash")
+    ENGLISH_AI_PROVIDER: str = os.getenv("ENGLISH_AI_PROVIDER", "gemini").strip().lower()
+    GEMINI_TRANSCRIPTION_MODEL: str = os.getenv("GEMINI_TRANSCRIPTION_MODEL", "gemini-3.5-transcribe")
+    GEMINI_ASSESSMENT_MODEL: str = os.getenv("GEMINI_ASSESSMENT_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_REQUEST_TIMEOUT_SECONDS: int = int(os.getenv("GEMINI_REQUEST_TIMEOUT_SECONDS", "60"))
     MAX_FILE_SIZE: int = 5 * 1024 * 1024  # 5 MB
     MAX_FILE_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 MB
     ALLOWED_MIME_TYPES: list[str] = [
