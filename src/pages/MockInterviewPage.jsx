@@ -32,6 +32,14 @@ import {
   ThumbsUp,
   ThumbsDown,
   Zap,
+  Bookmark,
+  Flag,
+  Check,
+  X,
+  CheckSquare,
+  ListOrdered,
+  Layers,
+  Code2
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
@@ -39,95 +47,49 @@ import SectionHeader from '../components/common/SectionHeader'
 
 const FASTAPI_BASE_URL = 'http://localhost:8000/api'
 
-const JOB_ROLES = [
-  'Full Stack Developer',
-  'Software Developer',
-  'Frontend Developer',
-  'Backend Developer',
-  'Data Analyst',
-  'Data Scientist',
+// Available Job Roles for MCQ & AI Mock Interview
+const AVAILABLE_ROLES = [
+  'Java Developer',
+  'Software Engineer',
   'Machine Learning Engineer',
   'Python Developer',
-  'Java Developer',
-  'Cloud Engineer',
+  'Frontend Developer',
+  'Backend Developer',
+  'Cloud / DevOps Engineer',
+  'Data Analyst'
+]
+
+const MCQ_QUESTION_COUNTS = [5, 10, 20, 30, 50]
+const MCQ_DIFFICULTIES = [
+  { id: 'beginner', name: 'Beginner', desc: 'Core fundamentals & definitions' },
+  { id: 'intermediate', name: 'Intermediate', desc: 'Output prediction & real-world scenarios' },
+  { id: 'advanced', name: 'Advanced', desc: 'Complex algorithms, multithreading & architecture' }
 ]
 
 const INTERVIEW_TYPES = [
-  { id: 'Mixed', name: 'Mixed (Recommended)', desc: 'Balanced blend of Technical, Resume Projects & Behavioral' },
-  { id: 'Technical', name: 'Technical', desc: 'Core language mechanics, system architecture & debugging' },
+  { id: 'Mixed', name: 'Mixed (Recommended)', desc: 'Balanced blend of Technical, Projects & Behavioral' },
+  { id: 'Technical', name: 'Technical', desc: 'Language mechanics, system architecture & debugging' },
   { id: 'Resume-Based', name: 'Resume-Based', desc: 'Deep-dive questions tailored to your projects & skill gaps' },
-  { id: 'Behavioral', name: 'Behavioral (STAR)', desc: 'Team conflict, past obstacles, deadlines & leadership' },
-  { id: 'HR', name: 'HR & Cultural Fit', desc: 'Career motivations, work culture, growth goals & communication' },
+  { id: 'Behavioral', name: 'Behavioral (STAR)', desc: 'Team collaboration, deadlines & past challenges' },
+  { id: 'HR', name: 'HR & Cultural Fit', desc: 'Career motivations, work culture & communication' }
 ]
 
-const DIFFICULTIES = [
-  { id: 'Beginner', name: 'Beginner', desc: 'Core fundamentals & direct concepts' },
-  { id: 'Intermediate', name: 'Intermediate', desc: 'Real-world architecture & trade-offs' },
-  { id: 'Advanced', name: 'Advanced', desc: 'Distributed scalability & edge-case recovery' },
+const AI_DIFFICULTIES = [
+  { id: 'Beginner', name: 'Beginner', desc: 'Direct concepts & fundamentals' },
+  { id: 'Intermediate', name: 'Intermediate', desc: 'Practical trade-offs & architecture' },
+  { id: 'Advanced', name: 'Advanced', desc: 'Distributed scalability & edge-case recovery' }
 ]
 
-const QUESTION_COUNTS = [5, 10, 15]
+const AI_QUESTION_COUNTS = [5, 10, 15]
 
 export default function MockInterviewPage() {
   const { user, session, activeProfile, profile } = useAuth()
   const location = useLocation()
 
-  // Stage: 'configure' | 'interview' | 'report'
-  const [stage, setStage] = useState('configure')
+  // Primary Mode: 'mcq' (Technical MCQ Assessment) | 'ai_interview' (Conversational AI)
+  const [activeMode, setActiveMode] = useState('mcq')
 
-  // Setup / Config State
-  const [selectedRole, setSelectedRole] = useState(() => {
-    try {
-      const p = new URLSearchParams(window.location.search)
-      return p.get('role') || activeProfile?.target_job_role || profile?.target_job_role || 'Full Stack Developer'
-    } catch {
-      return activeProfile?.target_job_role || profile?.target_job_role || 'Full Stack Developer'
-    }
-  })
-
-  useEffect(() => {
-    if (activeProfile?.target_job_role && stage === 'configure') {
-      const p = new URLSearchParams(window.location.search)
-      if (!p.get('role')) {
-        setSelectedRole(activeProfile.target_job_role)
-      }
-    }
-  }, [activeProfile?.target_job_role, stage])
-  const [selectedType, setSelectedType] = useState('Mixed')
-  const [selectedDifficulty, setSelectedDifficulty] = useState('Intermediate')
-  const [questionCount, setQuestionCount] = useState(5)
-  const [userResumes, setUserResumes] = useState([])
-  const [selectedResumeId, setSelectedResumeId] = useState('')
-  const [isStarting, setIsStarting] = useState(false)
-  const [previousSessions, setPreviousSessions] = useState([])
-
-  // Active Interview State
-  const [activeSessionId, setActiveSessionId] = useState('')
-  const [currentQuestion, setCurrentQuestion] = useState(null)
-  const [currentQuestionNumber, setCurrentQuestionNumber] = useState(1)
-  const [totalQuestions, setTotalQuestions] = useState(5)
-  const [userAnswer, setUserAnswer] = useState('')
-  const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false)
-  const [latestEvaluation, setLatestEvaluation] = useState(null)
-  const [followUpBanner, setFollowUpBanner] = useState('')
-  const [isLastQuestion, setIsLastQuestion] = useState(false)
-
-  // Timer State
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const [timerRunning, setTimerRunning] = useState(false)
-  const timerRef = useRef(null)
-
-  // Speech Recognition (STT) & Speech Synthesis (TTS)
-  const [isListening, setIsListening] = useState(false)
-  const [speechSupported, setSpeechSupported] = useState(false)
-  const [isSpeakingQuestion, setIsSpeakingQuestion] = useState(false)
-  const recognitionRef = useRef(null)
-
-  // Final Report State
-  const [finalReport, setFinalReport] = useState(null)
-  const [openAccordion, setOpenAccordion] = useState(null)
-
-  // Helper for auth tokens
+  // Auth token helper
   const getAuthToken = async () => {
     if (isSupabaseConfigured()) {
       try {
@@ -138,136 +100,291 @@ export default function MockInterviewPage() {
     return session?.access_token || 'demo-token-' + (user?.id || 'guest')
   }
 
-  // Setup Web Speech API for Voice Input & Output
+  // =========================================================================
+  // STATE: MODE A - TECHNICAL MCQ ASSESSMENT
+  // =========================================================================
+  const [mcqStage, setMcqStage] = useState('config') // 'config' | 'exam' | 'results'
+  const [mcqRole, setMcqRole] = useState('Java Developer')
+  const [mcqTopic, setMcqTopic] = useState('All Topics')
+  const [availableTopics, setAvailableTopics] = useState(['All Topics'])
+  const [mcqDifficulty, setMcqDifficulty] = useState('intermediate')
+  const [mcqCount, setMcqCount] = useState(10)
+  const [mcqExamMode, setMcqExamMode] = useState('exam') // 'exam' (withheld answers) | 'practice' (instant check)
+  const [mcqTimeLimitMinutes, setMcqTimeLimitMinutes] = useState(15) // 0 for untimed
+  const [isStartingMcq, setIsStartingMcq] = useState(false)
+
+  // Active MCQ Exam State
+  const [mcqAttemptId, setMcqAttemptId] = useState('')
+  const [mcqQuestions, setMcqQuestions] = useState([])
+  const [currentMcqIndex, setCurrentMcqIndex] = useState(0)
+  const [mcqUserAnswers, setMcqUserAnswers] = useState({}) // { questionId: 'A' }
+  const [mcqMarkedForReview, setMcqMarkedForReview] = useState({}) // { questionId: boolean }
+  const [mcqPracticeFeedback, setMcqPracticeFeedback] = useState({}) // { questionId: { is_correct, correct_answer, explanation } }
+  const [isCheckingSingle, setIsCheckingSingle] = useState(false)
+  const [isSubmittingMcq, setIsSubmittingMcq] = useState(false)
+  const [showSubmitConfirmModal, setShowSubmitConfirmModal] = useState(false)
+
+  // MCQ Countdown Timer
+  const [mcqSecondsLeft, setMcqSecondsLeft] = useState(0)
+  const [mcqTotalDurationSeconds, setMcqTotalDurationSeconds] = useState(0)
+  const mcqTimerRef = useRef(null)
+
+  // MCQ Final Results State
+  const [mcqResults, setMcqResults] = useState(null)
+  const [reviewFilter, setReviewFilter] = useState('all') // 'all' | 'incorrect' | 'correct' | 'marked'
+
+  // Fetch topics whenever mcqRole changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-      if (SpeechRecognition) {
-        setSpeechSupported(true)
-        const reco = new SpeechRecognition()
-        reco.continuous = true
-        reco.interimResults = true
-        reco.lang = 'en-US'
-
-        reco.onresult = (event) => {
-          let transcript = ''
-          for (let i = event.resultIndex; i < event.results.length; ++i) {
-            transcript += event.results[i][0].transcript
-          }
-          if (transcript) {
-            setUserAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript))
-          }
-        }
-
-        reco.onerror = () => setIsListening(false)
-        reco.onend = () => setIsListening(false)
-        recognitionRef.current = reco
-      }
-    }
-  }, [])
-
-  const toggleListening = () => {
-    if (!recognitionRef.current) return
-    if (isListening) {
-      recognitionRef.current.stop()
-      setIsListening(false)
-    } else {
+    const fetchTopics = async () => {
       try {
-        recognitionRef.current.start()
-        setIsListening(true)
+        const res = await fetch(`${FASTAPI_BASE_URL}/interviews/topics?role=${encodeURIComponent(mcqRole)}`)
+        if (res.ok) {
+          const data = await res.json()
+          setAvailableTopics(['All Topics', ...(data.topics || [])])
+          setMcqTopic('All Topics')
+        }
       } catch (err) {
-        console.warn('Speech recognition error:', err)
+        console.warn('Failed to fetch topics:', err)
       }
     }
-  }
+    fetchTopics()
+  }, [mcqRole])
 
-  const speakQuestion = (text) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return
-    if (isSpeakingQuestion) {
-      window.speechSynthesis.cancel()
-      setIsSpeakingQuestion(false)
-      return
-    }
-
-    const utterance = new SpeechSynthesisUtterance(text)
-    utterance.rate = 1.0
-    utterance.pitch = 1.0
-    utterance.onend = () => setIsSpeakingQuestion(false)
-    utterance.onerror = () => setIsSpeakingQuestion(false)
-    setIsSpeakingQuestion(true)
-    window.speechSynthesis.speak(utterance)
-  }
-
-  // Stop TTS on unmount or question change
+  // MCQ Timer Countdown
   useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && window.speechSynthesis) {
-        window.speechSynthesis.cancel()
-      }
-    }
-  }, [currentQuestion])
-
-  // Timer Tick
-  useEffect(() => {
-    if (timerRunning) {
-      timerRef.current = setInterval(() => {
-        setElapsedSeconds((s) => s + 1)
+    if (mcqStage === 'exam' && mcqTimeLimitMinutes > 0 && mcqSecondsLeft > 0) {
+      mcqTimerRef.current = setInterval(() => {
+        setMcqSecondsLeft((prev) => {
+          if (prev <= 1) {
+            clearInterval(mcqTimerRef.current)
+            handleAutoSubmitMcq()
+            return 0
+          }
+          return prev - 1
+        })
       }, 1000)
     } else {
-      clearInterval(timerRef.current)
+      clearInterval(mcqTimerRef.current)
     }
-    return () => clearInterval(timerRef.current)
-  }, [timerRunning])
+    return () => clearInterval(mcqTimerRef.current)
+  }, [mcqStage, mcqSecondsLeft, mcqTimeLimitMinutes])
 
-  const formatTime = (secs) => {
-    const mins = Math.floor(secs / 60)
-    const remaining = secs % 60
-    return `${mins.toString().padStart(2, '0')}:${remaining.toString().padStart(2, '0')}`
+  // Start MCQ Assessment
+  const handleStartMcq = async () => {
+    setIsStartingMcq(true)
+    const token = await getAuthToken()
+    const uid = user?.id || 'guest'
+
+    const payload = {
+      job_role: mcqRole,
+      topic: mcqTopic === 'All Topics' ? null : mcqTopic,
+      difficulty: mcqDifficulty,
+      question_count: mcqCount,
+      mode: mcqExamMode,
+      time_limit_minutes: mcqTimeLimitMinutes
+    }
+
+    try {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/mcq/start`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
+        },
+        body: JSON.stringify(payload)
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setMcqAttemptId(data.attempt_id)
+        setMcqQuestions(data.questions)
+        setCurrentMcqIndex(0)
+        setMcqUserAnswers({})
+        setMcqMarkedForReview({})
+        setMcqPracticeFeedback({})
+        const totalSecs = mcqTimeLimitMinutes * 60
+        setMcqSecondsLeft(totalSecs)
+        setMcqTotalDurationSeconds(totalSecs)
+        setMcqStage('exam')
+        setIsStartingMcq(false)
+        return
+      }
+    } catch (err) {
+      console.warn('FastAPI MCQ start error:', err)
+    }
+    setIsStartingMcq(false)
   }
 
-  // Fetch Resumes and History
-  const fetchResumesAndHistory = async () => {
+  // Instant Check in Practice Mode
+  const handleCheckPracticeQuestion = async (qId, selectedOpt) => {
+    if (!selectedOpt || isCheckingSingle) return
+    setIsCheckingSingle(true)
+    const token = await getAuthToken()
+    const uid = user?.id || 'guest'
+
+    try {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/mcq/check-single`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
+        },
+        body: JSON.stringify({
+          question_id: qId,
+          selected_option: selectedOpt
+        })
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setMcqPracticeFeedback((prev) => ({
+          ...prev,
+          [qId]: data
+        }))
+      }
+    } catch (err) {
+      console.warn('Practice check error:', err)
+    } finally {
+      setIsCheckingSingle(false)
+    }
+  }
+
+  // Submit Complete MCQ Assessment
+  const handleSubmitMcq = async () => {
+    setIsSubmittingMcq(true)
+    setShowSubmitConfirmModal(false)
+    const token = await getAuthToken()
+    const uid = user?.id || 'guest'
+
+    const timeSpent = mcqTimeLimitMinutes > 0 ? (mcqTotalDurationSeconds - mcqSecondsLeft) : 0
+
+    try {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/mcq/submit`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
+        },
+        body: JSON.stringify({
+          attempt_id: mcqAttemptId,
+          answers: mcqUserAnswers,
+          time_spent_seconds: timeSpent
+        })
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        setMcqResults(data)
+        setMcqStage('results')
+        setIsSubmittingMcq(false)
+        return
+      }
+    } catch (err) {
+      console.warn('MCQ submit error:', err)
+    }
+    setIsSubmittingMcq(false)
+  }
+
+  const handleAutoSubmitMcq = () => {
+    handleSubmitMcq()
+  }
+
+  // =========================================================================
+  // STATE: MODE B - AI MOCK INTERVIEW (TEXT AND VOICE)
+  // =========================================================================
+  const [aiStage, setAiStage] = useState('config') // 'config' | 'interview' | 'report'
+  const [aiRole, setAiRole] = useState('Software Engineer')
+  const [aiType, setAiType] = useState('Mixed')
+  const [aiDifficulty, setAiDifficulty] = useState('Intermediate')
+  const [aiQuestionCount, setAiQuestionCount] = useState(5)
+  const [userResumes, setUserResumes] = useState([])
+  const [selectedResumeId, setSelectedResumeId] = useState('')
+  const [isStartingAi, setIsStartingAi] = useState(false)
+  const [previousSessions, setPreviousSessions] = useState([])
+
+  // Active AI Interview
+  const [aiSessionId, setAiSessionId] = useState('')
+  const [currentAiQuestion, setCurrentAiQuestion] = useState(null)
+  const [currentAiQuestionNumber, setCurrentAiQuestionNumber] = useState(1)
+  const [totalAiQuestions, setTotalAiQuestions] = useState(5)
+  const [aiUserAnswer, setAiUserAnswer] = useState('')
+  const [isSubmittingAiAnswer, setIsSubmittingAiAnswer] = useState(false)
+  const [aiLatestEvaluation, setAiLatestEvaluation] = useState(null)
+  const [aiFollowUpBanner, setAiFollowUpBanner] = useState('')
+  const [isLastAiQuestion, setIsLastAiQuestion] = useState(false)
+  const [aiElapsedSeconds, setAiElapsedSeconds] = useState(0)
+  const aiTimerRef = useRef(null)
+
+  // Voice STT (Whisper Audio Recording) & TTS (Edge-TTS Spoken Questions)
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false)
+  const [isTranscribingVoice, setIsTranscribingVoice] = useState(false)
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  const mediaRecorderRef = useRef(null)
+  const audioChunksRef = useRef([])
+  const activeAudioPlayerRef = useRef(null)
+
+  // AI Final Report
+  const [aiFinalReport, setAiFinalReport] = useState(null)
+  const [aiAccordionOpen, setAiAccordionOpen] = useState(null)
+
+  // Fetch Resumes & Previous Interview Sessions
+  const fetchUserData = async () => {
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
 
     try {
       const res = await fetch(`${FASTAPI_BASE_URL}/resumes`, {
-        headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid },
+        headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid }
       })
       if (res.ok) {
-        const list = await res.json()
-        setUserResumes(list)
-        if (list.length > 0) setSelectedResumeId(list[0].id)
+        const data = await res.json()
+        setUserResumes(data || [])
+        if (data?.length > 0) setSelectedResumeId(data[0].id)
       }
     } catch {}
 
     try {
-      const histRes = await fetch(`${FASTAPI_BASE_URL}/interviews/history`, {
-        headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid },
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews`, {
+        headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid }
       })
-      if (histRes.ok) {
-        const hist = await histRes.json()
-        setPreviousSessions(hist)
+      if (res.ok) {
+        const hist = await res.json()
+        setPreviousSessions(hist || [])
       }
     } catch {}
   }
 
   useEffect(() => {
-    fetchResumesAndHistory()
+    fetchUserData()
   }, [user?.id])
 
-  // Step 1: Start Interview Session
-  const handleStartInterview = async () => {
-    setIsStarting(true)
+  // AI Interview Elapsed Timer
+  useEffect(() => {
+    if (aiStage === 'interview') {
+      aiTimerRef.current = setInterval(() => {
+        setAiElapsedSeconds((p) => p + 1)
+      }, 1000)
+    } else {
+      clearInterval(aiTimerRef.current)
+    }
+    return () => clearInterval(aiTimerRef.current)
+  }, [aiStage])
+
+  // Start AI Interview
+  const handleStartAiInterview = async () => {
+    setIsStartingAi(true)
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
 
     const payload = {
-      job_role: selectedRole,
-      interview_type: selectedType,
-      difficulty: selectedDifficulty,
-      question_count: questionCount,
-      resume_id: selectedResumeId || null,
+      job_role: aiRole,
+      interview_type: aiType,
+      difficulty: aiDifficulty,
+      question_count: aiQuestionCount,
+      resume_id: selectedResumeId || null
     }
 
     try {
@@ -276,888 +393,1475 @@ export default function MockInterviewPage() {
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-          'x-user-id': uid,
+          'x-user-id': uid
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(payload)
       })
 
       if (res.ok) {
         const data = await res.json()
-        setActiveSessionId(data.session_id)
-        setCurrentQuestion(data.first_question)
-        setCurrentQuestionNumber(1)
-        setTotalQuestions(data.total_questions || questionCount)
-        setIsLastQuestion(false)
-        setLatestEvaluation(null)
-        setFollowUpBanner('')
-        setUserAnswer('')
-        setElapsedSeconds(0)
-        setTimerRunning(true)
-        setStage('interview')
-        setIsStarting(false)
+        setAiSessionId(data.session_id)
+        setCurrentAiQuestion(data.first_question)
+        setCurrentAiQuestionNumber(1)
+        setTotalAiQuestions(data.total_questions || aiQuestionCount)
+        setIsLastAiQuestion(false)
+        setAiLatestEvaluation(null)
+        setAiFollowUpBanner('')
+        setAiUserAnswer('')
+        setAiElapsedSeconds(0)
+        setAiStage('interview')
+        setIsStartingAi(false)
         return
       }
     } catch (err) {
-      console.warn('FastAPI interview start error, activating mock session:', err)
+      console.warn('FastAPI AI Interview start error:', err)
     }
-
-    // Client-side fallback session
-    setTimeout(() => {
-      const mockSessionId = 'sess-local-' + Date.now()
-      setActiveSessionId(mockSessionId)
-      setCurrentQuestion({
-        session_id: mockSessionId,
-        question_id: 'q-local-1',
-        question_text: `Welcome to your ${selectedRole} interview. Could you walk me through your technical stack and explain how you structure state and data fetching in your capstone web applications?`,
-        question_type: selectedType.toLowerCase(),
-        question_number: 1,
-        total_questions: questionCount,
-        difficulty: selectedDifficulty,
-        category: 'Architecture & System Fundamentals',
-        key_competencies: ['REST APIs', 'State Management', 'Component Architecture'],
-      })
-      setCurrentQuestionNumber(1)
-      setTotalQuestions(questionCount)
-      setIsLastQuestion(false)
-      setLatestEvaluation(null)
-      setFollowUpBanner('')
-      setUserAnswer('')
-      setElapsedSeconds(0)
-      setTimerRunning(true)
-      setStage('interview')
-      setIsStarting(false)
-    }, 600)
+    setIsStartingAi(false)
   }
 
-  // Step 2: Submit Answer
-  const handleSubmitAnswer = async () => {
-    if (!userAnswer.trim() || isSubmittingAnswer) return
-    setIsSubmittingAnswer(true)
+  // Voice Recording via Browser MediaRecorder -> Whisper STT API
+  const handleToggleVoiceRecording = async () => {
+    if (isRecordingVoice) {
+      // Stop recording
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop()
+      }
+      setIsRecordingVoice(false)
+    } else {
+      // Start recording
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        audioChunksRef.current = []
+        const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' })
+        mediaRecorderRef.current = recorder
+
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunksRef.current.push(e.data)
+        }
+
+        recorder.onstop = async () => {
+          stream.getTracks().forEach((track) => track.stop())
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+          await transcribeSpeech(audioBlob)
+        }
+
+        recorder.start()
+        setIsRecordingVoice(true)
+      } catch (err) {
+        alert('Microphone permission is required for voice answering.')
+      }
+    }
+  }
+
+  const transcribeSpeech = async (blob) => {
+    setIsTranscribingVoice(true)
+    const token = await getAuthToken()
+    const uid = user?.id || 'guest'
+
+    const formData = new FormData()
+    formData.append('audio', blob, 'recording.webm')
+
+    try {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/ai/transcribe`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
+        },
+        body: formData
+      })
+
+      if (res.ok) {
+        const data = await res.json()
+        if (data.transcript) {
+          setAiUserAnswer((prev) => (prev ? `${prev} ${data.transcript}` : data.transcript))
+        }
+      }
+    } catch (err) {
+      console.warn('Voice transcription error:', err)
+    } finally {
+      setIsTranscribingVoice(false)
+    }
+  }
+
+  // Spoken Question Audio via Edge-TTS API
+  const handleSpeakQuestion = async (text) => {
+    if (isPlayingAudio) {
+      if (activeAudioPlayerRef.current) {
+        activeAudioPlayerRef.current.pause()
+        activeAudioPlayerRef.current = null
+      }
+      setIsPlayingAudio(false)
+      return
+    }
+
+    setIsPlayingAudio(true)
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
 
     try {
-      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/${activeSessionId}/answers`, {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/ai/speak`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
-          'x-user-id': uid,
+          'x-user-id': uid
+        },
+        body: JSON.stringify({ text })
+      })
+
+      if (res.ok) {
+        const audioBlob = await res.blob()
+        const audioUrl = URL.createObjectURL(audioBlob)
+        const audio = new Audio(audioUrl)
+        activeAudioPlayerRef.current = audio
+
+        audio.onended = () => {
+          setIsPlayingAudio(false)
+          activeAudioPlayerRef.current = null
+        }
+        audio.onerror = () => {
+          setIsPlayingAudio(false)
+          activeAudioPlayerRef.current = null
+        }
+
+        audio.play()
+        return
+      }
+    } catch (err) {
+      console.warn('TTS playback error:', err)
+    }
+    setIsPlayingAudio(false)
+  }
+
+  // Submit Answer to AI Interview
+  const handleSubmitAiAnswer = async () => {
+    if (!aiUserAnswer.trim() || isSubmittingAiAnswer) return
+    setIsSubmittingAiAnswer(true)
+    const token = await getAuthToken()
+    const uid = user?.id || 'guest'
+
+    try {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/${aiSessionId}/answers`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
         },
         body: JSON.stringify({
-          question_id: currentQuestion.question_id,
-          answer_text: userAnswer,
-          duration_seconds: elapsedSeconds,
-        }),
+          question_id: currentAiQuestion.question_id,
+          answer_text: aiUserAnswer,
+          duration_seconds: aiElapsedSeconds
+        })
       })
 
       if (res.ok) {
         const evalData = await res.json()
-        setLatestEvaluation(evalData)
+        setAiLatestEvaluation(evalData)
         if (evalData.follow_up_question) {
-          setFollowUpBanner(evalData.follow_up_question)
+          setAiFollowUpBanner(evalData.follow_up_question)
         }
-        setIsLastQuestion(currentQuestionNumber >= totalQuestions)
-        setIsSubmittingAnswer(false)
+        setIsLastAiQuestion(currentAiQuestionNumber >= totalAiQuestions)
+        setIsSubmittingAiAnswer(false)
         return
       }
     } catch (err) {
-      console.warn('Answer evaluation fallback:', err)
+      console.warn('AI Answer evaluation error:', err)
     }
-
-    // Client-side fallback evaluation
-    setTimeout(() => {
-      const wordCount = userAnswer.trim().split(/\s+/).length
-      const baseScore = Math.min(9.5, Math.max(5.5, (wordCount / 20) * 1.5 + 4.5))
-      const mockEval = {
-        score: parseFloat(baseScore.toFixed(1)),
-        technical_score: parseFloat((baseScore + 0.3).toFixed(1)),
-        clarity_score: parseFloat((baseScore - 0.2).toFixed(1)),
-        relevance_score: parseFloat(baseScore.toFixed(1)),
-        completeness_score: parseFloat((baseScore - 0.1).toFixed(1)),
-        feedback:
-          'Great structural explanation of the concepts. You clearly demonstrated foundational mechanics and trade-offs.',
-        strengths: 'Clearly articulated component lifecycle, separation of concerns, and asynchronous API calls.',
-        areas_for_improvement:
-          'Could elaborate on error boundaries, caching layers (like Redis), and optimistic UI updates.',
-        suggested_improved_answer:
-          'When structuring large-scale web applications, I adhere to a 3-layer architecture: presentation components, data hooks, and resilient HTTP interceptors...',
-        follow_up_question:
-          wordCount < 25
-            ? 'Can you dive deeper into how you handle token expiration and automatic refresh without degrading user experience?'
-            : null,
-      }
-      setLatestEvaluation(mockEval)
-      if (mockEval.follow_up_question) {
-        setFollowUpBanner(mockEval.follow_up_question)
-      }
-      setIsLastQuestion(currentQuestionNumber >= totalQuestions)
-      setIsSubmittingAnswer(false)
-    }, 700)
+    setIsSubmittingAiAnswer(false)
   }
 
-  // Step 3: Advance to Next Question
-  const handleNextQuestion = async () => {
-    setUserAnswer('')
-    setLatestEvaluation(null)
-    setFollowUpBanner('')
+  // Advance to Next AI Question
+  const handleNextAiQuestion = async () => {
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
 
     try {
-      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/${activeSessionId}/next-question`, {
-        headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid },
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/${aiSessionId}/next-question`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
+        }
       })
+
       if (res.ok) {
         const data = await res.json()
         if (data.has_next) {
-          setCurrentQuestion(data.question)
-          setCurrentQuestionNumber(data.question.question_number)
-          setIsLastQuestion(data.question.question_number >= totalQuestions)
+          setCurrentAiQuestion(data.question)
+          setCurrentAiQuestionNumber((p) => p + 1)
+          setAiUserAnswer('')
+          setAiLatestEvaluation(null)
+          setAiFollowUpBanner('')
+          setAiElapsedSeconds(0)
           return
         }
       }
-    } catch {}
-
-    // Fallback next question
-    const nextNum = currentQuestionNumber + 1
-    if (nextNum > totalQuestions) {
-      handleCompleteInterview()
-      return
+    } catch (err) {
+      console.warn('Error fetching next question:', err)
     }
 
-    setCurrentQuestionNumber(nextNum)
-    setCurrentQuestion({
-      session_id: activeSessionId,
-      question_id: 'q-local-' + nextNum,
-      question_text: `Question ${nextNum}: How do you approach debugging a high-latency issue when an endpoint takes 4 seconds to respond in production?`,
-      question_type: 'technical',
-      question_number: nextNum,
-      total_questions: totalQuestions,
-      difficulty: selectedDifficulty,
-      category: 'Performance & Optimization',
-      key_competencies: ['Database Indexing', 'APM Profiling', 'Network Bottlenecks'],
-    })
-    setIsLastQuestion(nextNum >= totalQuestions)
+    // Complete session
+    handleCompleteAiSession()
   }
 
-  // Step 4: Finalize Interview and Load Final Report
-  const handleCompleteInterview = async () => {
-    setTimerRunning(false)
+  // Complete AI Interview & Load Final Report
+  const handleCompleteAiSession = async () => {
     const token = await getAuthToken()
     const uid = user?.id || 'guest'
 
     try {
-      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/${activeSessionId}/complete`, {
+      const res = await fetch(`${FASTAPI_BASE_URL}/interviews/${aiSessionId}/complete`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'x-user-id': uid },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-user-id': uid
+        }
       })
+
       if (res.ok) {
-        const reportData = await res.json()
-        setFinalReport(reportData)
-        setStage('report')
-        fetchResumesAndHistory()
+        const rep = await res.json()
+        setAiFinalReport(rep)
+        setAiStage('report')
         return
       }
-    } catch {}
-
-    // Fallback Report Generator
-    const mockReport = {
-      session_id: activeSessionId,
-      job_role: selectedRole,
-      interview_type: selectedType,
-      difficulty: selectedDifficulty,
-      overall_score: 84.5,
-      technical_knowledge_score: 86.0,
-      communication_clarity_score: 83.0,
-      duration_seconds: elapsedSeconds || 320,
-      total_questions: totalQuestions,
-      questions_feedback: [
-        {
-          question_order: 1,
-          question_text: currentQuestion?.question_text || 'Explain your system architecture and data persistence.',
-          user_answer: 'Detailed modular architecture using FastAPI and PostgreSQL with connection pooling.',
-          score: 8.8,
-          feedback: 'Excellent structural clarity and confident explanation of database trade-offs.',
-          strengths: 'Clearly articulated database connection pooling and asynchronous handling.',
-          areas_for_improvement: 'Mention caching layers like Redis for high-throughput reads.',
-          suggested_improved_answer:
-            'Start with high-level client-server boundaries, describe ORM sessions, and detail database index optimization.',
-        },
-      ],
-      strong_answers: [
-        'Q1: Strong mastery of modular architecture and database connection pooling.',
-        'Clear problem-solving narrative following the STAR framework.',
-      ],
-      weak_answers: ['Could provide deeper metrics on production latency reduction.'],
-      topics_to_revise: ['Redis In-Memory Caching', 'Database Indexing (B-Tree vs Hash)', 'Asynchronous Event Loops'],
-      recommended_next_interview: {
-        job_role: selectedRole,
-        difficulty: 'Advanced',
-        interview_type: 'System Design & Scalability',
-        rationale: 'You demonstrated solid conceptual depth. Advance to distributed system design to test high-concurrency architectures.',
-      },
-      summary_feedback: 'Outstanding interview performance! You communicated technical trade-offs with high clarity.',
-      created_at: new Date().toISOString(),
+    } catch (err) {
+      console.warn('Error completing session:', err)
     }
-    setFinalReport(mockReport)
-    setStage('report')
+  }
+
+  // Helper formatting for seconds to MM:SS
+  const formatTimer = (secs) => {
+    const m = Math.floor(secs / 60)
+    const s = secs % 60
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
   }
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
       {/* =========================================================================
-          VIEW 1: CONFIGURATION SCREEN
+          TOP NAVIGATION HEADER & MODE SWITCHER
          ========================================================================= */}
-      {stage === 'configure' && (
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <SectionHeader
-                title="AI Mock Interview Studio"
-                badge="Real-time Rubric"
-              />
-              <p className="text-xs text-[#A1A1AA] mt-1">
-                Personalized interview simulation tailored to your resume projects, detected skill gaps, and target role.
-              </p>
-            </div>
-
-            {previousSessions.length > 0 && (
-              <div className="text-xs text-[#A1A1AA] bg-[#202020] px-3.5 py-2 rounded-xl border border-[#303030]">
-                Completed Sessions: <strong className="text-white">{previousSessions.length}</strong>
-              </div>
-            )}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[#2A2A2A] pb-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
+              Assessment Studio
+            </span>
+            <span className="text-xs text-[#A1A1AA]">Deterministic Grading &amp; AI Interview</span>
           </div>
+          <h1 className="text-2xl font-black text-white mt-1">Mock Interview &amp; Assessment</h1>
+        </div>
 
-          {/* Configuration Form Card */}
-          <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-6 shadow-xl">
-            {/* 1. Job Role Selection */}
-            <div>
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
-                1. Select Target Job Role
-              </label>
-              <select
-                value={selectedRole}
-                onChange={(e) => setSelectedRole(e.target.value)}
-                className="w-full text-xs bg-[#181818] border border-[#333333] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#FF8C00]"
-              >
-                {JOB_ROLES.map((r) => (
-                  <option key={r} value={r} className="bg-[#181818] text-white">
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </div>
+        {/* Dual Mode Switcher */}
+        <div className="flex items-center bg-[#181818] p-1 rounded-xl border border-[#303030]">
+          <button
+            type="button"
+            onClick={() => setActiveMode('mcq')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeMode === 'mcq'
+                ? 'bg-[#FF8C00] text-black shadow-md'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <CheckSquare className="w-4 h-4" />
+            <span>Mode A: Technical MCQ Assessment</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveMode('ai_interview')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              activeMode === 'ai_interview'
+                ? 'bg-[#FF8C00] text-black shadow-md'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <Bot className="w-4 h-4" />
+            <span>Mode B: AI Mock Interview (Voice &amp; Text)</span>
+          </button>
+        </div>
+      </div>
 
-            {/* 2. Interview Type Grid */}
-            <div>
-              <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
-                2. Interview Type
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {INTERVIEW_TYPES.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setSelectedType(t.id)}
-                    className={`p-4 rounded-xl text-left border transition-all cursor-pointer ${
-                      selectedType === t.id
-                        ? 'border-[#FF8C00] bg-[#FF8C00]/15 shadow-[0_0_12px_rgba(255,140,0,0.15)]'
-                        : 'border-[#303030] hover:border-[#404040] bg-[#181818]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className={`text-xs font-black ${selectedType === t.id ? 'text-[#FF8C00]' : 'text-white'}`}>
-                        {t.name}
-                      </span>
-                      {selectedType === t.id && <CheckCircle2 className="w-4 h-4 text-[#FF8C00]" />}
-                    </div>
-                    <p className="text-[11px] text-[#A1A1AA] leading-relaxed">{t.desc}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 3. Difficulty & Question Count */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-              {/* Difficulty */}
-              <div>
-                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
-                  3. Experience &amp; Difficulty Level
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {DIFFICULTIES.map((d) => (
-                    <button
-                      key={d.id}
-                      type="button"
-                      onClick={() => setSelectedDifficulty(d.id)}
-                      className={`py-3 px-2 rounded-xl text-center border text-xs font-black transition-all cursor-pointer ${
-                        selectedDifficulty === d.id
-                          ? 'border-[#FF8C00] bg-[#FF8C00] text-black shadow-sm'
-                          : 'border-[#303030] bg-[#181818] text-gray-300 hover:border-[#444444]'
-                      }`}
-                    >
-                      {d.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Number of Questions */}
-              <div>
-                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
-                  4. Question Count
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {QUESTION_COUNTS.map((count) => (
-                    <button
-                      key={count}
-                      type="button"
-                      onClick={() => setQuestionCount(count)}
-                      className={`py-3 px-2 rounded-xl text-center border text-xs font-black transition-all cursor-pointer ${
-                        questionCount === count
-                          ? 'border-[#FF8C00] bg-[#FF8C00] text-black shadow-sm'
-                          : 'border-[#303030] bg-[#181818] text-gray-300 hover:border-[#444444]'
-                      }`}
-                    >
-                      {count} Questions
-                      <span className="block text-[10px] font-normal opacity-80 mt-0.5">
-                        {count === 5 ? '~10 mins' : count === 10 ? '~20 mins' : '~35 mins'}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* 5. Resume Personalization Card */}
-            <div className="p-4 bg-[#181818] rounded-xl border border-[#303030] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <FileText className="w-5 h-5 text-[#FF8C00] shrink-0" />
+      {/* =========================================================================
+          MODE A: TECHNICAL MCQ INTERVIEW & ASSESSMENT
+         ========================================================================= */}
+      {activeMode === 'mcq' && (
+        <div className="space-y-6">
+          {/* MCQ STAGE 1: CONFIGURATION */}
+          {mcqStage === 'config' && (
+            <div className="space-y-6">
+              <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-6 shadow-xl">
                 <div>
-                  <h4 className="text-xs font-bold text-white">Resume Context Connected</h4>
-                  <p className="text-[11px] text-[#A1A1AA]">
-                    Questions will automatically reference projects, technical skills, and detected skill gaps.
+                  <h3 className="text-lg font-black text-white flex items-center gap-2">
+                    <Terminal className="w-5 h-5 text-[#FF8C00]" />
+                    Configure Technical MCQ Exam
+                  </h3>
+                  <p className="text-xs text-[#A1A1AA] mt-1">
+                    Select your target engineering track, specific topic, difficulty, and examination mode.
                   </p>
                 </div>
-              </div>
 
-              {userResumes.length > 0 ? (
-                <span className="text-xs font-bold text-[#FF8C00] bg-[#FF8C00]/15 border border-[#FF8C00]/30 px-2.5 py-1 rounded-lg">
-                  {userResumes[0].file_name || 'Active Resume'}
-                </span>
-              ) : (
-                <Link
-                  to="/dashboard/upload-resume"
-                  className="text-xs font-bold text-[#FF8C00] hover:underline shrink-0"
-                >
-                  Attach CV →
-                </Link>
-              )}
-            </div>
-
-            {/* Start CTA */}
-            <div className="pt-4 border-t border-[#2C2C2C] flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-xs text-[#A1A1AA] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#FF8C00]" />
-                <span>Text and voice-enabled • Instant coaching feedback on every answer</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleStartInterview}
-                disabled={isStarting}
-                className="w-full sm:w-auto px-8 py-3 bg-[#FF8C00] hover:bg-[#FFA024] disabled:opacity-50 text-black text-xs font-black rounded-xl flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(255,140,0,0.3)] transition-all cursor-pointer"
-              >
-                {isStarting ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin text-black" />
-                    <span>Generating Tailored Questions...</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4 fill-black text-black" />
-                    <span>Start Interview Simulation</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 2: ACTIVE INTERVIEW SCREEN
-         ========================================================================= */}
-      {stage === 'interview' && currentQuestion && (
-        <div className="space-y-6">
-          {/* Header Bar: Progress & Timer */}
-          <div className="bg-[#202020] rounded-2xl p-4 sm:p-5 border border-[#303030] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5 flex-1 max-w-md">
-              <div className="flex items-center justify-between text-xs font-bold text-white">
-                <span>
-                  Question {currentQuestionNumber} of {totalQuestions}
-                </span>
-                <span className="text-[#FF8C00]">{Math.round((currentQuestionNumber / totalQuestions) * 100)}%</span>
-              </div>
-              <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
-                <div
-                  className="h-full bg-gradient-to-r from-[#FF8C00] to-[#FFA024] rounded-full transition-all duration-500"
-                  style={{ width: `${(currentQuestionNumber / totalQuestions) * 100}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-[#181818] border border-[#303030] rounded-xl text-xs font-mono text-gray-200">
-                <Clock className="w-4 h-4 text-[#FF8C00]" />
-                <span>{formatTime(elapsedSeconds)}</span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setTimerRunning((r) => !r)}
-                className="text-xs text-gray-400 hover:text-white underline cursor-pointer"
-              >
-                {timerRunning ? 'Pause' : 'Resume'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (confirm('Are you sure you want to exit this session? Your answers will be saved.')) {
-                    setStage('configure')
-                  }
-                }}
-                className="px-3 py-1.5 bg-[#282828] hover:bg-[#333333] text-gray-200 text-xs font-semibold rounded-xl cursor-pointer"
-              >
-                Exit
-              </button>
-            </div>
-          </div>
-
-          {/* Question Card */}
-          <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-[#FF8C00]/20 text-[#FF8C00] text-[11px] font-bold border border-[#FF8C00]/30">
-                  {currentQuestion.category || 'Interview Question'}
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-[#252525] border border-[#353535] text-gray-300 text-[10px] font-semibold uppercase">
-                  {currentQuestion.difficulty || selectedDifficulty}
-                </span>
-              </div>
-
-              {/* Audio Read-Aloud Button */}
-              <button
-                type="button"
-                onClick={() => speakQuestion(currentQuestion.question_text)}
-                title="Read aloud question"
-                className={`p-2 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  isSpeakingQuestion
-                    ? 'bg-[#FF8C00] text-black border-[#FF8C00]'
-                    : 'bg-[#181818] hover:bg-[#282828] border-[#333333] text-gray-300'
-                }`}
-              >
-                {isSpeakingQuestion ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                <span className="hidden sm:inline">{isSpeakingQuestion ? 'Stop' : 'Listen'}</span>
-              </button>
-            </div>
-
-            {/* Question Text */}
-            <h2 className="text-base sm:text-lg font-black text-white leading-relaxed">
-              {currentQuestion.question_text}
-            </h2>
-
-            {currentQuestion.key_competencies?.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-[11px] text-[#A1A1AA] font-semibold mr-1">Focus Areas:</span>
-                {currentQuestion.key_competencies.map((comp, idx) => (
-                  <span key={idx} className="px-2 py-0.5 bg-[#181818] border border-[#303030] rounded-md text-[10px] text-gray-300 font-medium">
-                    {comp}
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Follow-up Banner */}
-          {followUpBanner && (
-            <div className="p-4 bg-[#1F1E2A] border border-[#383756] rounded-2xl flex items-start gap-3 shadow-xs">
-              <Sparkles className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
-              <div>
-                <h4 className="text-xs font-bold text-indigo-300">AI Follow-Up Question:</h4>
-                <p className="text-xs text-gray-200 mt-0.5 leading-relaxed">{followUpBanner}</p>
-              </div>
-            </div>
-          )}
-
-          {/* Answer Input Area */}
-          <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                <User className="w-4 h-4 text-[#FF8C00]" /> Your Response
-              </label>
-
-              {/* Speech-to-Text Button */}
-              {speechSupported && (
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    isListening
-                      ? 'bg-rose-600 text-white animate-pulse'
-                      : 'bg-[#181818] hover:bg-[#282828] border border-[#333333] text-gray-300'
-                  }`}
-                >
-                  {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                  <span>{isListening ? 'Stop Recording' : 'Speak Answer (Mic)'}</span>
-                </button>
-              )}
-            </div>
-
-            <textarea
-              rows={6}
-              value={userAnswer}
-              onChange={(e) => setUserAnswer(e.target.value)}
-              disabled={isSubmittingAnswer || latestEvaluation !== null}
-              placeholder="Structure your answer: 1) Core principle/definition, 2) Technical mechanics, 3) Real-world implementation, and 4) Trade-offs..."
-              className="w-full text-xs bg-[#181818] border border-[#333333] rounded-xl p-4 font-normal text-white focus:outline-none focus:border-[#FF8C00] disabled:opacity-75 leading-relaxed"
-            />
-
-            <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
-              <span>{userAnswer.trim().split(/\s+/).filter(Boolean).length} words</span>
-              <span>Tip: Press Ctrl + Enter to submit</span>
-            </div>
-
-            {/* Submit / Next Button Row */}
-            <div className="pt-2 flex justify-end gap-3">
-              {!latestEvaluation ? (
-                <button
-                  type="button"
-                  onClick={handleSubmitAnswer}
-                  disabled={isSubmittingAnswer || !userAnswer.trim()}
-                  className="px-6 py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] disabled:opacity-50 text-black text-xs font-black rounded-xl flex items-center gap-2 shadow-[0_0_12px_rgba(255,140,0,0.3)] transition-colors cursor-pointer"
-                >
-                  {isSubmittingAnswer ? (
-                    <>
-                      <RefreshCw className="w-4 h-4 animate-spin text-black" />
-                      <span>Evaluating with Rubric...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-4 h-4 text-black" />
-                      <span>Submit Answer</span>
-                    </>
-                  )}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleNextQuestion}
-                  className="px-6 py-2.5 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl flex items-center gap-2 shadow-[0_0_12px_rgba(255,140,0,0.3)] transition-colors cursor-pointer"
-                >
-                  <span>{isLastQuestion ? 'Complete Interview & View Report' : 'Next Question'}</span>
-                  <ArrowRight className="w-4 h-4 text-black" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Post-Answer Rubric Feedback Card */}
-          {latestEvaluation && (
-            <div className="bg-[#181818] rounded-2xl p-6 border border-[#303030] shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-[#2C2C2C] pb-3">
-                <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#FF8C00]" />
-                  <h3 className="text-sm font-black text-white">AI Answer Evaluation</h3>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-[#A1A1AA]">Question Score:</span>
-                  <span className="text-lg font-black text-[#FF8C00]">{latestEvaluation.score} / 10</span>
-                </div>
-              </div>
-
-              {/* Multi-Dimensional Rubric Gauges */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-1">
-                <div className="p-2.5 bg-[#202020] border border-[#303030] rounded-xl text-center">
-                  <span className="text-[10px] text-[#A1A1AA] block uppercase font-bold">Technical</span>
-                  <span className="text-sm font-extrabold text-white">{latestEvaluation.technical_score}/10</span>
-                </div>
-                <div className="p-2.5 bg-[#202020] border border-[#303030] rounded-xl text-center">
-                  <span className="text-[10px] text-[#A1A1AA] block uppercase font-bold">Clarity</span>
-                  <span className="text-sm font-extrabold text-white">{latestEvaluation.clarity_score}/10</span>
-                </div>
-                <div className="p-2.5 bg-[#202020] border border-[#303030] rounded-xl text-center">
-                  <span className="text-[10px] text-[#A1A1AA] block uppercase font-bold">Relevance</span>
-                  <span className="text-sm font-extrabold text-white">{latestEvaluation.relevance_score}/10</span>
-                </div>
-                <div className="p-2.5 bg-[#202020] border border-[#303030] rounded-xl text-center">
-                  <span className="text-[10px] text-[#A1A1AA] block uppercase font-bold">Completeness</span>
-                  <span className="text-sm font-extrabold text-white">{latestEvaluation.completeness_score}/10</span>
-                </div>
-              </div>
-
-              <p className="text-xs text-gray-300 leading-relaxed">{latestEvaluation.feedback}</p>
-
-              {/* Strengths & Improvements */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-                <div className="p-3 bg-[#14261C] border border-[#234A34] rounded-xl space-y-1">
-                  <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                    <ThumbsUp className="w-3.5 h-3.5 text-emerald-400" /> Key Strengths:
-                  </span>
-                  <p className="text-xs text-gray-200 leading-relaxed">{latestEvaluation.strengths}</p>
-                </div>
-
-                <div className="p-3 bg-[#2B2314] border border-[#524122] rounded-xl space-y-1">
-                  <span className="text-[11px] font-bold text-[#FF8C00] flex items-center gap-1">
-                    <ThumbsDown className="w-3.5 h-3.5 text-[#FF8C00]" /> Areas for Improvement:
-                  </span>
-                  <p className="text-xs text-gray-200 leading-relaxed">{latestEvaluation.areas_for_improvement}</p>
-                </div>
-              </div>
-
-              {/* Suggested Model Answer */}
-              {latestEvaluation.suggested_improved_answer && (
-                <div className="p-4 bg-[#241A10] border border-[#4D2E0E] rounded-xl space-y-1 mt-2">
-                  <span className="text-xs font-bold text-[#FF8C00] flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5 text-[#FF8C00]" /> Suggested Model Answer (Coaching):
-                  </span>
-                  <p className="text-xs text-gray-200 leading-relaxed italic">
-                    "{latestEvaluation.suggested_improved_answer}"
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 3: FINAL INTERVIEW REPORT SCREEN
-         ========================================================================= */}
-      {stage === 'report' && finalReport && (
-        <div className="space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <SectionHeader
-                title="Mock Interview Audit Report"
-                badge="Completed"
-              />
-              <p className="text-xs text-[#A1A1AA] mt-1">
-                Performance evaluation for <strong className="text-white">{finalReport.job_role}</strong> (
-                {finalReport.difficulty} • {finalReport.interview_type})
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const blob = new Blob([JSON.stringify(finalReport, null, 2)], { type: 'application/json' })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = `Interview_Report_${finalReport.job_role.replace(/\s+/g, '_')}.json`
-                  a.click()
-                }}
-                className="px-4 py-2 bg-[#202020] hover:bg-[#282828] border border-[#303030] hover:border-[#FF8C00] text-gray-200 hover:text-[#FF8C00] text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors"
-              >
-                <Download className="w-4 h-4" /> Export Report (JSON)
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setStage('configure')}
-                className="px-4 py-2 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl flex items-center gap-1.5 shadow-[0_0_12px_rgba(255,140,0,0.25)] transition-all cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4 text-black" /> Practice Another
-              </button>
-            </div>
-          </div>
-
-          {/* Top Score Summary Cards */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Overall Score Circular Gauge */}
-            <div className="bg-[#181818] border border-[#303030] text-white rounded-2xl p-7 shadow-sm flex flex-col items-center justify-center text-center relative overflow-hidden">
-              <div className="relative w-36 h-36 flex items-center justify-center my-2">
-                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
-                  <path
-                    className="text-[#282828]"
-                    strokeWidth="3.4"
-                    stroke="currentColor"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                  <path
-                    stroke="#FF8C00"
-                    strokeDasharray={`${finalReport.overall_score}, 100`}
-                    strokeWidth="3.4"
-                    strokeLinecap="round"
-                    fill="none"
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                  />
-                </svg>
-                <div className="absolute flex flex-col items-center">
-                  <span className="text-3xl font-black text-white">{finalReport.overall_score}</span>
-                  <span className="text-[10px] font-bold text-[#A1A1AA] uppercase tracking-widest mt-0.5">
-                    Overall Score
-                  </span>
-                </div>
-              </div>
-
-              <h3 className="text-base font-bold mt-1 text-white">
-                {finalReport.overall_score >= 80
-                  ? 'Interview Ready!'
-                  : finalReport.overall_score >= 60
-                  ? 'Promising Performance'
-                  : 'Foundational Review Needed'}
-              </h3>
-              <p className="text-xs text-[#A1A1AA] mt-1 max-w-xs">{finalReport.summary_feedback}</p>
-            </div>
-
-            {/* Technical vs Communication Breakdown */}
-            <div className="lg:col-span-2 bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-black text-white mb-1">Core Competency Performance</h3>
-                <p className="text-xs text-[#A1A1AA] mb-6">Aggregated across all answered interview questions</p>
-
-                <div className="space-y-4">
-                  {/* Technical Knowledge */}
+                {/* Role and Topic Selectors */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <div className="flex justify-between items-center text-xs font-semibold mb-1">
-                      <span className="text-gray-200">Technical Knowledge &amp; Problem Solving</span>
-                      <span className="text-white font-bold">{finalReport.technical_knowledge_score}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
-                      <div
-                        className="h-full bg-[#FF8C00] rounded-full transition-all duration-700"
-                        style={{ width: `${finalReport.technical_knowledge_score}%` }}
-                      />
+                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                      1. Target Job Role
+                    </label>
+                    <select
+                      value={mcqRole}
+                      onChange={(e) => setMcqRole(e.target.value)}
+                      className="w-full text-xs bg-[#181818] border border-[#333333] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#FF8C00]"
+                    >
+                      {AVAILABLE_ROLES.map((r) => (
+                        <option key={r} value={r} className="bg-[#181818] text-white">
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                      2. Topic / Subject Focus
+                    </label>
+                    <select
+                      value={mcqTopic}
+                      onChange={(e) => setMcqTopic(e.target.value)}
+                      className="w-full text-xs bg-[#181818] border border-[#333333] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#FF8C00]"
+                    >
+                      {availableTopics.map((t) => (
+                        <option key={t} value={t} className="bg-[#181818] text-white">
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Difficulty Selector */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                    3. Difficulty Level
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {MCQ_DIFFICULTIES.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setMcqDifficulty(d.id)}
+                        className={`p-3.5 rounded-xl text-left border transition-all cursor-pointer ${
+                          mcqDifficulty === d.id
+                            ? 'border-[#FF8C00] bg-[#FF8C00]/15'
+                            : 'border-[#303030] bg-[#181818] hover:border-[#404040]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className={`text-xs font-black ${mcqDifficulty === d.id ? 'text-[#FF8C00]' : 'text-white'}`}>
+                            {d.name}
+                          </span>
+                          {mcqDifficulty === d.id && <CheckCircle2 className="w-4 h-4 text-[#FF8C00]" />}
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA]">{d.desc}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Question Count & Exam Mode */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                      4. Number of Questions
+                    </label>
+                    <div className="grid grid-cols-5 gap-2">
+                      {MCQ_QUESTION_COUNTS.map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          onClick={() => setMcqCount(cnt)}
+                          className={`py-2.5 rounded-xl text-center text-xs font-bold border transition-all cursor-pointer ${
+                            mcqCount === cnt
+                              ? 'border-[#FF8C00] bg-[#FF8C00] text-black font-black'
+                              : 'border-[#303030] bg-[#181818] text-gray-300 hover:border-[#444444]'
+                          }`}
+                        >
+                          {cnt} Qs
+                        </button>
+                      ))}
                     </div>
                   </div>
 
-                  {/* Communication Clarity */}
                   <div>
-                    <div className="flex justify-between items-center text-xs font-semibold mb-1">
-                      <span className="text-gray-200">Communication Clarity &amp; Structure</span>
-                      <span className="text-white font-bold">{finalReport.communication_clarity_score}%</span>
-                    </div>
-                    <div className="w-full h-2 bg-[#121212] rounded-full overflow-hidden border border-[#303030]">
-                      <div
-                        className="h-full bg-emerald-500 rounded-full transition-all duration-700"
-                        style={{ width: `${finalReport.communication_clarity_score}%` }}
-                      />
+                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                      5. Assessment Mode
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setMcqExamMode('exam')}
+                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${
+                          mcqExamMode === 'exam'
+                            ? 'border-[#FF8C00] bg-[#FF8C00]/15'
+                            : 'border-[#303030] bg-[#181818] hover:border-[#404040]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-black text-white">Exam Mode</span>
+                          <ShieldCheck className="w-4 h-4 text-[#FF8C00]" />
+                        </div>
+                        <p className="text-[10px] text-[#A1A1AA]">
+                          Answers withheld until submission. Palette navigation &amp; timer.
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setMcqExamMode('practice')}
+                        className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${
+                          mcqExamMode === 'practice'
+                            ? 'border-[#FF8C00] bg-[#FF8C00]/15'
+                            : 'border-[#303030] bg-[#181818] hover:border-[#404040]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-black text-white">Practice Mode</span>
+                          <HelpCircle className="w-4 h-4 text-emerald-400" />
+                        </div>
+                        <p className="text-[10px] text-[#A1A1AA]">
+                          Instant answer checking &amp; verified explanations after each option.
+                        </p>
+                      </button>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Topics to Revise Chips */}
-              <div className="mt-6 pt-4 border-t border-[#2C2C2C]">
-                <span className="text-xs font-bold text-white uppercase tracking-wider block mb-2">
-                  Key Topics to Revise Before Real Interviews:
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {finalReport.topics_to_revise?.map((t, idx) => (
-                    <span key={idx} className="px-2.5 py-1 bg-[#282012] text-[#FF8C00] border border-[#524122] rounded-lg text-xs font-semibold">
-                      {t}
-                    </span>
-                  ))}
+                {/* Optional Timer Selector */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                    6. Exam Duration (Timer)
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { min: 10, label: '10 Mins' },
+                      { min: 15, label: '15 Mins' },
+                      { min: 30, label: '30 Mins' },
+                      { min: 45, label: '45 Mins' },
+                      { min: 0, label: 'Untimed' }
+                    ].map((tm) => (
+                      <button
+                        key={tm.min}
+                        type="button"
+                        onClick={() => setMcqTimeLimitMinutes(tm.min)}
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          mcqTimeLimitMinutes === tm.min
+                            ? 'border-[#FF8C00] bg-[#FF8C00] text-black font-black'
+                            : 'border-[#303030] bg-[#181818] text-gray-300 hover:border-[#444444]'
+                        }`}
+                      >
+                        {tm.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Question-by-Question Accordion Review */}
-          <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] shadow-sm space-y-4">
-            <h3 className="text-base font-black text-white mb-2">Question-by-Question Audit</h3>
-
-            <div className="space-y-3">
-              {finalReport.questions_feedback?.map((item, idx) => (
-                <div key={idx} className="border border-[#303030] rounded-xl overflow-hidden bg-[#181818]">
+                {/* Start Button */}
+                <div className="pt-2 flex justify-end">
                   <button
                     type="button"
-                    onClick={() => setOpenAccordion(openAccordion === idx ? null : idx)}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-[#202020] transition-colors cursor-pointer"
+                    onClick={handleStartMcq}
+                    disabled={isStartingMcq}
+                    className="flex items-center gap-2 bg-[#FF8C00] text-black font-black text-sm px-8 py-3.5 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-50 shadow-lg shadow-[#FF8C00]/20"
                   >
-                    <div className="flex items-center gap-3">
-                      <span className="w-6 h-6 rounded-full bg-[#FF8C00] text-black text-xs font-black flex items-center justify-center shrink-0">
-                        {item.question_order}
-                      </span>
-                      <div>
-                        <h4 className="text-xs font-bold text-white line-clamp-1">{item.question_text}</h4>
-                        <span className="text-[11px] text-[#A1A1AA] font-medium">Score: {item.score} / 10</span>
-                      </div>
-                    </div>
-                    {openAccordion === idx ? (
-                      <ChevronUp className="w-5 h-5 text-gray-400" />
+                    {isStartingMcq ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        Loading Questions...
+                      </>
                     ) : (
-                      <ChevronDown className="w-5 h-5 text-gray-400" />
+                      <>
+                        <Play className="w-4 h-4 fill-black" />
+                        Start MCQ Assessment
+                      </>
                     )}
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
 
-                  {openAccordion === idx && (
-                    <div className="p-4 pt-0 space-y-3 border-t border-[#2C2C2C] bg-[#141414]">
-                      <div>
-                        <span className="text-[11px] font-bold text-gray-400 block uppercase mb-1">Your Answer:</span>
-                        <p className="text-xs text-gray-200 bg-[#1A1A1A] p-3 rounded-lg border border-[#303030] leading-relaxed italic">
-                          "{item.user_answer}"
-                        </p>
-                      </div>
+          {/* MCQ STAGE 2: ACTIVE EXAMINATION INTERFACE */}
+          {mcqStage === 'exam' && mcqQuestions.length > 0 && (
+            <div className="space-y-6">
+              {/* Top Banner: Status, Timers & Controls */}
+              <div className="bg-[#202020] rounded-2xl p-4 sm:p-5 border border-[#303030] flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-black px-3 py-1 rounded-lg bg-[#FF8C00]/15 text-[#FF8C00] border border-[#FF8C00]/30">
+                    {mcqRole}
+                  </span>
+                  <span className="text-xs text-gray-300 font-bold">
+                    {mcqQuestions[currentMcqIndex]?.topic}
+                  </span>
+                  <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#181818] text-gray-400 border border-[#303030]">
+                    {mcqQuestions[currentMcqIndex]?.difficulty}
+                  </span>
+                </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        <div className="bg-[#14261C] p-2.5 rounded-lg border border-[#234A34]">
-                          <strong className="text-emerald-400 font-bold block mb-0.5">Strengths:</strong>
-                          <p className="text-gray-200 leading-relaxed">{item.strengths}</p>
-                        </div>
-                        <div className="bg-[#2B2314] p-2.5 rounded-lg border border-[#524122]">
-                          <strong className="text-[#FF8C00] font-bold block mb-0.5">Room to Grow:</strong>
-                          <p className="text-gray-200 leading-relaxed">{item.areas_for_improvement}</p>
-                        </div>
-                      </div>
+                {/* Timer or Untimed indicator */}
+                <div className="flex items-center gap-3">
+                  {mcqTimeLimitMinutes > 0 ? (
+                    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-black ${
+                      mcqSecondsLeft < 120
+                        ? 'bg-rose-500/20 border-rose-500/50 text-rose-400 animate-pulse'
+                        : 'bg-[#181818] border-[#333333] text-white'
+                    }`}>
+                      <Clock className="w-4 h-4 text-[#FF8C00]" />
+                      <span>{formatTimer(mcqSecondsLeft)}</span>
+                    </div>
+                  ) : (
+                    <div className="text-xs text-[#A1A1AA] bg-[#181818] px-3 py-1.5 rounded-xl border border-[#333333]">
+                      Untimed Mode
+                    </div>
+                  )}
 
-                      {item.suggested_improved_answer && (
-                        <div className="p-3 bg-[#241A10] border border-[#4D2E0E] rounded-lg text-xs space-y-1">
-                          <strong className="text-[#FF8C00] font-bold block">Suggested Model Answer:</strong>
-                          <p className="text-gray-200 leading-relaxed">{item.suggested_improved_answer}</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowSubmitConfirmModal(true)}
+                    className="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer"
+                  >
+                    Finish &amp; Submit
+                  </button>
+                </div>
+              </div>
+
+              {/* Main Examination Grid: Question Box (Left) + Question Palette (Right) */}
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                {/* Main Question Card */}
+                <div className="lg:col-span-3 bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-6">
+                  {/* Question Header */}
+                  <div className="flex items-center justify-between border-b border-[#303030] pb-4">
+                    <span className="text-xs font-bold text-gray-400">
+                      Question {currentMcqIndex + 1} of {mcqQuestions.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const qId = mcqQuestions[currentMcqIndex].id
+                        setMcqMarkedForReview((prev) => ({
+                          ...prev,
+                          [qId]: !prev[qId]
+                        }))
+                      }}
+                      className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
+                        mcqMarkedForReview[mcqQuestions[currentMcqIndex]?.id]
+                          ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+                          : 'bg-[#181818] text-gray-400 border-[#333333] hover:text-white'
+                      }`}
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                      {mcqMarkedForReview[mcqQuestions[currentMcqIndex]?.id] ? 'Marked for Review' : 'Mark for Review'}
+                    </button>
+                  </div>
+
+                  {/* Question Text (with Code Snippet support) */}
+                  <div className="space-y-3">
+                    <div className="text-sm sm:text-base font-semibold text-white leading-relaxed whitespace-pre-line">
+                      {mcqQuestions[currentMcqIndex]?.question}
+                    </div>
+                  </div>
+
+                  {/* 4 Options Grid */}
+                  <div className="space-y-3 pt-2">
+                    {['A', 'B', 'C', 'D'].map((optKey) => {
+                      const optText = mcqQuestions[currentMcqIndex]?.options?.[optKey]
+                      if (!optText) return null
+                      const currentQId = mcqQuestions[currentMcqIndex].id
+                      const isSelected = mcqUserAnswers[currentQId] === optKey
+
+                      return (
+                        <button
+                          key={optKey}
+                          type="button"
+                          onClick={() => {
+                            setMcqUserAnswers((prev) => ({
+                              ...prev,
+                              [currentQId]: optKey
+                            }))
+                          }}
+                          className={`w-full p-4 rounded-xl text-left border transition-all cursor-pointer flex items-start gap-3.5 ${
+                            isSelected
+                              ? 'border-[#FF8C00] bg-[#FF8C00]/15 shadow-[0_0_12px_rgba(255,140,0,0.15)]'
+                              : 'border-[#303030] bg-[#181818] hover:border-[#444444]'
+                          }`}
+                        >
+                          <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
+                            isSelected
+                              ? 'bg-[#FF8C00] text-black'
+                              : 'bg-[#252525] text-gray-300'
+                          }`}>
+                            {optKey}
+                          </div>
+                          <span className={`text-xs sm:text-sm font-medium pt-0.5 leading-relaxed ${
+                            isSelected ? 'text-white font-semibold' : 'text-gray-300'
+                          }`}>
+                            {optText}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* Practice Mode Instant Explanation Banner */}
+                  {mcqExamMode === 'practice' && (
+                    <div className="pt-2">
+                      {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id] ? (
+                        <div className={`p-4 rounded-xl border space-y-2 ${
+                          mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.is_correct
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                        }`}>
+                          <div className="flex items-center gap-2 font-black text-xs">
+                            {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.is_correct ? (
+                              <>
+                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                <span>Correct Answer! (Option {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.correct_answer})</span>
+                              </>
+                            ) : (
+                              <>
+                                <AlertCircle className="w-4 h-4 text-rose-400" />
+                                <span>Incorrect. Correct is Option {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.correct_answer}</span>
+                              </>
+                            )}
+                          </div>
+                          <p className="text-xs text-gray-200 leading-relaxed font-normal">
+                            {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.explanation}
+                          </p>
                         </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!mcqUserAnswers[mcqQuestions[currentMcqIndex]?.id] || isCheckingSingle}
+                          onClick={() => {
+                            const qId = mcqQuestions[currentMcqIndex].id
+                            handleCheckPracticeQuestion(qId, mcqUserAnswers[qId])
+                          }}
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all cursor-pointer disabled:opacity-40"
+                        >
+                          {isCheckingSingle ? 'Verifying...' : 'Check Answer & Explanation'}
+                        </button>
                       )}
                     </div>
                   )}
-                </div>
-              ))}
-            </div>
-          </div>
 
-          {/* Recommended Next Interview Card */}
-          {finalReport.recommended_next_interview && (
-            <div className="bg-gradient-to-r from-[#241A10] to-[#1E1E1E] border border-[#4D2E0E] text-white rounded-2xl p-6 sm:p-7 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-[#FF8C00] uppercase tracking-widest flex items-center gap-1.5">
-                  <Target className="w-4 h-4" /> Recommended Next Practice Session
-                </span>
-                <h3 className="text-base font-black text-white">
-                  {finalReport.recommended_next_interview.interview_type} (
-                  {finalReport.recommended_next_interview.difficulty})
+                  {/* Navigation & Action Buttons */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#303030]">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={currentMcqIndex === 0}
+                        onClick={() => setCurrentMcqIndex((p) => p - 1)}
+                        className="px-4 py-2.5 rounded-xl border border-[#333333] bg-[#181818] text-xs font-bold text-gray-300 hover:text-white hover:border-[#444444] transition-all cursor-pointer disabled:opacity-30"
+                      >
+                        Previous
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const qId = mcqQuestions[currentMcqIndex].id
+                          setMcqUserAnswers((prev) => {
+                            const copy = { ...prev }
+                            delete copy[qId]
+                            return copy
+                          })
+                        }}
+                        className="px-3.5 py-2.5 rounded-xl border border-[#333333] bg-[#181818] text-xs text-gray-400 hover:text-rose-400 transition-all cursor-pointer"
+                      >
+                        Clear Choice
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {currentMcqIndex < mcqQuestions.length - 1 ? (
+                        <button
+                          type="button"
+                          onClick={() => setCurrentMcqIndex((p) => p + 1)}
+                          className="px-6 py-2.5 rounded-xl bg-[#FF8C00] text-black text-xs font-black hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                        >
+                          Next Question
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setShowSubmitConfirmModal(true)}
+                          className="px-6 py-2.5 rounded-xl bg-emerald-500 text-black text-xs font-black hover:bg-emerald-400 transition-all cursor-pointer shadow-md"
+                        >
+                          Review &amp; Submit
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Question Navigation Palette (Right Column) */}
+                <div className="bg-[#202020] rounded-2xl p-5 border border-[#303030] space-y-4 h-fit">
+                  <div className="flex items-center justify-between border-b border-[#303030] pb-3">
+                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Question Palette</h4>
+                    <span className="text-[11px] text-gray-400 font-bold">
+                      {Object.keys(mcqUserAnswers).length}/{mcqQuestions.length} Done
+                    </span>
+                  </div>
+
+                  {/* Grid of question numbers */}
+                  <div className="grid grid-cols-5 gap-2">
+                    {mcqQuestions.map((q, idx) => {
+                      const isAnswered = Boolean(mcqUserAnswers[q.id])
+                      const isMarked = Boolean(mcqMarkedForReview[q.id])
+                      const isCurrent = idx === currentMcqIndex
+
+                      let btnStyle = 'bg-[#181818] text-gray-400 border-[#303030]'
+                      if (isMarked) {
+                        btnStyle = 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                      } else if (isAnswered) {
+                        btnStyle = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                      }
+
+                      if (isCurrent) {
+                        btnStyle += ' ring-2 ring-[#FF8C00] font-black text-white'
+                      }
+
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => setCurrentMcqIndex(idx)}
+                          className={`h-9 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center ${btnStyle}`}
+                        >
+                          {idx + 1}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {/* Palette Status Legend */}
+                  <div className="pt-3 border-t border-[#303030] space-y-1.5 text-[11px] text-gray-400">
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40" />
+                      <span>Answered</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded bg-[#181818] border border-[#303030]" />
+                      <span>Unanswered</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded bg-amber-500/20 border border-amber-500/50" />
+                      <span>Marked for Review</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-3 h-3 rounded border-2 border-[#FF8C00]" />
+                      <span>Current</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Submit Confirmation Modal */}
+              {showSubmitConfirmModal && (
+                <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+                  <div className="bg-[#202020] border border-[#333333] rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+                    <h3 className="text-base font-black text-white">Confirm Exam Submission</h3>
+                    <div className="bg-[#181818] p-4 rounded-xl border border-[#303030] space-y-2 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Total Questions:</span>
+                        <span className="font-bold text-white">{mcqQuestions.length}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Answered:</span>
+                        <span className="font-bold text-emerald-400">{Object.keys(mcqUserAnswers).length}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Unanswered:</span>
+                        <span className="font-bold text-rose-400">
+                          {mcqQuestions.length - Object.keys(mcqUserAnswers).length}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-400">Marked for Review:</span>
+                        <span className="font-bold text-amber-400">
+                          {Object.values(mcqMarkedForReview).filter(Boolean).length}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Are you sure you want to finalize your submission? Your score and verified answer explanations will be generated immediately.
+                    </p>
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowSubmitConfirmModal(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-gray-300 hover:text-white transition-all cursor-pointer"
+                      >
+                        Keep Answering
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSubmittingMcq}
+                        onClick={handleSubmitMcq}
+                        className="bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black px-6 py-2.5 rounded-xl transition-all cursor-pointer shadow-md disabled:opacity-50"
+                      >
+                        {isSubmittingMcq ? 'Grading...' : 'Yes, Submit Now'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* MCQ STAGE 3: RESULTS & COMPREHENSIVE AUDIT REPORT */}
+          {mcqStage === 'results' && mcqResults && (
+            <div className="space-y-6">
+              {/* Score Hero Card */}
+              <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-6 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#303030] pb-6">
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
+                      Assessment Report
+                    </span>
+                    <h2 className="text-2xl font-black text-white mt-1.5">
+                      {mcqResults.job_role} Technical Exam
+                    </h2>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Deterministic server-side grading. Tested on {mcqResults.total_questions} questions across core competency tracks.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <div className="text-right">
+                      <div className="text-3xl font-black text-white">
+                        {mcqResults.score_percentage}%
+                      </div>
+                      <div className="text-[11px] text-gray-400">Final Score</div>
+                    </div>
+                    <div className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider ${
+                      mcqResults.passed
+                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                    }`}>
+                      {mcqResults.passed ? 'PASSED' : 'NEEDS REVISION'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Performance Stat Pills */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030]">
+                    <div className="text-xs text-gray-400">Total Questions</div>
+                    <div className="text-xl font-black text-white mt-1">{mcqResults.total_questions}</div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030]">
+                    <div className="text-xs text-emerald-400">Correct Answers</div>
+                    <div className="text-xl font-black text-emerald-400 mt-1">{mcqResults.correct_answers}</div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030]">
+                    <div className="text-xs text-rose-400">Incorrect Answers</div>
+                    <div className="text-xl font-black text-rose-400 mt-1">{mcqResults.incorrect_answers}</div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030]">
+                    <div className="text-xs text-gray-400">Unanswered</div>
+                    <div className="text-xl font-black text-gray-300 mt-1">{mcqResults.unanswered_questions}</div>
+                  </div>
+                </div>
+
+                {/* Topic Breakdown Bars */}
+                {mcqResults.topic_performance && Object.keys(mcqResults.topic_performance).length > 0 && (
+                  <div className="space-y-3 pt-2">
+                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Topic Mastery Breakdown</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {Object.entries(mcqResults.topic_performance).map(([topName, stats]) => {
+                        const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0
+                        return (
+                          <div key={topName} className="p-3.5 rounded-xl bg-[#181818] border border-[#303030] space-y-1.5">
+                            <div className="flex justify-between text-xs">
+                              <span className="font-bold text-white">{topName}</span>
+                              <span className="font-bold text-[#FF8C00]">{stats.correct}/{stats.total} ({pct}%)</span>
+                            </div>
+                            <div className="w-full h-1.5 rounded-full bg-[#252525] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full transition-all duration-500 ${
+                                  pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                                }`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Actionable Recommendations */}
+                {mcqResults.recommendations && mcqResults.recommendations.length > 0 && (
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030] space-y-2">
+                    <h4 className="text-xs font-black text-[#FF8C00] uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Personalized Action Items
+                    </h4>
+                    <ul className="space-y-1 text-xs text-gray-300">
+                      {mcqResults.recommendations.map((rec, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="text-[#FF8C00] font-bold">•</span>
+                          <span>{rec}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Reset / Retake Button */}
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMcqStage('config')
+                      setMcqResults(null)
+                    }}
+                    className="flex items-center gap-2 bg-[#FF8C00] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Configure New MCQ Test
+                  </button>
+                </div>
+              </div>
+
+              {/* Comprehensive Question Review Accordion */}
+              <div className="bg-[#202020] rounded-2xl p-6 border border-[#303030] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#303030] pb-4">
+                  <div>
+                    <h3 className="text-sm font-black text-white">Question-by-Question Solution Review</h3>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Review all questions, your submitted options, and verified technical explanations.
+                    </p>
+                  </div>
+
+                  {/* Filter Pills */}
+                  <div className="flex items-center gap-1.5 bg-[#181818] p-1 rounded-xl border border-[#303030]">
+                    {[
+                      { id: 'all', label: 'All' },
+                      { id: 'incorrect', label: 'Incorrect' },
+                      { id: 'correct', label: 'Correct' }
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setReviewFilter(f.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          reviewFilter === f.id
+                            ? 'bg-[#FF8C00] text-black'
+                            : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Questions List */}
+                <div className="space-y-4 pt-2">
+                  {mcqResults.questions_review
+                    .filter((q) => {
+                      if (reviewFilter === 'incorrect') return !q.is_correct
+                      if (reviewFilter === 'correct') return q.is_correct
+                      return true
+                    })
+                    .map((q, idx) => (
+                      <div
+                        key={q.id}
+                        className={`p-5 rounded-xl border space-y-4 ${
+                          q.is_correct
+                            ? 'bg-[#181818] border-emerald-500/30'
+                            : q.status === 'unanswered'
+                            ? 'bg-[#181818] border-gray-700'
+                            : 'bg-[#181818] border-rose-500/30'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-black text-[#FF8C00]">Q{idx + 1}</span>
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-[#252525] text-gray-300 font-bold">
+                                {q.topic}
+                              </span>
+                            </div>
+                            <div className="text-xs sm:text-sm font-semibold text-white whitespace-pre-line pt-1">
+                              {q.question}
+                            </div>
+                          </div>
+
+                          <div className={`px-2.5 py-1 rounded text-xs font-black shrink-0 ${
+                            q.is_correct
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                              : q.status === 'unanswered'
+                              ? 'bg-gray-700 text-gray-300'
+                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                          }`}>
+                            {q.is_correct ? 'Correct' : q.status === 'unanswered' ? 'Unanswered' : 'Incorrect'}
+                          </div>
+                        </div>
+
+                        {/* Options View */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          {['A', 'B', 'C', 'D'].map((k) => {
+                            const optText = q.options?.[k]
+                            if (!optText) return null
+                            const isUserChoice = q.submitted_answer === k
+                            const isCorrectChoice = q.correct_answer === k
+
+                            let cardClass = 'bg-[#202020] border-[#303030] text-gray-300'
+                            if (isCorrectChoice) {
+                              cardClass = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-bold'
+                            } else if (isUserChoice && !q.is_correct) {
+                              cardClass = 'bg-rose-500/15 border-rose-500/50 text-rose-300 line-through'
+                            }
+
+                            return (
+                              <div
+                                key={k}
+                                className={`p-2.5 rounded-lg border flex items-center gap-2.5 ${cardClass}`}
+                              >
+                                <span className="w-5 h-5 rounded flex items-center justify-center bg-black/40 text-[10px] font-black shrink-0">
+                                  {k}
+                                </span>
+                                <span className="leading-snug">{optText}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        {/* Explanation */}
+                        <div className="p-3 rounded-lg bg-[#222222] border border-[#333333] space-y-1 text-xs">
+                          <span className="font-bold text-[#FF8C00]">Technical Explanation:</span>
+                          <p className="text-gray-300 leading-relaxed font-normal">{q.explanation}</p>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================================================
+          MODE B: CONVERSATIONAL AI MOCK INTERVIEW (TEXT AND VOICE)
+         ========================================================================= */}
+      {activeMode === 'ai_interview' && (
+        <div className="space-y-6">
+          {/* AI STAGE 1: CONFIGURATION */}
+          {aiStage === 'config' && (
+            <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-6 shadow-xl">
+              <div>
+                <h3 className="text-lg font-black text-white flex items-center gap-2">
+                  <Bot className="w-5 h-5 text-[#FF8C00]" />
+                  Configure Conversational AI Interview
                 </h3>
-                <p className="text-xs text-[#D1D5DB] max-w-xl leading-relaxed">
-                  {finalReport.recommended_next_interview.rationale}
+                <p className="text-xs text-[#A1A1AA] mt-1">
+                  Interactive dialogue with an AI interviewer. Supports speech-to-text voice answering and spoken interviewer audio.
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDifficulty(finalReport.recommended_next_interview.difficulty || 'Intermediate')
-                  setStage('configure')
-                }}
-                className="px-6 py-3 bg-[#FF8C00] hover:bg-[#FFA024] text-black text-xs font-black rounded-xl shrink-0 shadow-[0_0_15px_rgba(255,140,0,0.3)] transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <span>Schedule This Session →</span>
-              </button>
+              {/* Role Selection */}
+              <div>
+                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                  1. Target Job Role
+                </label>
+                <select
+                  value={aiRole}
+                  onChange={(e) => setAiRole(e.target.value)}
+                  className="w-full text-xs bg-[#181818] border border-[#333333] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#FF8C00]"
+                >
+                  {AVAILABLE_ROLES.map((r) => (
+                    <option key={r} value={r} className="bg-[#181818] text-white">
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Interview Type */}
+              <div>
+                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                  2. Interview Type
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {INTERVIEW_TYPES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setAiType(t.id)}
+                      className={`p-3.5 rounded-xl text-left border transition-all cursor-pointer ${
+                        aiType === t.id
+                          ? 'border-[#FF8C00] bg-[#FF8C00]/15'
+                          : 'border-[#303030] bg-[#181818] hover:border-[#404040]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className={`text-xs font-black ${aiType === t.id ? 'text-[#FF8C00]' : 'text-white'}`}>
+                          {t.name}
+                        </span>
+                        {aiType === t.id && <CheckCircle2 className="w-4 h-4 text-[#FF8C00]" />}
+                      </div>
+                      <p className="text-[11px] text-[#A1A1AA]">{t.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Difficulty & Count */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                    3. Difficulty
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {AI_DIFFICULTIES.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setAiDifficulty(d.id)}
+                        className={`py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          aiDifficulty === d.id
+                            ? 'border-[#FF8C00] bg-[#FF8C00] text-black font-black'
+                            : 'border-[#303030] bg-[#181818] text-gray-300 hover:border-[#444444]'
+                        }`}
+                      >
+                        {d.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                    4. Question Count
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {AI_QUESTION_COUNTS.map((cnt) => (
+                      <button
+                        key={cnt}
+                        type="button"
+                        onClick={() => setAiQuestionCount(cnt)}
+                        className={`py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                          aiQuestionCount === cnt
+                            ? 'border-[#FF8C00] bg-[#FF8C00] text-black font-black'
+                            : 'border-[#303030] bg-[#181818] text-gray-300 hover:border-[#444444]'
+                        }`}
+                      >
+                        {cnt} Questions
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Resume Context */}
+              <div className="p-4 bg-[#181818] rounded-xl border border-[#303030] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <FileText className="w-5 h-5 text-[#FF8C00] shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-white">Tailored to Your Resume</h4>
+                    <p className="text-[11px] text-[#A1A1AA]">
+                      AI questions probe your actual projects, frameworks, and skill gaps.
+                    </p>
+                  </div>
+                </div>
+                {userResumes.length > 0 && (
+                  <span className="text-xs font-bold text-[#FF8C00] bg-[#FF8C00]/15 border border-[#FF8C00]/30 px-3 py-1 rounded-lg">
+                    {userResumes[0].file_name || 'Active Resume Connected'}
+                  </span>
+                )}
+              </div>
+
+              {/* Start Button */}
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleStartAiInterview}
+                  disabled={isStartingAi}
+                  className="flex items-center gap-2 bg-[#FF8C00] text-black font-black text-sm px-8 py-3.5 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-50 shadow-lg shadow-[#FF8C00]/20"
+                >
+                  {isStartingAi ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      Initializing AI Interviewer...
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 fill-black" />
+                      Start Conversational Interview
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* AI STAGE 2: ACTIVE CONVERSATION SCREEN */}
+          {aiStage === 'interview' && currentAiQuestion && (
+            <div className="space-y-6">
+              {/* Question Card */}
+              <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-5 shadow-xl">
+                <div className="flex items-center justify-between border-b border-[#303030] pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-xs font-black px-2.5 py-1 rounded bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
+                      Question {currentAiQuestionNumber} of {totalAiQuestions}
+                    </span>
+                    <span className="text-xs font-bold text-gray-300">
+                      {currentAiQuestion.category || 'Technical Evaluation'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakQuestion(currentAiQuestion.question_text)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        isPlayingAudio
+                          ? 'bg-[#FF8C00] text-black border-[#FF8C00]'
+                          : 'bg-[#181818] text-gray-300 border-[#333333] hover:text-white'
+                      }`}
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      <span>{isPlayingAudio ? 'Speaking...' : 'Listen Question'}</span>
+                    </button>
+
+                    <div className="text-xs text-gray-400 bg-[#181818] px-3 py-1.5 rounded-xl border border-[#333333]">
+                      <Clock className="w-3.5 h-3.5 inline mr-1 text-[#FF8C00]" />
+                      {formatTimer(aiElapsedSeconds)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Question Prompt */}
+                <div className="text-base sm:text-lg font-semibold text-white leading-relaxed">
+                  {currentAiQuestion.question_text}
+                </div>
+
+                {/* Follow-up question banner if present */}
+                {aiFollowUpBanner && (
+                  <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
+                    <HelpCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="block font-bold">Interviewer Follow-up:</strong>
+                      {aiFollowUpBanner}
+                    </div>
+                  </div>
+                )}
+
+                {/* Answer Input Area (Text + Voice Recording) */}
+                <div className="space-y-3 pt-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-gray-300 uppercase tracking-wider">
+                      Your Answer
+                    </label>
+
+                    {/* Microphone Voice Answering Button */}
+                    <button
+                      type="button"
+                      onClick={handleToggleVoiceRecording}
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                        isRecordingVoice
+                          ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
+                          : 'bg-[#181818] text-gray-300 border-[#333333] hover:text-white hover:border-[#FF8C00]'
+                      }`}
+                    >
+                      {isRecordingVoice ? (
+                        <>
+                          <MicOff className="w-3.5 h-3.5" />
+                          <span>Stop Recording</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="w-3.5 h-3.5 text-[#FF8C00]" />
+                          <span>Speak Answer (Whisper STT)</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {isTranscribingVoice && (
+                    <div className="text-xs text-[#FF8C00] flex items-center gap-2">
+                      <RefreshCw className="w-3 h-3 animate-spin" />
+                      Transcribing speech with Whisper Small...
+                    </div>
+                  )}
+
+                  <textarea
+                    rows={6}
+                    value={aiUserAnswer}
+                    onChange={(e) => setAiUserAnswer(e.target.value)}
+                    placeholder="Type your structured technical answer or click 'Speak Answer' to talk into your microphone..."
+                    disabled={isSubmittingAiAnswer || aiLatestEvaluation !== null}
+                    className="w-full text-xs sm:text-sm bg-[#181818] border border-[#333333] rounded-xl p-4 text-white focus:outline-none focus:border-[#FF8C00] leading-relaxed disabled:opacity-60"
+                  />
+
+                  {/* Submission and Evaluation Controls */}
+                  <div className="flex items-center justify-end gap-3 pt-2">
+                    {!aiLatestEvaluation ? (
+                      <button
+                        type="button"
+                        disabled={!aiUserAnswer.trim() || isSubmittingAiAnswer}
+                        onClick={handleSubmitAiAnswer}
+                        className="flex items-center gap-2 bg-[#FF8C00] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-40 shadow-md"
+                      >
+                        {isSubmittingAiAnswer ? (
+                          <>
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                            Evaluating Rubric...
+                          </>
+                        ) : (
+                          <>
+                            <Send className="w-4 h-4" />
+                            Submit Answer
+                          </>
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleNextAiQuestion}
+                        className="flex items-center gap-2 bg-[#FF8C00] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                      >
+                        {isLastAiQuestion ? 'Finish & Generate Report' : 'Next Question'}
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Rubric Feedback Card */}
+                {aiLatestEvaluation && (
+                  <div className="mt-6 p-5 rounded-2xl bg-[#181818] border border-[#333333] space-y-4">
+                    <div className="flex items-center justify-between border-b border-[#282828] pb-3">
+                      <div className="flex items-center gap-2">
+                        <Award className="w-4 h-4 text-[#FF8C00]" />
+                        <h4 className="text-xs font-black text-white uppercase tracking-wider">Evaluation &amp; Rubric Feedback</h4>
+                      </div>
+                      <div className="text-sm font-black text-[#FF8C00]">
+                        Score: {aiLatestEvaluation.score} / 10
+                      </div>
+                    </div>
+
+                    {/* Breakdown bars */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div className="p-2.5 rounded-lg bg-[#202020] border border-[#2A2A2A]">
+                        <span className="text-gray-400">Technical:</span>
+                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.technical_score}/10</div>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#202020] border border-[#2A2A2A]">
+                        <span className="text-gray-400">Clarity:</span>
+                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.clarity_score}/10</div>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#202020] border border-[#2A2A2A]">
+                        <span className="text-gray-400">Relevance:</span>
+                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.relevance_score}/10</div>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-[#202020] border border-[#2A2A2A]">
+                        <span className="text-gray-400">Completeness:</span>
+                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.completeness_score}/10</div>
+                      </div>
+                    </div>
+
+                    {/* Strengths & Improvements */}
+                    <div className="space-y-2 text-xs">
+                      {aiLatestEvaluation.strengths && (
+                        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+                          <strong className="block font-bold mb-0.5">Key Strengths:</strong>
+                          {aiLatestEvaluation.strengths}
+                        </div>
+                      )}
+                      {aiLatestEvaluation.areas_for_improvement && (
+                        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300">
+                          <strong className="block font-bold mb-0.5">Areas for Improvement:</strong>
+                          {aiLatestEvaluation.areas_for_improvement}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Model Answer */}
+                    {aiLatestEvaluation.suggested_improved_answer && (
+                      <div className="p-3 rounded-lg bg-[#222222] border border-[#333333] space-y-1 text-xs">
+                        <strong className="block text-[#FF8C00] font-bold">Model Ideal Answer:</strong>
+                        <p className="text-gray-300 leading-relaxed">{aiLatestEvaluation.suggested_improved_answer}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* AI STAGE 3: FINAL AUDIT REPORT */}
+          {aiStage === 'report' && aiFinalReport && (
+            <div className="space-y-6">
+              <div className="bg-[#202020] rounded-2xl p-6 sm:p-8 border border-[#303030] space-y-6 shadow-xl">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#303030] pb-6">
+                  <div>
+                    <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#FF8C00]/20 text-[#FF8C00] border border-[#FF8C00]/30">
+                      Interview Performance Audit
+                    </span>
+                    <h2 className="text-2xl font-black text-white mt-1.5">{aiFinalReport.job_role} Interview</h2>
+                    <p className="text-xs text-[#A1A1AA]">
+                      Concluded {aiFinalReport.total_questions} questions in {Math.round(aiFinalReport.duration_seconds / 60)} minutes.
+                    </p>
+                  </div>
+
+                  <div className="text-right">
+                    <div className="text-3xl font-black text-white">{aiFinalReport.overall_score}%</div>
+                    <div className="text-[11px] text-[#FF8C00] font-bold">Overall Candidate Score</div>
+                  </div>
+                </div>
+
+                {/* Score Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030]">
+                    <span className="text-xs text-gray-400">Technical Knowledge Accuracy</span>
+                    <div className="text-xl font-black text-white mt-1">
+                      {aiFinalReport.technical_knowledge_score}%
+                    </div>
+                  </div>
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030]">
+                    <span className="text-xs text-gray-400">Communication &amp; Clarity</span>
+                    <div className="text-xl font-black text-white mt-1">
+                      {aiFinalReport.communication_clarity_score}%
+                    </div>
+                  </div>
+                </div>
+
+                {/* Summary Feedback */}
+                {aiFinalReport.summary_feedback && (
+                  <div className="p-4 rounded-xl bg-[#181818] border border-[#303030] space-y-1.5 text-xs text-gray-300">
+                    <h4 className="font-black text-[#FF8C00] uppercase tracking-wider">Overall Feedback</h4>
+                    <p className="leading-relaxed">{aiFinalReport.summary_feedback}</p>
+                  </div>
+                )}
+
+                {/* Reset Button */}
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiStage('config')
+                      setAiFinalReport(null)
+                    }}
+                    className="flex items-center gap-2 bg-[#FF8C00] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Start Another Interview
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

@@ -16,11 +16,19 @@ import httpx
 from app.config import settings
 from app.services.supabase_service import supabase_service, FAST_CONNECT_TIMEOUT
 from app.services.job_roles_catalog import get_role_by_slug, CURATED_JOB_ROLES
+from app.services.mcq_bank import (
+    VERIFIED_MCQ_BANK,
+    get_mcq_questions,
+    score_mcq_submission,
+    get_available_mcq_roles,
+    get_topics_for_role
+)
 
 # In-memory storage for offline / sandboxed environments
 _LOCAL_INTERVIEW_SESSIONS_DB: Dict[str, Dict[str, Any]] = {}
 _LOCAL_INTERVIEW_QUESTIONS_DB: Dict[str, List[Dict[str, Any]]] = {}
 _LOCAL_INTERVIEW_ANSWERS_DB: Dict[str, List[Dict[str, Any]]] = {}
+_LOCAL_MCQ_ATTEMPTS_DB: Dict[str, Dict[str, Any]] = {}
 
 # Question Banks & Templates for Entry-Level Tech Roles
 TECHNICAL_QUESTION_BANK: Dict[str, Dict[str, List[Dict[str, Any]]]] = {
@@ -324,56 +332,105 @@ class MockInterviewService:
         - Clarity
         - Completeness
         - Problem-solving approach
+        Evaluates semantic alignment with expected answers and key competencies
+        without penalizing concise, technically accurate answers.
         """
         cleaned_answer = student_answer.strip()
-        word_count = len(cleaned_answer.split())
+        words = re.findall(r"\b[a-zA-Z0-9_']+\b", cleaned_answer)
+        word_count = len(words)
         question_text = question_dict.get("question_text", "")
         expected = question_dict.get("expected_answer", "")
         competencies = question_dict.get("key_competencies", [])
-
-        # Heuristic / Rule-Based Rubric Baseline
-        tech_score = 6.0
-        clarity_score = 6.0
-        relevance_score = 6.0
-        completeness_score = 6.0
-
-        matched_comps = []
         lower_ans = cleaned_answer.lower()
+
+        # 1. Handle empty / trivial / evasion responses
+        evasions = {"idk", "i don't know", "i dont know", "no idea", "skip", "pass", "nothing", "na", "n/a", "dont know", "not sure", "none"}
+        is_evasion = lower_ans in evasions or word_count < 3 or (word_count < 5 and any(ev in lower_ans for ev in evasions))
+
+        if is_evasion:
+            return {
+                "score": 1.0,
+                "technical_score": 1.0,
+                "clarity_score": 2.0,
+                "relevance_score": 1.0,
+                "completeness_score": 1.0,
+                "feedback": "No substantive technical response was provided. Take time to describe the underlying concept, mechanics, and real-world application.",
+                "strengths": "Acknowledged the question prompt.",
+                "areas_for_improvement": f"Provide a complete technical explanation. Mention key concepts: {', '.join(competencies[:3]) if competencies else 'core architecture principles'}.",
+                "suggested_improved_answer": expected or "Structure your answer using: 1) High-level definition, 2) Technical mechanics, 3) Real-world application, and 4) Trade-offs.",
+                "follow_up_question": "Would you like to try explaining the fundamental concept in simple terms first?"
+            }
+
+        # 2. Extract significant content terms from expected answer & competencies
+        STOPWORDS = {
+            "a", "an", "the", "and", "or", "but", "if", "while", "of", "at", "by", "for", "with",
+            "about", "against", "between", "into", "through", "during", "before", "after",
+            "above", "below", "to", "from", "up", "down", "in", "out", "on", "off", "over", "under",
+            "again", "further", "then", "once", "here", "there", "when", "where", "why", "how",
+            "all", "any", "both", "each", "few", "more", "most", "other", "some", "such", "no",
+            "nor", "not", "only", "own", "same", "so", "than", "too", "very", "can", "will", "just",
+            "don", "should", "now", "is", "are", "was", "were", "be", "been", "being", "have", "has",
+            "had", "having", "do", "does", "did", "doing", "would", "could", "it", "its", "which"
+        }
+
+        expected_terms = [
+            w.lower() for w in re.findall(r"\b[a-zA-Z0-9_-]+\b", expected)
+            if w.lower() not in STOPWORDS and len(w) > 2
+        ]
+
+        # Match competencies (look for phrase or majority of competency words)
+        matched_comps = []
         for comp in competencies:
             comp_clean = comp.lower()
-            if any(term in lower_ans for term in comp_clean.split()):
+            comp_words = [w for w in comp_clean.split() if w not in STOPWORDS]
+            if comp_clean in lower_ans or (comp_words and sum(1 for w in comp_words if w in lower_ans) >= max(1, len(comp_words) * 0.7)):
                 matched_comps.append(comp)
 
-        # Reward length and depth
-        if word_count < 15:
-            tech_score = 4.0
-            clarity_score = 5.0
-            completeness_score = 3.5
-            relevance_score = 5.0
-        elif 15 <= word_count < 45:
-            tech_score = 6.5
-            clarity_score = 7.0
-            completeness_score = 6.0
-            relevance_score = 7.0
-        elif 45 <= word_count <= 180:
-            tech_score = 8.5
-            clarity_score = 9.0
-            completeness_score = 8.5
-            relevance_score = 8.8
-        else:
-            tech_score = 8.8
-            clarity_score = 8.0
-            completeness_score = 9.0
-            relevance_score = 8.5
+        # Check expected term overlap
+        matched_expected_terms = set(t for t in expected_terms if t in lower_ans)
+        term_recall = len(matched_expected_terms) / max(1, len(set(expected_terms)))
 
-        # Reward verified competency mentions
-        if competencies:
-            comp_ratio = len(matched_comps) / len(competencies)
-            tech_score = min(10.0, tech_score + (comp_ratio * 1.5))
-            completeness_score = min(10.0, completeness_score + (comp_ratio * 1.5))
+        # 3. Rubric Scoring without length bias
+        # Technical correctness: depends on concept recall & competency coverage
+        if term_recall >= 0.5 or (competencies and len(matched_comps) >= len(competencies)):
+            tech_score = 9.0 + min(1.0, term_recall * 1.0)
+        elif term_recall >= 0.3 or (competencies and len(matched_comps) >= 1):
+            tech_score = 7.5 + (term_recall * 3.0)
+        elif term_recall >= 0.15:
+            tech_score = 5.5 + (term_recall * 4.0)
+        else:
+            tech_score = 3.0 + (term_recall * 5.0)
+
+        tech_score = min(10.0, max(1.5, tech_score))
+
+        # Completeness: checks both definition and depth
+        if term_recall >= 0.4 and word_count >= 20:
+            completeness_score = min(10.0, 8.0 + (term_recall * 2.0))
+        elif term_recall >= 0.25:
+            completeness_score = 7.0
+        elif term_recall >= 0.1:
+            completeness_score = 5.5
+        else:
+            completeness_score = 3.5
+
+        # Clarity: evaluated on expression flow, penalized only for extreme incoherence
+        if word_count < 6:
+            clarity_score = 6.0
+        elif 8 <= word_count <= 250:
+            clarity_score = 8.5
+        else:
+            clarity_score = 7.5
+
+        # Relevance: checks question terms vs answer terms
+        q_terms = [w.lower() for w in re.findall(r"\b[a-zA-Z0-9_-]+\b", question_text) if w.lower() not in STOPWORDS and len(w) > 3]
+        q_overlap = sum(1 for qt in q_terms if qt in lower_ans)
+        if q_overlap >= 1 or term_recall >= 0.2:
+            relevance_score = min(10.0, 7.5 + (min(3, q_overlap) * 0.8))
+        else:
+            relevance_score = 4.0
 
         overall_question_score = round(
-            (0.35 * tech_score) + (0.25 * completeness_score) + (0.20 * clarity_score) + (0.20 * relevance_score),
+            (0.40 * tech_score) + (0.25 * completeness_score) + (0.20 * clarity_score) + (0.15 * relevance_score),
             1
         )
         overall_question_score = max(1.0, min(10.0, overall_question_score))
@@ -384,28 +441,30 @@ class MockInterviewService:
 
         if len(matched_comps) > 0:
             strengths.append(f"Directly addressed core competencies: {', '.join(matched_comps)}.")
-        if word_count >= 40:
-            strengths.append("Provided a thorough, structured explanation with practical context.")
-        else:
-            strengths.append("Addressed the question directly without unnecessary filler.")
+        if term_recall >= 0.35:
+            strengths.append("Accurately captured key technical principles and terminology.")
+        elif word_count >= 15:
+            strengths.append("Provided a clear, concise baseline explanation.")
 
-        if word_count < 30:
-            improvements.append("Expand on your technical reasoning. Mention specific real-world examples or trade-offs.")
+        if term_recall < 0.3:
+            improvements.append("Incorporate specific technical mechanisms and terminology.")
         if len(matched_comps) < len(competencies):
             unmentioned = [c for c in competencies if c not in matched_comps]
             if unmentioned:
-                improvements.append(f"Consider touching upon {', '.join(unmentioned[:2])} for maximum completeness.")
+                improvements.append(f"Consider touching upon {', '.join(unmentioned[:2])} for greater depth.")
+        if word_count < 20 and overall_question_score < 8.0:
+            improvements.append("Consider detailing practical trade-offs or implementation nuances.")
 
-        # Trigger follow-up if answer is brief or misses critical detail
+        # Follow up question
         follow_up = None
-        if word_count < 35 and overall_question_score < 7.5:
+        if overall_question_score < 7.0 or len(matched_comps) == 0:
             follow_up = (
-                f"Could you elaborate on the practical trade-offs or a specific scenario where you implemented this in {job_role}?"
+                f"Could you elaborate on a practical scenario or trade-off when using this in a production {job_role} application?"
             )
 
         feedback_summary = (
             f"Score: {overall_question_score}/10. "
-            f"Your response demonstrated good foundational understanding. "
+            f"{'Demonstrated strong technical precision.' if overall_question_score >= 8.0 else 'Foundational understanding shown.'} "
             f"{' '.join(improvements) if improvements else 'Excellent clarity and depth.'}"
         )
 
@@ -416,7 +475,7 @@ class MockInterviewService:
             "relevance_score": round(relevance_score, 1),
             "completeness_score": round(completeness_score, 1),
             "feedback": feedback_summary,
-            "strengths": " ".join(strengths),
+            "strengths": " ".join(strengths) if strengths else "Answer was registered.",
             "areas_for_improvement": " ".join(improvements) if improvements else "Keep maintaining this structured answering technique.",
             "suggested_improved_answer": expected or "Structure your answer using: 1) High-level definition, 2) Technical mechanics, 3) Real-world application, and 4) Trade-offs.",
             "follow_up_question": follow_up
@@ -780,6 +839,187 @@ class MockInterviewService:
         ]
         results.sort(key=lambda x: x.get("created_at", ""), reverse=True)
         return results
+
+    async def start_mcq_attempt(
+        self,
+        user_id: str,
+        job_role: str,
+        topic: Optional[str],
+        difficulty: str,
+        question_count: int,
+        mode: str,
+        time_limit_minutes: Optional[int],
+        user_jwt: str
+    ) -> Dict[str, Any]:
+        """
+        Initializes an objective technical MCQ assessment.
+        Returns questions with options, topic, and difficulty.
+        STRICT INTEGRITY: Withholds correct answers and explanations until submission.
+        """
+        attempt_id = str(uuid.uuid4())
+        raw_questions = get_mcq_questions(
+            role=job_role,
+            topic=topic,
+            difficulty=difficulty,
+            limit=question_count
+        )
+
+        created_at = datetime.now(timezone.utc).isoformat()
+        _LOCAL_MCQ_ATTEMPTS_DB[attempt_id] = {
+            "id": attempt_id,
+            "user_id": user_id,
+            "job_role": job_role,
+            "topic": topic,
+            "difficulty": difficulty,
+            "mode": mode,
+            "time_limit_minutes": time_limit_minutes,
+            "raw_questions": raw_questions,
+            "submitted_answers": {},
+            "status": "in_progress",
+            "created_at": created_at,
+            "result": None
+        }
+
+        # Build public question list (withholding correct_answer and explanation!)
+        public_questions = []
+        for q in raw_questions:
+            public_questions.append({
+                "id": q["id"],
+                "question": q["question"],
+                "options": q["options"],
+                "topic": q.get("topic", "General"),
+                "difficulty": q.get("difficulty", "intermediate"),
+                "role": q.get("role", job_role)
+            })
+
+        return {
+            "attempt_id": attempt_id,
+            "job_role": job_role,
+            "topic": topic,
+            "difficulty": difficulty,
+            "mode": mode,
+            "time_limit_minutes": time_limit_minutes,
+            "total_questions": len(public_questions),
+            "questions": public_questions
+        }
+
+    def check_single_mcq_answer(
+        self,
+        question_id: str,
+        selected_option: str
+    ) -> Dict[str, Any]:
+        """Used in Practice Mode to give immediate explanations for a single question."""
+        matched_q = next((q for q in VERIFIED_MCQ_BANK if q["id"] == question_id), None)
+        if not matched_q:
+            raise ValueError(f"Question with ID '{question_id}' not found.")
+
+        correct_ans = matched_q.get("correct_answer")
+        is_correct = (selected_option.upper() == correct_ans.upper())
+
+        return {
+            "question_id": question_id,
+            "selected_option": selected_option.upper(),
+            "correct_answer": correct_ans,
+            "is_correct": is_correct,
+            "explanation": matched_q.get("explanation", "")
+        }
+
+    async def submit_mcq_attempt(
+        self,
+        attempt_id: str,
+        user_id: str,
+        answers: Dict[str, str],
+        time_spent_seconds: int,
+        user_jwt: str
+    ) -> Dict[str, Any]:
+        """
+        Grades an MCQ assessment deterministically on the backend.
+        Never relies on LLMs for objective MCQ grading.
+        Prevents duplicate submission.
+        """
+        attempt = _LOCAL_MCQ_ATTEMPTS_DB.get(attempt_id)
+        if not attempt:
+            raise ValueError("MCQ assessment attempt not found.")
+
+        if attempt["user_id"] != user_id:
+            raise ValueError("Unauthorized access to this assessment attempt.")
+
+        # Duplicate submission prevention: if already scored, return existing result
+        if attempt.get("status") == "completed" and attempt.get("result"):
+            return attempt["result"]
+
+        questions = attempt["raw_questions"]
+        scored_data = score_mcq_submission(questions, answers)
+
+        response = {
+            "attempt_id": attempt_id,
+            "job_role": attempt["job_role"],
+            "difficulty": attempt["difficulty"],
+            "mode": attempt["mode"],
+            "total_questions": scored_data["total_questions"],
+            "correct_answers": scored_data["correct_answers"],
+            "incorrect_answers": scored_data["incorrect_answers"],
+            "unanswered_questions": scored_data["unanswered_questions"],
+            "score_percentage": scored_data["score_percentage"],
+            "passed": scored_data["passed"],
+            "time_spent_seconds": time_spent_seconds,
+            "topic_performance": scored_data["topic_performance"],
+            "difficulty_performance": scored_data["difficulty_performance"],
+            "recommendations": scored_data["recommendations"],
+            "questions_review": scored_data["questions_review"]
+        }
+
+        # Mark completed
+        attempt["status"] = "completed"
+        attempt["submitted_answers"] = answers
+        attempt["time_spent_seconds"] = time_spent_seconds
+        attempt["result"] = response
+        attempt["completed_at"] = datetime.now(timezone.utc).isoformat()
+
+        # Try to persist to Supabase if table exists
+        if supabase_service.is_remote_available():
+            headers = supabase_service._get_headers(user_jwt)
+            try:
+                db_url = f"{supabase_service.base_url}/rest/v1/mcq_attempts"
+                async with httpx.AsyncClient(timeout=FAST_CONNECT_TIMEOUT) as client:
+                    await client.post(db_url, json={
+                        "id": attempt_id,
+                        "user_id": user_id,
+                        "job_role": attempt["job_role"],
+                        "topic": attempt["topic"],
+                        "difficulty": attempt["difficulty"],
+                        "mode": attempt["mode"],
+                        "total_questions": scored_data["total_questions"],
+                        "correct_answers": scored_data["correct_answers"],
+                        "score_percentage": scored_data["score_percentage"],
+                        "time_spent_seconds": time_spent_seconds,
+                        "submitted_answers": answers,
+                        "created_at": attempt["created_at"],
+                        "completed_at": attempt["completed_at"]
+                    }, headers=headers)
+            except Exception:
+                pass
+
+        # Log Activity
+        await supabase_service.log_activity(
+            user_id=user_id,
+            activity_type="MCQ_ASSESSMENT_COMPLETED",
+            metadata={
+                "attempt_id": attempt_id,
+                "role": attempt["job_role"],
+                "score": scored_data["score_percentage"],
+                "passed": scored_data["passed"]
+            },
+            user_jwt=user_jwt
+        )
+
+        return response
+
+    async def get_mcq_result(self, attempt_id: str, user_id: str) -> Optional[Dict[str, Any]]:
+        attempt = _LOCAL_MCQ_ATTEMPTS_DB.get(attempt_id)
+        if not attempt or attempt.get("user_id") != user_id:
+            return None
+        return attempt.get("result")
 
 interview_service = MockInterviewService()
 

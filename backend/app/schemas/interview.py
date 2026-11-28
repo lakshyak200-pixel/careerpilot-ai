@@ -92,3 +92,71 @@ class InterviewSessionListItem(BaseModel):
     total_questions: int = 0
     created_at: str
 
+# =============================================================================
+# Technical MCQ Assessment Schemas
+# =============================================================================
+class StartMCQRequest(BaseModel):
+    job_role: str = Field("Java Developer", description="Target job role")
+    topic: Optional[str] = Field(None, description="Specific topic or 'All Topics'")
+    difficulty: str = Field("intermediate", description="beginner, intermediate, or advanced")
+    question_count: int = Field(10, description="5, 10, 20, 30, or 50")
+    mode: str = Field("exam", description="'exam' (withheld answer keys) or 'practice' (instant feedback)")
+    time_limit_minutes: Optional[int] = Field(15, description="Timer duration in minutes (0 for untimed)")
+
+class MCQPublicQuestion(BaseModel):
+    id: str
+    question: str
+    options: Dict[str, str]
+    topic: str
+    difficulty: str
+    role: str
+
+class StartMCQResponse(BaseModel):
+    attempt_id: str
+    job_role: str
+    topic: Optional[str]
+    difficulty: str
+    mode: str
+    time_limit_minutes: Optional[int]
+    total_questions: int
+    questions: List[MCQPublicQuestion]
+
+class CheckSingleMCQRequest(BaseModel):
+    question_id: str
+    selected_option: str
+
+class SubmitMCQRequest(BaseModel):
+    attempt_id: str
+    answers: Dict[str, str] = Field(default_factory=dict, description="Map of question_id -> selected_option ('A', 'B', 'C', 'D')")
+    time_spent_seconds: Optional[int] = Field(0, description="Total time taken in seconds")
+
+class MCQQuestionReview(BaseModel):
+    id: str
+    question: str
+    options: Dict[str, str]
+    submitted_answer: Optional[str]
+    correct_answer: str
+    is_correct: bool
+    status: str
+    explanation: str
+    topic: str
+    difficulty: str
+
+class SubmitMCQResponse(BaseModel):
+    attempt_id: str
+    job_role: str
+    difficulty: str
+    mode: str
+    total_questions: int
+    correct_answers: int
+    incorrect_answers: int
+    unanswered_questions: int
+    score_percentage: float
+    passed: bool
+    time_spent_seconds: int
+    topic_performance: Dict[str, Dict[str, int]]
+    difficulty_performance: Dict[str, Dict[str, int]]
+    recommendations: List[str]
+    questions_review: List[MCQQuestionReview]
+
+

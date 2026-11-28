@@ -8,8 +8,13 @@ Provides authenticated endpoints for:
 - Accessing interview history
 """
 
+import os
+import tempfile
+from pathlib import Path
 from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
+from fastapi.responses import Response
+from pydantic import BaseModel
 
 from app.auth import get_current_user, AuthenticatedUser
 from app.schemas.interview import (
@@ -18,10 +23,17 @@ from app.schemas.interview import (
     QuestionResponse,
     AnswerEvaluationResponse,
     InterviewReportResponse,
-    InterviewSessionListItem
+    InterviewSessionListItem,
+    StartMCQRequest,
+    StartMCQResponse,
+    CheckSingleMCQRequest,
+    SubmitMCQRequest,
+    SubmitMCQResponse
 )
 from app.services.interview_service import interview_service
 from app.services.supabase_service import supabase_service
+from app.services.mcq_bank import get_available_mcq_roles, get_topics_for_role
+from app.services.english_fluency_engine import transcribe_audio, generate_speech
 
 router = APIRouter(prefix="/api/interviews", tags=["AI Mock Interview"])
 
@@ -237,4 +249,188 @@ async def list_interview_history(
     Retrieves previous interview sessions for the authenticated user.
     """
     return await interview_service.list_user_sessions(user.id, user.jwt_token)
+
+
+# =============================================================================
+# Technical MCQ Assessment Endpoints
+# =============================================================================
+
+@router.get("/roles", response_model=Dict[str, List[str]])
+async def get_assessment_roles():
+    """
+    Returns all supported technical tracks / job roles for MCQ and AI Mock Interviews.
+    """
+    roles = get_available_mcq_roles()
+    return {"roles": roles}
+
+
+@router.get("/topics", response_model=Dict[str, List[str]])
+async def get_assessment_topics(
+    role: Optional[str] = Query(None, description="Job role to filter topics by")
+):
+    """
+    Returns available topics for a given role (or all topics if not specified).
+    """
+    topics = get_topics_for_role(role)
+    return {"topics": topics}
+
+
+@router.post("/mcq/start", response_model=StartMCQResponse)
+async def start_mcq_assessment(
+    payload: StartMCQRequest,
+    user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Initializes a new MCQ assessment session.
+    Withholds correct answers and explanations until submission.
+    """
+    try:
+        session = await interview_service.start_mcq_attempt(
+            user_id=user.id,
+            job_role=payload.job_role,
+            topic=payload.topic,
+            difficulty=payload.difficulty,
+            question_count=payload.question_count,
+            mode=payload.mode,
+            time_limit_minutes=payload.time_limit_minutes,
+            user_jwt=user.jwt_token
+        )
+        return session
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to start MCQ assessment: {str(e)}"
+        )
+
+
+@router.post("/mcq/check-single", response_model=Dict[str, Any])
+async def check_single_mcq(
+    payload: CheckSingleMCQRequest,
+    user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Instant answer evaluation for a single question.
+    Used in Practice Mode to give immediate feedback and detailed explanation.
+    """
+    try:
+        return interview_service.check_single_mcq_answer(
+            question_id=payload.question_id,
+            selected_option=payload.selected_option
+        )
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(ve)
+        )
+
+
+@router.post("/mcq/submit", response_model=SubmitMCQResponse)
+async def submit_mcq_assessment(
+    payload: SubmitMCQRequest,
+    user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Submits student's complete MCQ answers for deterministic server grading.
+    Returns score percentage, correct/incorrect counts, topic breakdown, and review with explanations.
+    Guards against duplicate submission.
+    """
+    try:
+        result = await interview_service.submit_mcq_attempt(
+            attempt_id=payload.attempt_id,
+            user_id=user.id,
+            answers=payload.answers,
+            time_spent_seconds=payload.time_spent_seconds or 0,
+            user_jwt=user.jwt_token
+        )
+        return result
+    except ValueError as ve:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(ve)
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to score assessment: {str(e)}"
+        )
+
+
+@router.get("/mcq/results/{attempt_id}", response_model=SubmitMCQResponse)
+async def get_mcq_assessment_results(
+    attempt_id: str,
+    user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Retrieves previous MCQ assessment result by attempt ID.
+    """
+    result = await interview_service.get_mcq_result(attempt_id, user.id)
+    if not result:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Assessment attempt not found or unauthorized."
+        )
+    return result
+
+
+# =============================================================================
+# AI Mock Interview Voice (STT & TTS) Endpoints
+# =============================================================================
+
+class SpeakTextRequest(BaseModel):
+    text: str
+    voice: Optional[str] = "en-US-ChristopherNeural"
+
+
+@router.post("/ai/transcribe", response_model=Dict[str, str])
+async def transcribe_interview_speech(
+    audio: UploadFile = File(...),
+    user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Transcribes audio recording using Whisper for speech-based AI mock interviews.
+    """
+    suffix = Path(audio.filename or "recording.webm").suffix or ".webm"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_file:
+        tmp_path = tmp_file.name
+        content = await audio.read()
+        tmp_file.write(content)
+
+    try:
+        transcript = transcribe_audio(tmp_path)
+        return {"transcript": transcript}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Audio transcription failed: {str(e)}"
+        )
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
+
+
+@router.post("/ai/speak")
+async def speak_interview_text(
+    payload: SpeakTextRequest,
+    user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Synthesizes interview question into spoken audio using Edge TTS.
+    """
+    if not payload.text.strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Text cannot be empty."
+        )
+
+    try:
+        audio_bytes = await generate_speech(payload.text, voice_name=payload.voice or "en-US-ChristopherNeural")
+        return Response(content=audio_bytes, media_type="audio/mpeg")
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Speech synthesis failed: {str(e)}"
+        )
 
