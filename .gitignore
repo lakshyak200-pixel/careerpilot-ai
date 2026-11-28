@@ -26,6 +26,7 @@ __pycache__/
 
 # Large Model Base Downloads (>100MB)
 backend/models/qwen_base/
+backend/EnglishFluency_AI_Final/
 *.zip
 *.tar.gz
 model_r/
