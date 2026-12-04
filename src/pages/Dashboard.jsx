@@ -264,7 +264,6 @@ export default function Dashboard() {
   }, [fetchDashboardData])
 
   const latestAnalysis = analyses[0] || null
-  const previousAnalysis = analyses[1] || null
   const latestResumeScore =
     latestAnalysis?.match_score !== undefined && latestAnalysis?.match_score !== null
       ? latestAnalysis.match_score
