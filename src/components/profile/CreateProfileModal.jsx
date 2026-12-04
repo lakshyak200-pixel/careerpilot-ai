@@ -96,73 +96,43 @@ export default function CreateProfileModal({ isOpen, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/35 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-profile-title"
-      onClick={handleClose}
     >
-      <div
-        className="saas-card w-full max-w-lg bg-surface border border-border-strong shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-4 border-b border-border bg-surface-elevated/70 px-6 py-4">
-          <div>
-            <h2 id="create-profile-title" className="text-lg font-bold text-ink-primary">
-              Add Target Career Profile
-            </h2>
-            <p className="text-[15px] text-ink-secondary mt-0.5">
-              Track separate skill gaps and roadmaps for another job role.
-            </p>
-          </div>
+      <div className="bg-white w-full max-w-lg rounded-2xl border border-[#E8E8E3] shadow-xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E8E8E3] bg-[#FAFAF7]">
+          <h2 id="create-profile-title" className="text-lg font-semibold text-[#172033]">
+            Create Target Career Profile
+          </h2>
           <button
             type="button"
-            disabled={saving}
             onClick={handleClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink-primary transition-colors"
+            className="p-1.5 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-white transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200 flex items-start gap-2.5"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+            <div className="p-3 bg-[#FCECEC] border border-[#F5C6C6] rounded-xl flex items-start gap-2.5 text-sm text-[#C83A3A]">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label
-                htmlFor="create-profile-role"
-                className="text-sm font-medium text-[var(--text-secondary)]"
-              >
-                Target Job Role *
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setUseCustomRole((prev) => !prev)
-                  setError('')
-                }}
-                className="text-sm font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
-              >
-                {useCustomRole ? 'Choose preset role' : 'Custom role'}
-              </button>
-            </div>
-
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-[#172033] block">
+              Target Job Role
+            </label>
             {!useCustomRole ? (
               <select
-                id="create-profile-role"
                 value={selectedPreset}
                 onChange={(e) => setSelectedPreset(e.target.value)}
-                className="earth-input"
+                className="cp-input"
               >
                 {PRESET_ROLE_OPTIONS.map((role) => (
                   <option key={role} value={role}>
@@ -172,58 +142,63 @@ export default function CreateProfileModal({ isOpen, onClose }) {
               </select>
             ) : (
               <input
-                id="create-profile-role"
                 type="text"
                 value={customRole}
                 onChange={(e) => setCustomRole(e.target.value)}
-                placeholder="e.g. Applied AI Engineer"
-                className="earth-input"
+                placeholder="e.g., AI Systems Engineer"
+                className="cp-input"
+                autoFocus
               />
             )}
+
+            <button
+              type="button"
+              onClick={() => setUseCustomRole((prev) => !prev)}
+              className="text-xs font-semibold text-[#C98A09] hover:text-[#172033] transition-colors"
+            >
+              {useCustomRole ? 'Choose from preset roles instead' : '+ Enter a custom job role'}
+            </button>
           </div>
 
-          <div>
-            <label
-              htmlFor="create-profile-label"
-              className="form-label"
-            >
-              Profile Label (Optional)
+          <div className="space-y-2">
+            <label htmlFor="profile-label-input" className="text-sm font-medium text-[#172033] block">
+              Profile Label <span className="text-[#687386] font-normal">(optional)</span>
             </label>
             <input
-              id="create-profile-label"
+              id="profile-label-input"
               type="text"
               value={profileName}
               onChange={(e) => setProfileName(e.target.value)}
-              placeholder={`e.g. ${targetRole || 'Backend Track'}`}
-              className="earth-input"
+              placeholder={`e.g., ${targetRole || 'Summer Internship Track'}`}
+              className="cp-input"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 text-sm text-[var(--text-secondary)] cursor-pointer select-none pt-1">
+          <label className="flex items-center gap-2.5 text-sm text-[#172033] cursor-pointer">
             <input
               type="checkbox"
               checked={setAsActive}
               onChange={(e) => setSetAsActive(e.target.checked)}
-              className="h-4 w-4 rounded border-border-strong bg-surface-inset text-brand-500 focus:ring-brand-500/40"
+              className="h-4 w-4 rounded border-[#D6D6CE] text-[#F5C542] focus:ring-[#F5C542]"
             />
             <span>Switch to this profile immediately after creation</span>
           </label>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+          <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-[#E8E8E3]">
             <button
               type="button"
-              disabled={saving}
               onClick={handleClose}
-              className="cosmic-btn-secondary px-4 py-2 text-sm cursor-pointer"
+              disabled={saving}
+              className="cp-btn-secondary !py-2 !px-4 text-sm"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="cosmic-btn-primary px-4 py-2 text-sm disabled:opacity-60 cursor-pointer"
+              className="cp-btn-primary !py-2 !px-4 text-sm"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="w-4 h-4" />
               <span>{saving ? 'Creating...' : 'Create Profile'}</span>
             </button>
           </div>

@@ -2,24 +2,24 @@ import { TrendingUp } from 'lucide-react'
 
 const ACCENT_MAP = {
   cyan: {
-    card: 'border-[rgba(92,212,245,0.22)] bg-[linear-gradient(165deg,rgba(20,35,52,0.92)_0%,rgba(19,25,36,0.94)_100%)]',
-    icon: 'bg-[rgba(92,212,245,0.14)] border-[rgba(92,212,245,0.32)] text-[#5cd4f5]',
-    pill: 'bg-[rgba(92,212,245,0.12)] border-[rgba(92,212,245,0.28)] text-[#7ee0fa]',
+    card: 'bg-[#EAF2FF] border-[#D6E4FF]',
+    icon: 'bg-white text-[#2563EB] border-[#D6E4FF]',
+    pill: 'bg-white text-[#1D4ED8] border-[#D6E4FF]',
   },
   emerald: {
-    card: 'border-[rgba(74,222,154,0.22)] bg-[linear-gradient(165deg,rgba(19,36,34,0.92)_0%,rgba(19,25,36,0.94)_100%)]',
-    icon: 'bg-[rgba(74,222,154,0.14)] border-[rgba(74,222,154,0.32)] text-[#4ade9a]',
-    pill: 'bg-[rgba(74,222,154,0.12)] border-[rgba(74,222,154,0.28)] text-[#4ade9a]',
+    card: 'bg-[#E8F5EC] border-[#CBEAD5]',
+    icon: 'bg-white text-[#16794C] border-[#CBEAD5]',
+    pill: 'bg-white text-[#16794C] border-[#CBEAD5]',
   },
   violet: {
-    card: 'border-[rgba(167,139,250,0.22)] bg-[linear-gradient(165deg,rgba(28,27,50,0.92)_0%,rgba(19,25,36,0.94)_100%)]',
-    icon: 'bg-[rgba(167,139,250,0.14)] border-[rgba(167,139,250,0.32)] text-[#a78bfa]',
-    pill: 'bg-[rgba(167,139,250,0.12)] border-[rgba(167,139,250,0.28)] text-[#c4b5fd]',
+    card: 'bg-[#F3EEFF] border-[#E2D6FF]',
+    icon: 'bg-white text-[#5B3CC4] border-[#E2D6FF]',
+    pill: 'bg-white text-[#5B3CC4] border-[#E2D6FF]',
   },
   amber: {
-    card: 'border-[rgba(240,190,110,0.24)] bg-[linear-gradient(165deg,rgba(36,30,22,0.92)_0%,rgba(19,25,36,0.94)_100%)]',
-    icon: 'bg-[rgba(240,190,110,0.14)] border-[rgba(240,190,110,0.32)] text-[#f0be6e]',
-    pill: 'bg-[rgba(240,190,110,0.12)] border-[rgba(240,190,110,0.28)] text-[#f0be6e]',
+    card: 'bg-[#FFF9E8] border-[#F3E2AE]',
+    icon: 'bg-white text-[#B47808] border-[#F3E2AE]',
+    pill: 'bg-[#FFF0B8] text-[#172033] border-[#F5C542]',
   },
 }
 
@@ -32,13 +32,11 @@ export default function StatsCard({
   highlight = false,
   accent = 'cyan',
 }) {
-  const theme = ACCENT_MAP[accent] || ACCENT_MAP.cyan
+  const theme = highlight ? ACCENT_MAP.amber : ACCENT_MAP[accent] || ACCENT_MAP.cyan
 
   return (
     <div
-      className={`rounded-2xl border p-5 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.28)] transition-all duration-200 ${
-        theme.card
-      } ${highlight ? 'ring-1 ring-[rgba(92,212,245,0.25)]' : 'hover:border-[rgba(226,232,240,0.28)]'}`}
+      className={`rounded-2xl border p-5 transition-all duration-150 hover:-translate-y-0.5 ${theme.card}`}
     >
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div
@@ -48,18 +46,20 @@ export default function StatsCard({
         </div>
         {trend && (
           <span
-            className={`inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 text-[13px] font-medium border px-2.5 py-0.5 rounded-full ${theme.pill}`}
+            className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-xs font-semibold border px-2.5 py-0.5 rounded-full ${theme.pill}`}
           >
-            <TrendingUp className="w-3.5 h-3.5 shrink-0" /> {trend}
+            <TrendingUp className="w-3 h-3 shrink-0" /> {trend}
           </span>
         )}
       </div>
 
-      <div className="mt-3.5">
-        <span className="type-metric text-[var(--text-primary)] block">{value}</span>
-        <h4 className="text-base font-semibold text-[var(--text-primary)] mt-1.5">{title}</h4>
+      <div className="mt-4">
+        <span className="text-2xl sm:text-[28px] font-bold text-[#172033] tracking-tight block leading-none">
+          {value}
+        </span>
+        <h4 className="text-sm font-semibold text-[#172033] mt-2">{title}</h4>
         {subtext && (
-          <p className="text-[15px] text-[var(--text-secondary)] mt-1 line-clamp-1">{subtext}</p>
+          <p className="text-xs text-[#687386] mt-1 line-clamp-1">{subtext}</p>
         )}
       </div>
     </div>

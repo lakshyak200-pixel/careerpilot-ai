@@ -284,8 +284,8 @@ export default function ExploreCareersPage() {
       {loading ? (
         <LoadingSkeleton count={6} className="h-52" />
       ) : error ? (
-        <div className="cosmic-surface border-rose-500/30 bg-rose-500/8 p-8 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
+        <div className="cosmic-surface border-[#F5C6C6] bg-rose-500/8 p-8 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCECEC] text-[#C83A3A]">
             <AlertCircle className="h-6 w-6" />
           </div>
           <div className="max-w-lg mx-auto space-y-1.5">
@@ -335,7 +335,7 @@ export default function ExploreCareersPage() {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="font-medium text-[#72CFFF] hover:underline cursor-pointer"
+                className="font-medium text-[#C98A09] hover:text-[#172033] hover:underline cursor-pointer"
               >
                 Clear filters
               </button>
@@ -363,14 +363,14 @@ export default function ExploreCareersPage() {
       {/* Role Detail Modal */}
       {activeRole && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#020817]/82 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/35 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="role-modal-title"
           onClick={() => setActiveRole(null)}
         >
           <div
-            className="earth-glass-panel w-full max-w-2xl max-h-[88vh] overflow-y-auto"
+            className="bg-white border border-[#E8E8E3] rounded-2xl shadow-xl w-full max-w-2xl max-h-[88vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-[var(--ui-surface)]/95 backdrop-blur px-6 py-5">

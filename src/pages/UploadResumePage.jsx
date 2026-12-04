@@ -756,16 +756,16 @@ export default function UploadResumePage() {
       {errorMsg && (
         <div
           role="alert"
-          className="saas-card border-rose-500/30 bg-rose-500/10 p-3.5 flex items-center gap-2.5 text-xs text-rose-200 animate-fade-in"
+          className="saas-card border-[#F5C6C6] bg-[#FCECEC] p-3.5 flex items-center gap-2.5 text-xs text-[#C83A3A] animate-fade-in"
         >
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="saas-card border-emerald-500/30 bg-emerald-500/10 p-3.5 flex items-center gap-2.5 text-xs text-emerald-200 animate-fade-in">
-          <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+        <div className="saas-card border-[#CBEAD5] bg-[#E8F5EC] p-3.5 flex items-center gap-2.5 text-xs text-[#16794C] animate-fade-in">
+          <CheckCircle className="w-4 h-4 text-[#16794C] shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
@@ -963,8 +963,8 @@ export default function UploadResumePage() {
                       <span
                         className={`text-xs font-semibold px-2 py-0.5 rounded-full capitalize ${
                           activeResumeRecord.processing_status === 'completed'
-                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                            ? 'bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5]'
+                            : 'bg-[#FFF9E8] text-[#B47808] border border-[#F3E2AE]'
                         }`}
                       >
                         Status: {activeResumeRecord.processing_status}
@@ -1012,10 +1012,10 @@ export default function UploadResumePage() {
               </div>
 
               {extractedData.is_scanned_pdf && (
-                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 flex items-start gap-3 text-xs text-amber-200">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-xl border border-[#F3E2AE] bg-[#FFF9E8] flex items-start gap-3 text-xs text-[#B47808]">
+                  <AlertTriangle className="w-4 h-4 text-[#B47808] shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-semibold text-amber-300">
+                    <p className="font-semibold text-[#B47808]">
                       Scanned or Image-Based Document Detected
                     </p>
                     <p className="mt-0.5 leading-relaxed">
@@ -1235,7 +1235,7 @@ export default function UploadResumePage() {
                           type="button"
                           onClick={() => handleRemoveEducation(idx)}
                           aria-label="Remove education entry"
-                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-rose-400 p-1 cursor-pointer"
+                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-[#C83A3A] p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1339,7 +1339,7 @@ export default function UploadResumePage() {
                           type="button"
                           onClick={() => handleRemoveProject(idx)}
                           aria-label="Remove project"
-                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-rose-400 p-1 cursor-pointer"
+                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-[#C83A3A] p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1447,7 +1447,7 @@ export default function UploadResumePage() {
                             handleRemoveExperience(exp.originalIdx, exp.is_internship)
                           }
                           aria-label="Remove experience entry"
-                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-rose-400 p-1 cursor-pointer"
+                          className="absolute top-2.5 right-2.5 text-ink-muted hover:text-[#C83A3A] p-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1570,7 +1570,7 @@ export default function UploadResumePage() {
                   </div>
                 </div>
               ) : (
-                <pre className="p-4 bg-surface-inset border border-border rounded-xl text-xs text-emerald-400 font-mono overflow-x-auto max-h-96">
+                <pre className="p-4 bg-surface-inset border border-border rounded-xl text-xs text-[#16794C] font-mono overflow-x-auto max-h-96">
                   {JSON.stringify(extractedData, null, 2)}
                 </pre>
               )}
@@ -1707,7 +1707,7 @@ export default function UploadResumePage() {
                         type="button"
                         onClick={() => setDeleteTarget(r)}
                         aria-label={`Delete ${r.file_name}`}
-                        className="p-1.5 text-ink-muted hover:text-rose-400 rounded-lg cursor-pointer"
+                        className="p-1.5 text-ink-muted hover:text-[#C83A3A] rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

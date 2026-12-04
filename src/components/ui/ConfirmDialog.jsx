@@ -1,25 +1,21 @@
 import { useEffect, useId } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, Info, ShieldAlert, X } from 'lucide-react'
 
 const VARIANT_STYLES = {
   danger: {
     icon: ShieldAlert,
-    iconWrap: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-    confirmBtn:
-      'bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-950/40',
+    iconWrap: 'bg-[#FCECEC] text-[#C83A3A] border-[#F5C6C6]',
+    confirmBtn: 'bg-[#C83A3A] hover:bg-[#B22E2E] text-white',
   },
   warning: {
     icon: AlertTriangle,
-    iconWrap: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
-    confirmBtn:
-      'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-950/30',
+    iconWrap: 'bg-[#FFF9E8] text-[#B47808] border-[#F3E2AE]',
+    confirmBtn: 'bg-[#F5C542] hover:bg-[#EAB832] text-[#172033]',
   },
   primary: {
     icon: Info,
-    iconWrap: 'bg-brand-500/15 text-brand-400 border-brand-500/30',
-    confirmBtn:
-      'bg-brand-500 hover:bg-brand-400 text-slate-950 shadow-lg shadow-brand-500/20',
+    iconWrap: 'bg-[#EAF2FF] text-[#2563EB] border-[#D6E4FF]',
+    confirmBtn: 'bg-[#F5C542] hover:bg-[#EAB832] text-[#172033]',
   },
 }
 
@@ -52,85 +48,70 @@ export default function ConfirmDialog({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, isLoading, onClose])
 
+  if (!isOpen) return null
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-[110] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          aria-describedby={descId}
-        >
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => !isLoading && onClose?.()}
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
-          />
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+    >
+      <div
+        onClick={() => !isLoading && onClose?.()}
+        className="fixed inset-0 bg-[#172033]/35"
+      />
 
-          {/* Dialog Panel */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--ui-surface)] p-6 shadow-2xl"
+      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl border border-[#E8E8E3] bg-white p-6 shadow-xl">
+        <div className="flex items-start gap-4">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${styles.iconWrap}`}
           >
-            <div className="flex items-start gap-4">
-              <div
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${styles.iconWrap}`}
-              >
-                <Icon className="h-5 w-5" />
-              </div>
+            <Icon className="h-5 w-5" />
+          </div>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 id={titleId} className="text-lg font-semibold text-[var(--text-primary)]">
-                    {title}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    disabled={isLoading}
-                    aria-label="Close dialog"
-                    className="rounded-lg p-1.5 text-[var(--text-muted)] transition-colors hover:bg-[var(--ui-surface-raised)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <p id={descId} className="mt-1.5 text-[15px] leading-relaxed text-[var(--text-secondary)]">
-                  {description}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-[var(--border-subtle)] pt-4 sm:flex-row sm:justify-end">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <h3 id={titleId} className="text-lg font-semibold text-[#172033]">
+                {title}
+              </h3>
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isLoading}
-                className="earth-btn-secondary px-4 py-2 text-sm disabled:opacity-50 cursor-pointer"
+                aria-label="Close dialog"
+                className="rounded-lg p-1.5 text-[#687386] transition-colors hover:bg-[#FAFAF7] hover:text-[#172033] disabled:opacity-40"
               >
-                {cancelLabel}
-              </button>
-              <button
-                type="button"
-                onClick={onConfirm}
-                disabled={isLoading}
-                className={`min-h-[44px] rounded-[10px] px-4 py-2 text-sm font-semibold transition-all disabled:opacity-50 cursor-pointer ${styles.confirmBtn}`}
-              >
-                {isLoading ? 'Processing...' : confirmLabel}
+                <X className="h-4 w-4" />
               </button>
             </div>
-          </motion.div>
+
+            <p id={descId} className="mt-1.5 text-sm leading-relaxed text-[#687386]">
+              {description}
+            </p>
+          </div>
         </div>
-      )}
-    </AnimatePresence>
+
+        <div className="mt-6 flex flex-col-reverse gap-2.5 border-t border-[#E8E8E3] pt-4 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isLoading}
+            className="cp-btn-secondary !py-2 !px-4 text-sm disabled:opacity-50"
+          >
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isLoading}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50 ${styles.confirmBtn}`}
+          >
+            {isLoading ? 'Processing...' : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
-

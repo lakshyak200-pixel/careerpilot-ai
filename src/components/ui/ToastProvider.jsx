@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 
 const ToastContext = createContext(null)
@@ -9,27 +8,27 @@ const DEFAULT_DURATION = 4500
 const VARIANT_CONFIG = {
   success: {
     icon: CheckCircle2,
-    border: 'border-emerald-500/35',
-    iconBg: 'bg-emerald-500/15 text-emerald-400',
-    accentBar: 'bg-emerald-500',
+    border: 'border-[#CBEAD5]',
+    iconBg: 'bg-[#E8F5EC] text-[#16794C]',
+    accentBar: 'bg-[#16794C]',
   },
   error: {
     icon: AlertCircle,
-    border: 'border-rose-500/35',
-    iconBg: 'bg-rose-500/15 text-rose-400',
-    accentBar: 'bg-rose-500',
+    border: 'border-[#F5C6C6]',
+    iconBg: 'bg-[#FCECEC] text-[#C83A3A]',
+    accentBar: 'bg-[#C83A3A]',
   },
   warning: {
     icon: AlertTriangle,
-    border: 'border-amber-500/35',
-    iconBg: 'bg-amber-500/15 text-amber-400',
-    accentBar: 'bg-amber-500',
+    border: 'border-[#F3E2AE]',
+    iconBg: 'bg-[#FFF9E8] text-[#B47808]',
+    accentBar: 'bg-[#F5C542]',
   },
   info: {
     icon: Info,
-    border: 'border-brand-500/35',
-    iconBg: 'bg-brand-500/15 text-brand-400',
-    accentBar: 'bg-brand-500',
+    border: 'border-[#D6E4FF]',
+    iconBg: 'bg-[#EAF2FF] text-[#2563EB]',
+    accentBar: 'bg-[#2563EB]',
   },
 }
 
@@ -112,63 +111,55 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={value}>
       {children}
 
-      {/* Accessible Floating Toast Viewport */}
       <div
         aria-live="polite"
         aria-atomic="false"
         className="pointer-events-none fixed right-4 bottom-4 z-[100] flex w-full max-w-sm flex-col gap-2.5 sm:right-6 sm:bottom-6"
       >
-        <AnimatePresence initial={false}>
-          {toasts.map((item) => {
-            const config = VARIANT_CONFIG[item.variant] || VARIANT_CONFIG.info
-            const Icon = config.icon
+        {toasts.map((item) => {
+          const config = VARIANT_CONFIG[item.variant] || VARIANT_CONFIG.info
+          const Icon = config.icon
 
-            return (
-              <motion.div
-                key={item.id}
-                layout
-                initial={{ opacity: 0, y: 16, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 24, scale: 0.96 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                role="status"
-                className={`pointer-events-auto relative overflow-hidden rounded-xl border bg-surface/95 p-3.5 shadow-2xl backdrop-blur-md ${config.border}`}
-              >
-                <div className={`absolute top-0 bottom-0 left-0 w-1 ${config.accentBar}`} />
+          return (
+            <div
+              key={item.id}
+              role="status"
+              className={`pointer-events-auto relative overflow-hidden rounded-xl border bg-white p-3.5 shadow-lg ${config.border}`}
+            >
+              <div className={`absolute top-0 bottom-0 left-0 w-1 ${config.accentBar}`} />
 
-                <div className="flex items-start gap-3 pl-1.5">
-                  <div
-                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${config.iconBg}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    {item.title && (
-                      <p className="text-[15.5px] font-semibold leading-snug text-ink-primary">
-                        {item.title}
-                      </p>
-                    )}
-                    {item.description && (
-                      <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => dismissToast(item.id)}
-                    aria-label="Dismiss notification"
-                    className="rounded-lg p-1 text-ink-muted transition-colors hover:bg-white/5 hover:text-ink-primary cursor-pointer"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+              <div className="flex items-start gap-3 pl-1.5">
+                <div
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${config.iconBg}`}
+                >
+                  <Icon className="h-4 w-4" />
                 </div>
-              </motion.div>
-            )
-          })}
-        </AnimatePresence>
+
+                <div className="min-w-0 flex-1">
+                  {item.title && (
+                    <p className="text-sm font-semibold leading-snug text-[#172033]">
+                      {item.title}
+                    </p>
+                  )}
+                  {item.description && (
+                    <p className="mt-0.5 text-xs leading-relaxed text-[#687386]">
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => dismissToast(item.id)}
+                  aria-label="Dismiss notification"
+                  className="rounded-lg p-1 text-[#687386] transition-colors hover:bg-[#FAFAF7] hover:text-[#172033]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </ToastContext.Provider>
   )
@@ -183,4 +174,3 @@ export function useToast() {
 }
 
 export default ToastProvider
-

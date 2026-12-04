@@ -441,7 +441,7 @@ export default function SkillGapPage() {
     switch (status) {
       case 'met':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5]">
             <CheckCircle2 className="w-3 h-3" /> Verified
           </span>
         )
@@ -460,7 +460,7 @@ export default function SkillGapPage() {
       case 'gap':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FCECEC] text-[#C83A3A] border border-[#F5C6C6]">
             <AlertCircle className="w-3 h-3" /> Skill Gap
           </span>
         )
@@ -550,17 +550,17 @@ export default function SkillGapPage() {
       {errorMsg && (
         <div
           role="alert"
-          className="saas-card border-rose-500/30 bg-rose-500/10 p-3.5 flex items-center justify-between gap-3 text-xs text-rose-200"
+          className="saas-card border-[#F5C6C6] bg-[#FCECEC] p-3.5 flex items-center justify-between gap-3 text-xs text-[#C83A3A]"
         >
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0" />
             <span>{errorMsg}</span>
           </div>
           {selectedResume && (
             <button
               type="button"
               onClick={handleRefreshAnalysis}
-              className="px-3 py-1 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/30 rounded-lg text-xs font-semibold text-rose-100 cursor-pointer"
+              className="px-3 py-1 bg-[#FCECEC] hover:bg-rose-500/30 border border-[#F5C6C6] rounded-lg text-xs font-semibold text-[#C83A3A] cursor-pointer"
             >
               Retry
             </button>
@@ -638,8 +638,8 @@ export default function SkillGapPage() {
             </p>
 
             <div className="grid grid-cols-3 gap-3 text-center mb-5">
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                <span className="font-heading text-2xl font-bold text-emerald-400 tabular-nums">
+              <div className="p-3.5 rounded-xl bg-[#E8F5EC] border border-[#CBEAD5]">
+                <span className="font-heading text-2xl font-bold text-[#16794C] tabular-nums">
                   {analysis ? metCount : '--'}
                 </span>
                 <p className="text-[15px] font-semibold text-ink-primary mt-1">Verified Strong</p>
@@ -652,8 +652,8 @@ export default function SkillGapPage() {
                 <p className="text-[15px] font-semibold text-ink-primary mt-1">Contextual</p>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
-                <span className="font-heading text-2xl font-bold text-rose-400 tabular-nums">
+              <div className="p-3.5 rounded-xl bg-[#FCECEC] border border-[#F5C6C6]">
+                <span className="font-heading text-2xl font-bold text-[#C83A3A] tabular-nums">
                   {analysis ? gapCount : '--'}
                 </span>
                 <p className="text-[15px] font-semibold text-ink-primary mt-1">Missing Gaps</p>
@@ -666,24 +666,24 @@ export default function SkillGapPage() {
                   <BarChart data={chartData} margin={{ top: 8, right: 10, left: -16, bottom: 0 }}>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(75,173,255,0.14)"
+                      stroke="#E8E8E3"
                       vertical={false}
                     />
-                    <XAxis dataKey="tier" stroke="#A9B8D0" fontSize={12} tickLine={false} />
-                    <YAxis allowDecimals={false} stroke="#A9B8D0" fontSize={12} tickLine={false} />
+                    <XAxis dataKey="tier" stroke="#687386" fontSize={12} tickLine={false} />
+                    <YAxis allowDecimals={false} stroke="#687386" fontSize={12} tickLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#171c24',
-                        borderColor: 'rgba(75,173,255,0.35)',
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#E8E8E3',
                         borderRadius: '0.75rem',
                         fontSize: '13px',
-                        color: '#F4F7FF',
+                        color: '#172033',
                       }}
                     />
-                    <Legend wrapperStyle={{ fontSize: '12px', color: '#A9B8D0' }} />
-                    <Bar dataKey="Verified" fill="#39C5FF" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Contextual" fill="#8174FF" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Missing" fill="#FB7185" radius={[4, 4, 0, 0]} />
+                    <Legend wrapperStyle={{ fontSize: '12px', color: '#687386' }} />
+                    <Bar dataKey="Verified" fill="#16794C" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Contextual" fill="#F5C542" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Missing" fill="#C83A3A" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

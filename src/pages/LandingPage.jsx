@@ -7,15 +7,13 @@ import {
   FileSearch,
   Layers,
   Map,
-  Mic,
+  MessageSquare,
   ShieldCheck,
   Target,
   Upload,
 } from 'lucide-react'
 import Navbar from '../components/layout/Navbar'
 import Footer from '../components/layout/Footer'
-import CosmicBackground from '../components/cosmic/CosmicBackground'
-import CosmicCore from '../components/cosmic/CosmicCore'
 import CareerCard from '../components/common/CareerCard'
 import { useAuth } from '../context/AuthContext'
 import { apiClient } from '../utils/apiClient'
@@ -27,7 +25,7 @@ const PIPELINE_STAGES = [
     title: 'Resume Analysis',
     subtitle: 'Structured PDF & DOCX extraction with weighted scoring',
     description:
-      'Upload a PDF or DOCX resume to extract technical skills, academic credentials, projects, and internship history using PyMuPDF, python-docx, and spaCy NER V2.',
+      'Upload a PDF or DOCX resume to extract technical skills, education, and project experience using PyMuPDF, python-docx, and spaCy NER V2.',
     endpoint: 'POST /api/resumes/analyze',
     highlights: [
       'Configurable weights between required and preferred skills',
@@ -36,14 +34,11 @@ const PIPELINE_STAGES = [
     ],
     ctaLabel: 'Analyze a Resume',
     ctaTo: '/dashboard/resume-analysis',
-    visual: {
-      caption: 'Extraction & Weight Engine',
-      metrics: [
-        { label: 'Parsers', value: 'PyMuPDF & python-docx' },
-        { label: 'NER Engine', value: 'spaCy Custom V2' },
-        { label: 'Storage Policy', value: 'Private User-Scoped RLS' },
-      ],
-    },
+    metrics: [
+      { label: 'Parsers', value: 'PyMuPDF & python-docx' },
+      { label: 'NER Engine', value: 'spaCy Custom V2' },
+      { label: 'Storage Policy', value: 'User-Scoped RLS' },
+    ],
   },
   {
     id: 'skill-gap',
@@ -52,22 +47,19 @@ const PIPELINE_STAGES = [
     subtitle: 'Separate core blockers from nice-to-have skills',
     description:
       'Compare your parsed profile against backend role catalogs and Sentence Transformer similarity embeddings so you know which missing skills matter first.',
-    endpoint: 'GET /api/job-roles + Semantic Match',
+    endpoint: 'GET /api/job-roles',
     highlights: [
-      'Clear visual split between verified skills, contextual signals, and gaps',
+      'Clear visual split between matched skills and missing skills',
       'Required vs. preferred distribution chart built with Recharts',
-      'Actionable learning priorities derived strictly from detected gaps',
+      'Actionable learning priorities derived from detected gaps',
     ],
     ctaLabel: 'Inspect Skill Gaps',
     ctaTo: '/dashboard/skill-gap',
-    visual: {
-      caption: 'Tiered Competency Breakdown',
-      metrics: [
-        { label: 'Required Tier', value: 'Core blockers flagged first' },
-        { label: 'Preferred Tier', value: 'Differentiators weighted separately' },
-        { label: 'Semantic Bridge', value: 'Sentence Transformers matching' },
-      ],
-    },
+    metrics: [
+      { label: 'Required Tier', value: 'Core blockers flagged first' },
+      { label: 'Preferred Tier', value: 'Differentiators weighted separately' },
+      { label: 'Semantic Match', value: 'Sentence Transformers' },
+    ],
   },
   {
     id: 'roadmap',
@@ -75,7 +67,7 @@ const PIPELINE_STAGES = [
     title: 'Learning Roadmap',
     subtitle: 'Phased weekly milestones tied to each career goal',
     description:
-      'Organize missing skills into a 4-, 8-, or 12-week execution timeline with official documentation links, practice exercises, and progress sync per target profile.',
+      'Organize missing skills into a 4-, 8-, or 12-week execution timeline with documentation links, practice exercises, and progress tracking per target profile.',
     endpoint: 'POST /api/roadmaps/generate',
     highlights: [
       'Track multiple career goals cleanly via Target Role Profiles',
@@ -84,14 +76,11 @@ const PIPELINE_STAGES = [
     ],
     ctaLabel: 'Open Roadmap',
     ctaTo: '/dashboard/roadmap',
-    visual: {
-      caption: 'Milestone Cadence',
-      metrics: [
-        { label: 'Horizons', value: '4 / 8 / 12-week plans' },
-        { label: 'Goal Isolation', value: 'Scoped per target profile' },
-        { label: 'Sync State', value: 'Synced with Dashboard KPIs' },
-      ],
-    },
+    metrics: [
+      { label: 'Horizons', value: '4 / 8 / 12-week plans' },
+      { label: 'Goal Isolation', value: 'Scoped per target profile' },
+      { label: 'Sync State', value: 'Synced with Dashboard' },
+    ],
   },
   {
     id: 'interview',
@@ -99,23 +88,20 @@ const PIPELINE_STAGES = [
     title: 'Mock Interview Studio',
     subtitle: 'Role-tailored technical and behavioral evaluation',
     description:
-      'Practice structured answers in writing or via Web Speech API voice capture while Qwen2.5-1.5B LoRA V4.1 evaluates technical depth and communication clarity.',
+      'Practice structured answers in writing or via browser voice capture while Qwen2.5-1.5B LoRA V4.1 evaluates technical depth and clarity.',
     endpoint: 'POST /api/interviews/start',
     highlights: [
-      'Question-by-question rubric scores for technical depth, clarity & relevance',
+      'Question-by-question rubric scores for technical depth & clarity',
       'Optional voice input and read-aloud question prompts in the browser',
       'Persistent session history and exportable JSON audit reports',
     ],
     ctaLabel: 'Launch Interview Studio',
     ctaTo: '/dashboard/mock-interview',
-    visual: {
-      caption: 'Rubric & Voice Controls',
-      metrics: [
-        { label: 'Interview Model', value: 'Qwen2.5-1.5B LoRA V4.1' },
-        { label: 'Voice Controls', value: 'Web Speech STT / TTS' },
-        { label: 'History', value: 'Saved sessions & full reports' },
-      ],
-    },
+    metrics: [
+      { label: 'Interview Model', value: 'Qwen2.5-1.5B LoRA V4.1' },
+      { label: 'Voice Controls', value: 'Web Speech STT / TTS' },
+      { label: 'History', value: 'Saved sessions & reports' },
+    ],
   },
 ]
 
@@ -135,13 +121,13 @@ const PLATFORM_INDEX = [
   {
     icon: Target,
     title: 'Transparent Scoring Weights',
-    detail: 'Adjust required vs. preferred skill weights openly and inspect exact matching evidence.',
+    detail: 'Adjust required vs. preferred skill weights openly and inspect matching evidence.',
     to: '/dashboard/skill-gap',
   },
   {
     icon: Layers,
     title: 'Multi-Goal Career Profiles',
-    detail: 'Maintain isolated roadmaps and target benchmarks across multiple engineering tracks.',
+    detail: 'Maintain separate roadmaps and target benchmarks across multiple engineering tracks.',
     to: '/dashboard/profile',
   },
 ]
@@ -189,130 +175,148 @@ export default function LandingPage() {
   }, [])
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-canvas text-ink-primary">
-      <CosmicBackground variant="hero" />
+    <div className="min-h-screen flex flex-col bg-[#FAFAF7] text-[#172033]">
       <Navbar />
 
-      <main className="relative z-10 flex-1">
-        {/* 1. HERO SECTION */}
-        <section className="pt-28 pb-20 sm:pt-36 sm:pb-28 overflow-x-clip">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-              {/* Left Editorial Copy */}
-              <div className="lg:col-span-7 relative space-y-7 rounded-3xl p-4 sm:p-7 sm:-m-7 bg-[radial-gradient(ellipse_95%_90%_at_38%_52%,rgba(16,19,24,0.82)_0%,rgba(16,19,24,0.52)_65%,transparent_100%)]">
-                <div className="inline-flex items-center gap-2.5 text-sm font-medium text-[var(--accent-warm)]">
-                  <span className="h-2 w-2 rounded-full bg-[var(--accent-warm)]" />
-                  <span>CareerPilot AI — Earth Horizon Career Studio</span>
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="bg-white border-b border-[#E8E8E3]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <div className="lg:col-span-7 space-y-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FFF9E8] border border-[#F3E2AE] text-xs font-semibold text-[#B47808]">
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Student Career Readiness Platform</span>
                 </div>
 
-                <h1 className="type-hero text-[var(--text-primary)] max-w-2xl drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)]">
-                  Chart a calm, clear path from resume to interview readiness.
+                <h1 className="type-hero">
+                  Plan your career path with clarity, not guesswork.
                 </h1>
 
-                <p className="type-body text-[var(--text-secondary)] max-w-xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)]">
-                  Inspect how your resume aligns with target engineering roles, surface missing
-                  skills with transparent scoring, organize weekly study milestones, and rehearse
-                  real interviews in one cohesive space.
+                <p className="text-base sm:text-lg text-[#687386] leading-relaxed max-w-2xl">
+                  CareerPilot brings resume analysis, skill gap diagnostics, weekly learning roadmaps,
+                  and mock interview practice together in one clean student workspace.
                 </p>
 
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <Link
                     to={user ? '/dashboard' : '/register'}
-                    className="cosmic-btn-primary px-7 py-3.5 text-base"
+                    className="cp-btn-primary"
                   >
-                    <span>{user ? 'Open Workspace' : 'Get Started'}</span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span>{user ? 'Open Dashboard' : 'Get Started Free'}</span>
+                    <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     to={user ? '/dashboard/explore-careers' : '/explore-careers'}
-                    className="cosmic-btn-secondary px-7 py-3.5 text-base"
+                    className="cp-btn-secondary"
                   >
-                    <Compass className="h-4 w-4 text-[var(--accent-primary)]" />
-                    <span>Explore Careers</span>
+                    <Compass className="w-4 h-4 text-[#C98A09]" />
+                    <span>Explore Career Roles</span>
                   </Link>
                 </div>
 
-                <p className="text-[15.5px] font-medium text-[var(--text-muted)] pt-3">
-                  Built on FastAPI &bull; PyMuPDF &bull; spaCy NER V2 &bull; Qwen2.5-1.5B LoRA
-                  &bull; Supabase Auth
-                </p>
+                <div className="flex flex-wrap items-center gap-5 pt-2 text-xs font-medium text-[#687386]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#16794C]" />
+                    PDF &amp; DOCX Resume Parsing
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4 text-[#16794C]" />
+                    Explainable Skill Gap Matrix
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+                    Supabase &amp; FastAPI Integrated
+                  </span>
+                </div>
               </div>
 
-              {/* Right Cosmic Centerpiece + Interactive Preview */}
-              <div className="lg:col-span-5 flex flex-col items-center">
-                <div className="relative w-full max-w-lg flex flex-col items-center">
-                  {/* Atmospheric Orbital Core rising behind preview */}
-                  <div className="mb-[-4.5rem] sm:mb-[-5rem] z-0 opacity-95">
-                    <CosmicCore size="hero" />
-                  </div>
-
-                  {/* Integrated Interactive Product Preview */}
-                  <div className="relative z-10 w-full earth-glass-panel p-5 sm:p-6 space-y-5">
-                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3.5">
-                      <span className="font-heading text-sm font-semibold text-[var(--text-primary)]">
-                        Workflow Preview
-                      </span>
-                      <span className="text-xs font-mono text-[var(--accent-warm)]">
-                        Stage {previewStage.num} / 04
+              {/* Dribbble-Inspired Bento Workspace Preview */}
+              <div className="lg:col-span-5">
+                <div className="bg-white border border-[#E8E8E3] rounded-2xl overflow-hidden shadow-sm">
+                  {/* Dark Navy Frame Top Bar */}
+                  <div className="bg-[#172033] px-5 py-3.5 flex items-center justify-between text-white">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#F5C542]" />
+                      <span className="text-xs font-semibold tracking-wide">
+                        CareerPilot Workspace
                       </span>
                     </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F5C542] text-[#172033] text-[11px] font-bold">
+                      4-Step Flow
+                    </span>
+                  </div>
 
-                    {/* Stage Switcher */}
-                    <div className="grid grid-cols-4 gap-1.5 bg-[var(--ui-bg)] p-1 rounded-xl border border-[var(--border-subtle)]">
-                      {PIPELINE_STAGES.map((stage, idx) => {
-                        const isActive = idx === selectedStageIdx
+                  <div className="p-5 space-y-4 bg-[#FAFAF7]">
+                    {/* Warm Cream Header Card */}
+                    <div className="bg-[#FFF9E8] border border-[#F3E2AE] rounded-xl p-4 flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium text-[#687386]">Student Career Path</p>
+                        <h2 className="text-base font-bold text-[#172033] mt-0.5">
+                          How CareerPilot Works
+                        </h2>
+                      </div>
+                      <div className="w-12 h-12 rounded-full bg-white border-2 border-[#F5C542] flex items-center justify-center text-xs font-bold text-[#172033] shrink-0">
+                        4 Steps
+                      </div>
+                    </div>
+
+                    {/* 2x2 Pastel Bento Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {[
+                        {
+                          step: '1',
+                          title: 'Upload Resume',
+                          desc: 'Extract skills & projects cleanly.',
+                          bg: 'bg-[#EAF2FF] border-[#D6E4FF]',
+                          icon: Upload,
+                        },
+                        {
+                          step: '2',
+                          title: 'Skill Gap Matrix',
+                          desc: 'Matched vs. missing role skills.',
+                          bg: 'bg-[#F3EEFF] border-[#E2D6FF]',
+                          icon: Target,
+                        },
+                        {
+                          step: '3',
+                          title: 'Weekly Roadmap',
+                          desc: 'Track milestones week by week.',
+                          bg: 'bg-[#E8F5EC] border-[#CBEAD5]',
+                          icon: Map,
+                        },
+                        {
+                          step: '4',
+                          title: 'Mock Interviews',
+                          desc: 'Practice & review rubric scores.',
+                          bg: 'bg-[#FFF9E8] border-[#F3E2AE]',
+                          icon: MessageSquare,
+                        },
+                      ].map((item) => {
+                        const Icon = item.icon
                         return (
-                          <button
-                            key={stage.id}
-                            type="button"
-                            onClick={() => setSelectedStageIdx(idx)}
-                            className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                              isActive
-                                ? 'bg-[var(--ui-surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
-                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                            }`}
+                          <div
+                            key={item.step}
+                            className={`p-3.5 rounded-xl border ${item.bg} space-y-2`}
                           >
-                            {stage.num}
-                          </button>
+                            <div className="flex items-center justify-between">
+                              <div className="w-8 h-8 rounded-lg bg-white border border-[#E8E8E3] flex items-center justify-center">
+                                <Icon className="w-4 h-4 text-[#172033]" />
+                              </div>
+                              <span className="text-xs font-bold text-[#687386]">
+                                0{item.step}
+                              </span>
+                            </div>
+                            <div>
+                              <h3 className="text-sm font-semibold text-[#172033]">
+                                {item.title}
+                              </h3>
+                              <p className="text-xs text-[#687386] mt-0.5">{item.desc}</p>
+                            </div>
+                          </div>
                         )
                       })}
                     </div>
-
-                    <div key={previewStage.id} className="space-y-4 animate-fade-in">
-                      <div>
-                        <h2 className="type-card-title text-[var(--text-primary)]">{previewStage.title}</h2>
-                        <p className="text-[15px] text-[var(--text-secondary)] mt-1">
-                          {previewStage.subtitle}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-                        {previewStage.visual.metrics.map((row) => (
-                          <div
-                            key={row.label}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-[13px]"
-                          >
-                            <span className="text-[var(--text-muted)]">{row.label}</span>
-                            <span className="text-[var(--text-primary)] font-medium text-right">
-                              {row.value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between pt-1">
-                        <code className="text-xs text-[var(--accent-secondary)] font-mono">
-                          {previewStage.endpoint}
-                        </code>
-                        <Link
-                          to={user ? previewStage.ctaTo : '/login'}
-                          className="text-sm font-medium text-[var(--accent-primary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors"
-                        >
-                          <span>{user ? 'Open' : 'Try stage'}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -320,212 +324,128 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="cosmic-divider" />
-        </div>
+        {/* Interactive Pipeline Section */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-8">
+          <div className="max-w-2xl">
+            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[#B47808] bg-[#FFF9E8] border border-[#F3E2AE] px-2.5 py-1 rounded-full mb-3">
+              Core Modules
+            </span>
+            <h2 className="type-page-title">Everything connected in one workflow</h2>
+            <p className="type-supporting mt-2">
+              Select a stage below to inspect how each module works and what backend pipeline powers it.
+            </p>
+          </div>
 
-        {/* 2. EDITORIAL ALTERNATING WORKFLOW TIMELINE */}
-        <section className="py-20 sm:py-28">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
-            <div className="max-w-2xl space-y-3">
-              <p className="text-[15.5px] font-medium text-[var(--accent-warm)]">End-to-End Architecture</p>
-              <h2 className="type-section-title text-[var(--text-primary)]">
-                Four connected stages built around your active target goal
-              </h2>
-              <p className="type-body text-[var(--text-secondary)]">
-                Instead of isolated tools, each step passes verified skills and gap priorities into
-                the next stage of your preparation.
-              </p>
-            </div>
-
-            <div className="space-y-14 sm:space-y-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Stage Selector List */}
+            <div className="lg:col-span-5 space-y-2.5">
               {PIPELINE_STAGES.map((stage, idx) => {
-                const isReversed = idx % 2 === 1
-                const icons = [FileSearch, Target, Map, Mic]
-                const StageIcon = icons[idx] || Compass
-
+                const active = idx === selectedStageIdx
                 return (
-                  <div
+                  <button
                     key={stage.id}
-                    className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center"
+                    type="button"
+                    onClick={() => setSelectedStageIdx(idx)}
+                    className={`w-full text-left p-4 rounded-xl border transition-colors ${
+                      active
+                        ? 'bg-[#FFF9E8] border-[#F5C542]'
+                        : 'bg-white border-[#E8E8E3] hover:bg-[#FAFAF7]'
+                    }`}
                   >
-                    <div
-                      className={`lg:col-span-6 space-y-4 ${
-                        isReversed ? 'lg:order-2' : 'lg:order-1'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 text-sm font-mono text-[var(--accent-secondary)]">
-                        <span>{stage.num}</span>
-                        <span className="h-px w-8 bg-[var(--border-strong)]" />
-                        <span className="text-[var(--text-muted)]">{stage.visual.caption}</span>
-                      </div>
-
-                      <h3 className="type-section-title text-[var(--text-primary)]">
-                        {stage.title}
-                      </h3>
-
-                      <p className="type-body text-[var(--text-secondary)] leading-relaxed">
-                        {stage.description}
-                      </p>
-
-                      <ul className="space-y-2.5 pt-1">
-                        {stage.highlights.map((item) => (
-                          <li
-                            key={item}
-                            className="flex items-start gap-2.5 text-[15px] text-[var(--text-secondary)]"
-                          >
-                            <CheckCircle2 className="h-4 w-4 text-[var(--success)] shrink-0 mt-1" />
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-
-                      <div className="pt-2">
-                        <Link
-                          to={user ? stage.ctaTo : '/register'}
-                          className="inline-flex items-center gap-2 text-[15px] font-medium text-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors"
-                        >
-                          <span>{user ? stage.ctaLabel : 'Create account to open'}</span>
-                          <ArrowRight className="h-4 w-4" />
-                        </Link>
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#B47808]">{stage.num}</span>
+                      <span className="text-xs font-mono text-[#687386]">{stage.endpoint}</span>
                     </div>
-
-                    <div className={`lg:col-span-6 ${isReversed ? 'lg:order-1' : 'lg:order-2'}`}>
-                      <div className="cosmic-surface p-6 sm:p-8 space-y-5">
-                        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--accent-primary)]">
-                              <StageIcon className="h-5 w-5" />
-                            </div>
-                            <div>
-                              <p className="text-[15px] font-semibold text-[var(--text-primary)]">
-                                {stage.visual.caption}
-                              </p>
-                              <p className="text-[15px] font-mono text-[var(--text-muted)]">{stage.endpoint}</p>
-                            </div>
-                          </div>
-                          <span className="text-xs font-mono text-[var(--accent-warm)]">Stage {stage.num}</span>
-                        </div>
-
-                        <div className="space-y-3">
-                          {stage.visual.metrics.map((m) => (
-                            <div
-                              key={m.label}
-                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] px-4 py-3"
-                            >
-                              <span className="text-sm text-[var(--text-muted)]">{m.label}</span>
-                              <span className="text-sm font-medium text-[var(--text-primary)]">
-                                {m.value}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                    <h3 className="text-base font-semibold text-[#172033] mt-1">
+                      {stage.title}
+                    </h3>
+                    <p className="text-xs text-[#687386] mt-0.5">{stage.subtitle}</p>
+                  </button>
                 )
               })}
             </div>
-          </div>
-        </section>
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="earth-divider" />
-        </div>
-
-        {/* 3. ASYMMETRIC SYSTEM INDEX (No repetitive grid of boxed cards) */}
-        <section className="py-20 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-              <div className="lg:col-span-5 space-y-4">
-                <p className="text-[15.5px] font-medium text-[var(--accent-secondary)]">Workspace Integrity</p>
-                <h2 className="type-section-title text-[var(--text-primary)]">
-                  Grounded in real documents and transparent weights
-                </h2>
-                <p className="type-body text-[var(--text-secondary)]">
-                  Every match percentage, skill gap row, and interview transcript reflects actual
-                  user data and local ML inference—never synthetic vanity numbers.
-                </p>
-                <div className="pt-2 flex items-center gap-2 text-sm text-[var(--success)]">
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span>Supabase Row-Level Security &amp; private resume bucket isolation</span>
+            {/* Stage Detail Card */}
+            <div className="lg:col-span-7 bg-white border border-[#E8E8E3] rounded-2xl p-6 sm:p-8 space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E8E3] pb-4">
+                <div>
+                  <span className="text-xs font-semibold text-[#B47808]">
+                    STAGE {previewStage.num}
+                  </span>
+                  <h3 className="text-xl font-bold text-[#172033] mt-0.5">
+                    {previewStage.title}
+                  </h3>
                 </div>
+                <Link to={previewStage.ctaTo} className="cp-btn-primary !py-2 !px-4 text-sm">
+                  <span>{previewStage.ctaLabel}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
 
-              <div className="lg:col-span-7 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-                {PLATFORM_INDEX.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <Link
-                      key={item.title}
-                      to={user ? item.to : '/login'}
-                      className="group flex items-start justify-between gap-4 py-5 px-3 hover:bg-[rgba(23,28,36,0.65)] transition-colors rounded-lg"
-                    >
-                      <div className="flex items-start gap-4">
-                        <div className="mt-1 h-9 w-9 rounded-lg bg-[var(--ui-surface)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)] group-hover:text-[var(--accent-warm)] transition-colors shrink-0">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <h3 className="type-card-title text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors">
-                            {item.title}
-                          </h3>
-                          <p className="type-supporting text-[var(--text-secondary)] mt-1">{item.detail}</p>
-                        </div>
-                      </div>
-                      <ArrowRight className="h-4 w-4 text-[var(--text-muted)] group-hover:text-[var(--accent-primary)] shrink-0 mt-2 transition-colors" />
-                    </Link>
-                  )
-                })}
+              <p className="text-sm text-[#687386] leading-relaxed">
+                {previewStage.description}
+              </p>
+
+              <ul className="space-y-2.5">
+                {previewStage.highlights.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm text-[#172033]">
+                    <CheckCircle2 className="w-4 h-4 text-[#16794C] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                {previewStage.metrics.map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="p-3.5 rounded-xl bg-[#FAFAF7] border border-[#E8E8E3]"
+                  >
+                    <p className="text-xs text-[#687386]">{metric.label}</p>
+                    <p className="text-sm font-semibold text-[#172033] mt-1">{metric.value}</p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </section>
 
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="cosmic-divider" />
-        </div>
-
-        {/* 4. TARGET ROLE DIRECTORY PREVIEW */}
-        <section className="py-20 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+        {/* Featured Career Roles */}
+        <section className="bg-white border-y border-[#E8E8E3]">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-2 max-w-2xl">
-                <p className="text-[15.5px] font-medium text-[var(--accent-warm)]">Role Catalog</p>
-                <h2 className="type-section-title text-[var(--text-primary)]">
-                  Benchmark against live career definitions
-                </h2>
-                <p className="type-supporting text-[var(--text-secondary)]">
-                  Loaded dynamically from the backend catalog so role requirements stay consistent
-                  across analysis and roadmaps.
+              <div>
+                <h2 className="type-page-title">Explore Target Career Roles</h2>
+                <p className="type-supporting mt-1.5">
+                  Browse structured role benchmarks loaded from the FastAPI job role catalog.
                 </p>
               </div>
               <Link
                 to={user ? '/dashboard/explore-careers' : '/explore-careers'}
-                className="cosmic-btn-secondary px-5 py-2.5 text-sm shrink-0"
+                className="cp-btn-secondary !py-2 !px-4 text-sm self-start sm:self-auto"
               >
-                <span>View Full Catalog</span>
-                <ArrowRight className="h-4 w-4" />
+                <span>View All Roles</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
 
             {rolesLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {Array.from({ length: 3 }).map((_, idx) => (
+                {[1, 2, 3].map((n) => (
                   <div
-                    key={idx}
-                    className="cosmic-surface h-52 animate-pulse bg-[#111D32]/60"
+                    key={n}
+                    className="h-64 rounded-2xl bg-[#FAFAF7] border border-[#E8E8E3] animate-pulse"
                   />
                 ))}
               </div>
             ) : featuredRoles.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 {featuredRoles.map((role) => (
                   <CareerCard
                     key={role.slug}
                     slug={role.slug}
                     title={role.title}
-                    category={role.category}
+                    category={role.category || 'Engineering'}
                     skillsCount={
                       (role.required_skills?.length || 0) + (role.preferred_skills?.length || 0)
                     }
@@ -534,54 +454,62 @@ export default function LandingPage() {
                 ))}
               </div>
             ) : (
-              <div className="cosmic-panel-quiet p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                <div className="space-y-1.5 max-w-xl">
-                  <h3 className="type-card-title text-ink-primary">
-                    Connect the FastAPI server to preview live career roles
+              <div className="p-6 rounded-2xl bg-[#FAFAF7] border border-[#E8E8E3] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-base font-semibold text-[#172033]">
+                    Backend role catalog is currently offline
                   </h3>
-                  <p className="type-supporting text-[var(--cp-text-secondary)]">
-                    Open the Explore Careers page anytime to inspect structured role requirements
-                    and launch role-targeted resume analysis.
+                  <p className="text-sm text-[#687386] mt-1">
+                    Start the FastAPI backend server to load live job roles, or open the Explore Careers page.
                   </p>
                 </div>
                 <Link
                   to={user ? '/dashboard/explore-careers' : '/explore-careers'}
-                  className="cosmic-btn-primary px-6 py-3 text-sm shrink-0"
+                  className="cp-btn-primary !py-2 !px-4 text-sm shrink-0"
                 >
-                  <span>Explore Catalog</span>
-                  <ArrowRight className="h-4 w-4" />
+                  Open Explore Careers
                 </Link>
               </div>
             )}
           </div>
         </section>
 
-        {/* 5. RESTRAINED CLOSING CTA */}
-        <section className="pb-24 pt-6">
-          <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 text-center space-y-6">
-            <h2 className="type-section-title text-ink-primary">
-              Ready to audit your resume and step into your next interview prepared?
-            </h2>
-            <p className="type-body text-ink-secondary max-w-2xl mx-auto">
-              Create an account for full Supabase persistence or use the built-in Demo Mode to walk
-              through the entire workspace right away.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-              <Link
-                to={user ? '/dashboard' : '/register'}
-                className="cosmic-btn-primary px-7 py-3.5 text-base w-full sm:w-auto"
-              >
-                <span>{user ? 'Return to Dashboard' : 'Get Started Free'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              {!user && (
+        {/* Platform Index */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {PLATFORM_INDEX.map((item) => {
+              const Icon = item.icon
+              return (
                 <Link
-                  to="/login"
-                  className="cosmic-btn-secondary px-7 py-3.5 text-base w-full sm:w-auto"
+                  key={item.title}
+                  to={item.to}
+                  className="bg-white border border-[#E8E8E3] hover:border-[#F5C542] rounded-2xl p-5 space-y-3 transition-colors"
                 >
-                  Sign In / Demo Mode
+                  <div className="w-10 h-10 rounded-xl bg-[#FFF9E8] border border-[#F3E2AE] flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-[#C98A09]" />
+                  </div>
+                  <h3 className="text-base font-semibold text-[#172033]">{item.title}</h3>
+                  <p className="text-sm text-[#687386] leading-relaxed">{item.detail}</p>
                 </Link>
-              )}
+              )
+            })}
+          </div>
+
+          {/* Bottom CTA */}
+          <div className="bg-[#FFF9E8] border border-[#F3E2AE] rounded-2xl p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <h2 className="text-2xl font-bold text-[#172033]">
+                Ready to organize your placement preparation?
+              </h2>
+              <p className="text-sm text-[#687386]">
+                Create an account or launch the demo workspace to inspect your resume, skill gaps, and roadmap.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link to={user ? '/dashboard' : '/login'} className="cp-btn-primary">
+                <span>{user ? 'Go to Dashboard' : 'Sign In / Try Demo'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         </section>

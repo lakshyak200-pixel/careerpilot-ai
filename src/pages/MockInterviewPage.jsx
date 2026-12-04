@@ -511,9 +511,9 @@ export default function MockInterviewPage() {
           {interviewError && (
             <div
               role="alert"
-              className="saas-card border-rose-500/30 bg-rose-500/10 p-4 flex items-start gap-2.5 text-xs text-rose-200"
+              className="saas-card border-[#F5C6C6] bg-[#FCECEC] p-4 flex items-start gap-2.5 text-xs text-[#C83A3A]"
             >
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0 mt-0.5" />
               <span>{interviewError}</span>
             </div>
           )}
@@ -799,9 +799,9 @@ export default function MockInterviewPage() {
           {interviewError && (
             <div
               role="alert"
-              className="saas-card border-rose-500/30 bg-rose-500/10 p-3.5 flex items-start gap-2.5 text-xs text-rose-200"
+              className="saas-card border-[#F5C6C6] bg-[#FCECEC] p-3.5 flex items-start gap-2.5 text-xs text-[#C83A3A]"
             >
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0 mt-0.5" />
               <span>{interviewError}</span>
             </div>
           )}
@@ -990,8 +990,8 @@ export default function MockInterviewPage() {
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                <div className="p-3 bg-emerald-500/8 border border-emerald-500/25 rounded-xl space-y-1">
-                  <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+                <div className="p-3 bg-emerald-500/8 border border-[#CBEAD5] rounded-xl space-y-1">
+                  <span className="text-xs font-semibold text-[#16794C] flex items-center gap-1">
                     <ThumbsUp className="w-3.5 h-3.5" /> Key Strengths
                   </span>
                   <p className="text-[15px] text-ink-primary leading-relaxed">
@@ -1209,8 +1209,8 @@ export default function MockInterviewPage() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                          <div className="bg-emerald-500/8 p-3 rounded-lg border border-emerald-500/25">
-                            <strong className="text-emerald-400 font-semibold block mb-0.5">
+                          <div className="bg-emerald-500/8 p-3 rounded-lg border border-[#CBEAD5]">
+                            <strong className="text-[#16794C] font-semibold block mb-0.5">
                               Strengths
                             </strong>
                             <p className="text-ink-secondary leading-relaxed">{item.strengths}</p>

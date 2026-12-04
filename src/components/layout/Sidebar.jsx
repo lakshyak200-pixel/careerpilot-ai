@@ -8,13 +8,13 @@ import {
   LogOut,
   Map,
   MessageSquare,
-  Rocket,
   Settings,
   Target,
   Upload,
   X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import BrandLogo from '../common/BrandLogo'
 
 const NAV_GROUPS = [
   {
@@ -71,31 +71,21 @@ export default function Sidebar({
       {isOpen && (
         <div
           aria-hidden="true"
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-[#0F172A]/30 z-40 lg:hidden"
           onClick={onToggle}
         />
       )}
 
       <aside
         aria-label="Dashboard Sidebar"
-        className={`fixed top-0 left-0 h-full bg-[rgba(15,19,26,0.95)] backdrop-blur-xl text-[var(--text-primary)] z-50 border-r border-[var(--border-subtle)] transition-all duration-300 flex flex-col ${
+        className={`fixed top-0 left-0 h-full bg-[#F1F5F9] text-[#0F172A] border-r border-[#CBD5E1] z-50 transition-all duration-200 flex flex-col ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${isCollapsed ? 'lg:w-20' : 'w-64'}`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between px-4 h-16 sm:h-[72px] border-b border-[var(--border-subtle)] shrink-0">
-          <NavLink to="/" className="flex items-center gap-2.5 overflow-hidden group">
-            <div className="w-9 h-9 rounded-lg bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] flex items-center justify-center shrink-0 group-hover:border-[var(--accent-primary)] transition-colors">
-              <Rocket className="w-4 h-4 text-[var(--accent-primary)]" />
-            </div>
-            {!isCollapsed && (
-              <span className="font-heading text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
-                CareerPilot{' '}
-                <span className="bg-gradient-to-r from-[#65c9e8] to-[#a78bfa] bg-clip-text text-transparent">
-                  AI
-                </span>
-              </span>
-            )}
+        <div className="flex items-center justify-between px-4 h-16 bg-white border-b border-[#E2E8F0] shrink-0">
+          <NavLink to="/" className="flex items-center overflow-hidden">
+            <BrandLogo compact={isCollapsed} />
           </NavLink>
 
           {onCollapseToggle && (
@@ -104,7 +94,7 @@ export default function Sidebar({
               onClick={onCollapseToggle}
               aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-              className="hidden lg:flex p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] transition-colors cursor-pointer"
+              className="hidden lg:flex p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] transition-colors"
             >
               {isCollapsed ? (
                 <ChevronRight className="w-4 h-4" />
@@ -118,18 +108,18 @@ export default function Sidebar({
             type="button"
             onClick={onToggle}
             aria-label="Close navigation menu"
-            className="lg:hidden p-2 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg transition-colors cursor-pointer"
+            className="lg:hidden p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC] rounded-lg transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Navigation Groups */}
-        <nav className="flex-1 px-3 py-5 space-y-6 overflow-y-auto">
+        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="space-y-1">
               {!isCollapsed && (
-                <div className="px-3 pb-1.5 text-[13px] font-medium text-[var(--text-muted)]">
+                <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                   {group.label}
                 </div>
               )}
@@ -146,20 +136,18 @@ export default function Sidebar({
                     }}
                     title={isCollapsed ? item.name : undefined}
                     className={({ isActive }) =>
-                      `flex items-center gap-3.5 px-3.5 py-2.5 min-h-[44px] rounded-xl text-[15px] font-medium transition-all duration-150 group ${
+                      `flex items-center gap-3 px-3 py-2.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors ${
                         isActive
-                          ? 'bg-[var(--ui-surface-raised)] text-[var(--text-primary)] border-l-[3px] border-[var(--accent-primary)]'
-                          : 'text-[var(--text-secondary)] hover:bg-[rgba(255,255,255,0.05)] hover:text-[var(--text-primary)] border-l-[3px] border-transparent'
+                          ? 'bg-white text-[#0D9488] font-semibold shadow-xs border-l-[3px] border-[#0D9488]'
+                          : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] border-l-[3px] border-transparent'
                       } ${isCollapsed ? 'justify-center px-0 border-l-0' : ''}`
                     }
                   >
                     {({ isActive }) => (
                       <>
                         <Icon
-                          className={`w-[18px] h-[18px] shrink-0 transition-colors ${
-                            isActive
-                              ? 'text-[var(--accent-primary)]'
-                              : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
+                          className={`w-[18px] h-[18px] shrink-0 ${
+                            isActive ? 'text-[#0D9488]' : 'text-[#64748B]'
                           }`}
                         />
                         {!isCollapsed && <span className="truncate">{item.name}</span>}
@@ -174,30 +162,30 @@ export default function Sidebar({
 
         {/* Active Target Track Indicator */}
         {!isCollapsed && activeProfile && (
-          <div className="mx-3 mb-3 px-3.5 py-2.5 bg-[var(--ui-surface)] border border-[var(--border-subtle)] rounded-xl flex items-center justify-between gap-2">
+          <div className="mx-3 mb-3 px-3.5 py-2.5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl flex items-center justify-between gap-2 shadow-xs">
             <div className="min-w-0">
-              <span className="text-xs text-[var(--text-muted)] block">Active Goal</span>
-              <span className="text-sm font-medium text-[var(--text-primary)] truncate block">
+              <span className="text-[11px] font-semibold text-[#0D9488] block">Active Goal</span>
+              <span className="text-sm font-semibold text-[#0F172A] truncate block">
                 {activeProfile.target_job_role}
               </span>
             </div>
-            <Target className="w-4 h-4 text-[var(--accent-warm)] shrink-0" />
+            <Target className="w-4 h-4 text-[#0D9488] shrink-0" />
           </div>
         )}
 
         {/* User Profile Footer */}
-        <div className="p-3 border-t border-[var(--border-subtle)] bg-[rgba(16,19,24,0.85)]">
+        <div className="p-3 border-t border-[#CBD5E1] bg-white/80">
           {!isCollapsed ? (
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4] font-bold text-xs flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-[#0D9488] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   {initials}
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-medium text-[var(--text-primary)] truncate">
+                  <div className="text-sm font-semibold text-[#0F172A] truncate">
                     {displayName}
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] truncate">{displayEmail}</div>
+                  <div className="text-xs text-[#64748B] truncate">{displayEmail}</div>
                 </div>
               </div>
 
@@ -206,7 +194,7 @@ export default function Sidebar({
                 onClick={handleSignOut}
                 aria-label="Sign out"
                 title="Sign Out"
-                className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--ui-surface-raised)] rounded-lg transition-colors shrink-0 cursor-pointer"
+                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] rounded-lg transition-colors shrink-0"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -217,7 +205,7 @@ export default function Sidebar({
               onClick={handleSignOut}
               aria-label="Sign out"
               title="Sign Out"
-              className="w-full flex justify-center p-2.5 min-h-[44px] items-center text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--ui-surface-raised)] rounded-lg transition-colors cursor-pointer"
+              className="w-full flex justify-center p-2.5 min-h-[42px] items-center text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] rounded-lg transition-colors"
             >
               <LogOut className="w-4 h-4" />
             </button>

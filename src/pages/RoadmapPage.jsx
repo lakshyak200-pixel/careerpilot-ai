@@ -447,7 +447,7 @@ export default function RoadmapPage() {
                         <span
                           className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
                             isComplete
-                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                              ? 'bg-[#E8F5EC] text-[#16794C] border-[#CBEAD5]'
                               : isCurrent
                               ? 'bg-brand-500/15 text-[var(--cp-cyan-bright)] border-brand-500/30'
                               : 'bg-surface-inset text-ink-muted border-border'
@@ -494,7 +494,7 @@ export default function RoadmapPage() {
                                 className="shrink-0 mt-0.5 cursor-pointer"
                               >
                                 {skill.status === 'completed' ? (
-                                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                                  <CheckCircle2 className="w-5 h-5 text-[#16794C]" />
                                 ) : skill.status === 'in_progress' ? (
                                   <PlayCircle className="w-5 h-5 text-[var(--cp-cyan-bright)]" />
                                 ) : (
@@ -509,7 +509,7 @@ export default function RoadmapPage() {
                                   <span
                                     className={`text-xs font-semibold px-2 py-0.5 rounded border ${
                                       skill.priority === 'High'
-                                        ? 'bg-rose-500/10 text-rose-300 border-rose-500/25'
+                                        ? 'bg-[#FCECEC] text-[#C83A3A] border-[#F5C6C6]'
                                         : 'bg-brand-500/10 text-brand-300 border-brand-500/25'
                                     }`}
                                   >
@@ -535,7 +535,7 @@ export default function RoadmapPage() {
                                 aria-label={`Status for ${skill.skill_name}`}
                                 className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 border focus:outline-none cursor-pointer ${
                                   skill.status === 'completed'
-                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                    ? 'bg-[#E8F5EC] text-[#16794C] border-[#CBEAD5]'
                                     : skill.status === 'in_progress'
                                     ? 'bg-brand-500/15 text-brand-300 border-brand-500/30'
                                     : 'bg-surface-inset text-ink-secondary border-border'
@@ -614,8 +614,8 @@ export default function RoadmapPage() {
                               </ul>
                             </div>
 
-                            <div className="p-3 bg-emerald-500/8 border border-emerald-500/25 rounded-lg space-y-1">
-                              <span className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+                            <div className="p-3 bg-emerald-500/8 border border-[#CBEAD5] rounded-lg space-y-1">
+                              <span className="text-xs font-semibold text-[#16794C] flex items-center gap-1">
                                 <TrendingUp className="w-3.5 h-3.5" /> Milestone Mini-Project
                               </span>
                               <p className="text-[15px] text-ink-primary leading-relaxed">
@@ -668,9 +668,9 @@ export default function RoadmapPage() {
             {compareError && (
               <div
                 role="alert"
-                className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2"
+                className="p-3 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] text-xs text-[#C83A3A] flex items-start gap-2"
               >
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0 mt-0.5" />
                 <span>{compareError}</span>
               </div>
             )}
@@ -763,11 +763,11 @@ export default function RoadmapPage() {
                       {comparisonResult.new_match_score}%
                     </span>
                   </div>
-                  <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl">
-                    <span className="text-xs text-emerald-400 block uppercase font-semibold">
+                  <div className="p-4 bg-[#E8F5EC] border border-[#CBEAD5] rounded-xl">
+                    <span className="text-xs text-[#16794C] block uppercase font-semibold">
                       Change
                     </span>
-                    <span className="font-heading text-2xl font-bold text-emerald-400 tabular-nums">
+                    <span className="font-heading text-2xl font-bold text-[#16794C] tabular-nums">
                       {comparisonResult.score_difference >= 0
                         ? `+${comparisonResult.score_difference}%`
                         : `${comparisonResult.score_difference}%`}
@@ -783,14 +783,14 @@ export default function RoadmapPage() {
 
                 {comparisonResult.closed_skill_gaps?.length > 0 && (
                   <div>
-                    <span className="text-xs font-semibold text-emerald-400 uppercase flex items-center gap-1 mb-1.5">
+                    <span className="text-xs font-semibold text-[#16794C] uppercase flex items-center gap-1 mb-1.5">
                       <CheckCircle2 className="w-4 h-4" /> Newly Closed Skill Gaps
                     </span>
                     <div className="flex flex-wrap gap-1.5">
                       {comparisonResult.closed_skill_gaps.map((skill, idx) => (
                         <span
                           key={idx}
-                          className="px-2.5 py-1 bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 rounded-lg text-xs font-semibold"
+                          className="px-2.5 py-1 bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5] rounded-lg text-xs font-semibold"
                         >
                           {skill}
                         </span>

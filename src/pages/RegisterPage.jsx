@@ -3,25 +3,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Calendar,
-  Check,
+  CheckCircle2,
   Eye,
   EyeOff,
-  GraduationCap,
   Info,
   Loader2,
   Lock,
   Mail,
-  Rocket,
   User,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import CosmicBackground from '../components/cosmic/CosmicBackground'
+import BrandLogo from '../components/common/BrandLogo'
 
 function evaluatePasswordStrength(password) {
-  if (!password) return { score: 0, label: '', color: 'bg-[#4BADFF]/20' }
+  if (!password) return { score: 0, label: '', color: 'bg-[#E2E8F0]' }
   let score = 0
   if (password.length >= 6) score += 1
   if (password.length >= 10) score += 1
@@ -29,13 +24,13 @@ function evaluatePasswordStrength(password) {
   if (/[^A-Za-z0-9]/.test(password)) score += 1
 
   const map = {
-    1: { label: 'Weak', color: 'bg-rose-500' },
-    2: { label: 'Fair', color: 'bg-amber-400' },
-    3: { label: 'Good', color: 'bg-[#55D6FF]' },
-    4: { label: 'Strong', color: 'bg-emerald-400' },
+    1: { label: 'Weak', color: 'bg-[#DC2626]' },
+    2: { label: 'Fair', color: 'bg-[#F59E0B]' },
+    3: { label: 'Good', color: 'bg-[#2563EB]' },
+    4: { label: 'Strong', color: 'bg-[#16A34A]' },
   }
 
-  return { score, ...(map[score] || { label: 'Weak', color: 'bg-rose-500' }) }
+  return { score, ...(map[score] || { label: 'Weak', color: 'bg-[#DC2626]' }) }
 }
 
 export default function RegisterPage() {
@@ -107,365 +102,343 @@ export default function RegisterPage() {
 
       navigate('/dashboard', { replace: true })
     } catch (err) {
-      setError(err?.message || 'An unexpected error occurred during registration.')
+      setError(err?.message || 'An unexpected error occurred.')
     } finally {
       setLoading(false)
     }
   }
 
-  if (emailSent) {
-    return (
-      <div className="relative min-h-screen flex items-center justify-center px-4 py-12 overflow-x-hidden">
-        <CosmicBackground variant="hero" />
-        <div className="relative z-10 earth-glass-panel max-w-[480px] w-full px-7 py-9 sm:px-10 text-center space-y-5 animate-fade-in">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#55D6FF]/35 bg-[rgba(101,201,232,0.12)] text-[var(--accent-primary)]">
-            <Mail className="h-7 w-7" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="font-heading text-2xl font-bold text-[#F4F7FF]">Confirm your email</h1>
-            <p className="text-[15px] text-[#A9B8D0] leading-relaxed">
-              We sent a verification link to <strong className="text-[#F4F7FF]">{email}</strong>.
-              Open the link to activate your CareerPilot AI workspace.
-            </p>
-          </div>
-          <Link to="/login" className="earth-btn-primary w-full h-[50px] text-base">
-            <span>Continue to Sign In</span>
-            <ArrowRight className="h-4 w-4" />
+  return (
+    <div className="relative min-h-screen bg-[#F8FAFC] overflow-hidden flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-10">
+      {/* Subtle Corner Shapes */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#ECFDF5]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full bg-[#F0FDF4]"
+      />
+
+      <div className="relative z-10 w-full max-w-5xl mx-auto">
+        <div className="flex items-center justify-between mb-6 lg:mb-8">
+          <Link to="/" className="inline-flex items-center">
+            <BrandLogo />
+          </Link>
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Sign In</span>
           </Link>
         </div>
-      </div>
-    )
-  }
 
-  return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10 overflow-x-hidden">
-      <CosmicBackground variant="hero" />
-
-      {/* Top Navigation */}
-      <div className="relative z-10 w-full max-w-[600px] mb-3.5 sm:mb-4 flex items-center justify-between">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A9B8D0] hover:text-[#F4F7FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 text-[var(--accent-primary)]" />
-          Back to CareerPilot AI
-        </Link>
-        <Link
-          to="/login"
-          className="text-sm font-medium text-[var(--accent-primary)] hover:text-[#F4F7FF] transition-colors"
-        >
-          Sign In
-        </Link>
-      </div>
-
-      {/* Centered Earth Horizon Registration Panel */}
-      <main className="relative z-10 w-full max-w-[600px] animate-fade-in">
-        <section
-          aria-label="Create CareerPilot AI account"
-          className="earth-glass-panel px-6 py-7 sm:px-11 sm:py-10"
-        >
-          <div className="text-center mb-6">
-            <Link to="/" className="inline-flex flex-col items-center group focus:outline-none">
-              <div className="relative flex items-center justify-center w-13 h-13 mb-3">
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#55D6FF]/30 via-[#347DFF]/20 to-[#6957E8]/30 blur-md opacity-85 group-hover:opacity-100 transition-opacity"
-                />
-                <span className="relative w-13 h-13 rounded-2xl flex items-center justify-center bg-gradient-to-b from-[#10264B]/95 to-[#08142A]/95 border border-[var(--accent-primary)] shadow-[0_0_24px_rgba(57,197,255,0.28),inset_0_1px_0_rgba(186,236,255,0.4)]">
-                  <Rocket
-                    className="w-6 h-6 text-[var(--accent-primary)] drop-shadow-[0_0_10px_rgba(85,214,255,0.65)]"
-                    strokeWidth={2}
-                  />
-                </span>
-              </div>
-              <h1 className="type-page-title text-[#F4F7FF] leading-tight">
-                Create your{' '}
-                <span className="bg-gradient-to-r from-[#55D6FF] via-[#7CCBFF] to-[#9E94FF] bg-clip-text text-transparent">
-                  CareerPilot AI
-                </span>{' '}
-                account
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Column: Headline + Clean Laptop & Target Vector Illustration */}
+          <div className="hidden lg:flex lg:col-span-5 flex-col justify-center space-y-6">
+            <div className="space-y-3">
+              <h1 className="text-4xl xl:text-[42px] font-bold text-[#0F172A] leading-[1.15] tracking-tight">
+                Create Your{' '}
+                <span className="text-[#0D9488]">Account</span>
               </h1>
-            </Link>
-            <p className="mt-1.5 text-[15px] text-[#A9B8D0]">
-              Set up your student career workspace once to personalize analysis &amp; roadmaps.
-            </p>
+              <p className="text-base text-[#475569] leading-relaxed max-w-sm">
+                Join CareerPilot AI and take the next step toward your dream engineering career.
+              </p>
+            </div>
+
+            <div className="pt-2">
+              <svg
+                viewBox="0 0 380 250"
+                className="w-full max-w-[360px] h-auto"
+                fill="none"
+                aria-hidden="true"
+              >
+                <ellipse cx="185" cy="155" rx="150" ry="82" fill="#ECFDF5" />
+
+                {/* Laptop Screen */}
+                <rect
+                  x="72"
+                  y="72"
+                  width="154"
+                  height="104"
+                  rx="10"
+                  fill="#1E293B"
+                />
+                <rect x="82" y="82" width="134" height="84" rx="6" fill="#FFFFFF" />
+                <rect x="94" y="132" width="14" height="24" rx="3" fill="#93C5FD" />
+                <rect x="114" y="120" width="14" height="36" rx="3" fill="#60A5FA" />
+                <rect x="134" y="108" width="14" height="48" rx="3" fill="#2563EB" />
+                <rect x="154" y="96" width="14" height="60" rx="3" fill="#F59E0B" />
+                <path d="M54 176H246L236 188H64L54 176Z" fill="#0F172A" />
+
+                {/* Target Bullseye */}
+                <circle cx="268" cy="108" r="42" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
+                <circle cx="268" cy="108" r="28" fill="#DBEAFE" />
+                <circle cx="268" cy="108" r="14" fill="#2563EB" />
+                <circle cx="268" cy="108" r="5" fill="#FFFFFF" />
+                <path d="M298 78L272 104" stroke="#0F172A" strokeWidth="3" strokeLinecap="round" />
+                <path d="M292 74L304 72L302 84" stroke="#F59E0B" strokeWidth="2.5" strokeLinecap="round" />
+
+                {/* Books */}
+                <rect x="220" y="182" width="84" height="12" rx="4" fill="#2563EB" />
+                <rect x="228" y="170" width="76" height="12" rx="4" fill="#F59E0B" />
+              </svg>
+            </div>
           </div>
 
-          {!isConfigured && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#08142A]/75 border border-[#4BADFF]/25 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#A9B8D0]">
-              <Info className="h-4 w-4 shrink-0 text-[var(--accent-primary)] mt-0.5" />
-              <span>
-                Supabase is not configured in this environment. Registration requires{' '}
-                <code className="text-[#F4F7FF]">VITE_SUPABASE_URL</code> and{' '}
-                <code className="text-[#F4F7FF]">VITE_SUPABASE_ANON_KEY</code>.
-              </span>
-            </div>
-          )}
-
-          {error && (
-            <div
-              role="alert"
-              className="mb-5 flex items-start gap-2.5 rounded-xl bg-rose-500/14 border border-rose-400/40 px-3.5 py-2.5 text-sm text-rose-100"
+          {/* Right Column: Floating White Sign-Up Card */}
+          <main className="lg:col-span-7 w-full max-w-[520px] mx-auto lg:ml-auto">
+            <section
+              aria-label="Create a CareerPilot AI account"
+              className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.07)] p-7 sm:p-9"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-300 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-              {/* Full Name */}
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="reg-fullname"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Full Name *
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#A9B8D0]" />
-                  <input
-                    id="reg-fullname"
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Amit Singh"
-                    className="earth-input w-full h-12 rounded-xl pl-11 pr-4 text-base"
-                  />
-                </div>
-              </div>
-
-              {/* Email */}
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="reg-email"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Email Address *
-                </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#A9B8D0]" />
-                  <input
-                    id="reg-email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@university.edu"
-                    className="earth-input w-full h-12 rounded-xl pl-11 pr-4 text-base"
-                  />
-                </div>
-              </div>
-
-              {/* College */}
-              <div>
-                <label
-                  htmlFor="reg-college"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  College / University
-                </label>
-                <div className="relative">
-                  <GraduationCap className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A9B8D0]" />
-                  <input
-                    id="reg-college"
-                    type="text"
-                    value={college}
-                    onChange={(e) => setCollege(e.target.value)}
-                    placeholder="Institute name"
-                    className="earth-input w-full h-11 rounded-xl pl-10 pr-3.5 text-base"
-                  />
-                </div>
-              </div>
-
-              {/* Graduation Year */}
-              <div>
-                <label
-                  htmlFor="reg-year"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Graduation Year
-                </label>
-                <div className="relative">
-                  <Calendar className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A9B8D0]" />
-                  <input
-                    id="reg-year"
-                    type="number"
-                    min="2000"
-                    max="2035"
-                    value={graduationYear}
-                    onChange={(e) => setGraduationYear(e.target.value)}
-                    placeholder="2026"
-                    className="earth-input w-full h-11 rounded-xl pl-10 pr-3.5 text-base"
-                  />
-                </div>
-              </div>
-
-              {/* Degree */}
-              <div>
-                <label
-                  htmlFor="reg-degree"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Degree
-                </label>
-                <div className="relative">
-                  <BookOpen className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A9B8D0]" />
-                  <input
-                    id="reg-degree"
-                    type="text"
-                    value={degree}
-                    onChange={(e) => setDegree(e.target.value)}
-                    placeholder="B.Tech / MCA / B.Sc"
-                    className="earth-input w-full h-11 rounded-xl pl-10 pr-3.5 text-base"
-                  />
-                </div>
-              </div>
-
-              {/* Branch */}
-              <div>
-                <label
-                  htmlFor="reg-branch"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Branch / Major
-                </label>
-                <input
-                  id="reg-branch"
-                  type="text"
-                  value={branch}
-                  onChange={(e) => setBranch(e.target.value)}
-                  placeholder="Computer Science"
-                  className="earth-input w-full h-11 rounded-xl px-3.5 text-base"
-                />
-              </div>
-
-              {/* Password */}
-              <div>
-                <label
-                  htmlFor="reg-password"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Password *
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A9B8D0]" />
-                  <input
-                    id="reg-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 6 characters"
-                    className="earth-input w-full h-12 rounded-xl pl-10 pr-11 text-base"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#A9B8D0] hover:text-[#F4F7FF] hover:bg-white/5 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Confirm Password */}
-              <div>
-                <label
-                  htmlFor="reg-confirm"
-                  className="block text-sm font-medium text-[#A9B8D0] mb-1.5"
-                >
-                  Confirm Password *
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A9B8D0]" />
-                  <input
-                    id="reg-confirm"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter password"
-                    className="earth-input w-full h-12 rounded-xl pl-10 pr-3.5 text-base"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {password && (
-              <div className="space-y-1.5 pt-0.5">
-                <div className="grid grid-cols-4 gap-1.5">
-                  {[1, 2, 3, 4].map((step) => (
-                    <div
-                      key={step}
-                      className={`h-1.5 rounded-full transition-colors ${
-                        strength.score >= step ? strength.color : 'bg-[#4BADFF]/15'
-                      }`}
+              <div className="text-center mb-6">
+                <div className="mx-auto w-12 h-12 rounded-full bg-[#0D9488] text-white flex items-center justify-center mb-3.5 shadow-sm">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M21 3L14.2 21L10.8 13.2L3 9.8L21 3Z"
+                      fill="#FFFFFF"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
                     />
-                  ))}
+                  </svg>
                 </div>
-                <p className="text-[15px] text-[#A9B8D0]">
-                  Strength: <span className="font-semibold text-[#F4F7FF]">{strength.label}</span>
+                <h2 className="text-2xl font-bold text-[#0F172A]">Sign Up</h2>
+                <p className="text-sm text-[#64748B] mt-1">
+                  Create your CareerPilot AI account
                 </p>
               </div>
-            )}
 
-            {/* Terms Checkbox */}
-            <div className="pt-1">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={termsAccepted}
-                onClick={() => setTermsAccepted((prev) => !prev)}
-                className="flex items-start gap-2.5 text-left text-sm text-[#A9B8D0] hover:text-[#F4F7FF] cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#55D6FF] rounded-md"
-              >
-                <span
-                  className={`mt-0.5 w-[18px] h-[18px] shrink-0 rounded-[5px] flex items-center justify-center border transition-all ${
-                    termsAccepted
-                      ? 'bg-gradient-to-br from-[#4169FF] to-[#6957E8] border-[#8174FF] shadow-[0_0_12px_rgba(105,87,232,0.5)]'
-                      : 'bg-[var(--ui-bg)] border-[var(--border-strong)]'
-                  }`}
-                >
-                  {termsAccepted && <Check className="w-3 h-3 text-[#F4F7FF]" strokeWidth={3} />}
-                </span>
-                <span>
-                  I understand CareerPilot AI is a career preparation workspace and agree to the
-                  platform terms of use.
-                </span>
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="earth-btn-primary w-full h-[52px] text-base disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer mt-2"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Creating Account...</span>
-                </>
+              {emailSent ? (
+                <div className="text-center space-y-5">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] border border-[#A7F3D0] text-[#16A34A]">
+                    <CheckCircle2 className="h-6 w-6" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-xl font-bold text-[#0F172A]">Confirm your email</h3>
+                    <p className="text-sm text-[#475569] leading-relaxed">
+                      We sent a confirmation link to{' '}
+                      <span className="font-semibold text-[#0F172A]">{email}</span>. Click the link to activate your account.
+                    </p>
+                  </div>
+                  <Link to="/login" className="cp-btn-primary w-full justify-center">
+                    Go to Sign In
+                  </Link>
+                </div>
               ) : (
-                <>
-                  <span>Create Free Account</span>
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {!isConfigured && (
+                    <div className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl flex items-start gap-2.5 text-xs text-[#166534]">
+                      <Info className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
+                      <span>
+                        Running in local Demo Mode. Creating an account starts a local session automatically.
+                      </span>
+                    </div>
+                  )}
 
-          <p className="mt-6 text-center text-[15px] text-[#A9B8D0]">
-            Already have an account?{' '}
-            <Link
-              to="/login"
-              className="font-semibold text-[var(--accent-primary)] hover:text-[#F4F7FF] transition-colors"
-            >
-              Sign in
-            </Link>
-          </p>
-        </section>
-      </main>
+                  {error && (
+                    <div
+                      role="alert"
+                      className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl flex items-start gap-2.5 text-sm text-[#DC2626]"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1">
+                      <label htmlFor="reg-name" className="text-xs font-semibold text-[#0F172A] block">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="reg-name"
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Enter your full name"
+                          className="cp-input !pl-10"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="reg-email" className="text-xs font-semibold text-[#0F172A] block">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="reg-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="Enter your email"
+                          className="cp-input !pl-10"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1">
+                      <label htmlFor="reg-college" className="text-xs font-semibold text-[#0F172A] block">
+                        College <span className="text-[#64748B] font-normal">(optional)</span>
+                      </label>
+                      <input
+                        id="reg-college"
+                        type="text"
+                        value={college}
+                        onChange={(e) => setCollege(e.target.value)}
+                        placeholder="College name"
+                        className="cp-input"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="reg-degree" className="text-xs font-semibold text-[#0F172A] block">
+                        Degree &amp; Year <span className="text-[#64748B] font-normal">(optional)</span>
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <input
+                          id="reg-degree"
+                          type="text"
+                          value={degree}
+                          onChange={(e) => setDegree(e.target.value)}
+                          placeholder="B.Tech"
+                          className="cp-input"
+                        />
+                        <input
+                          id="reg-year"
+                          type="number"
+                          value={graduationYear}
+                          onChange={(e) => setGraduationYear(e.target.value)}
+                          placeholder="2027"
+                          min="2020"
+                          max="2035"
+                          className="cp-input"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="reg-branch" className="text-xs font-semibold text-[#0F172A] block">
+                      Branch / Major <span className="text-[#64748B] font-normal">(optional)</span>
+                    </label>
+                    <input
+                      id="reg-branch"
+                      type="text"
+                      value={branch}
+                      onChange={(e) => setBranch(e.target.value)}
+                      placeholder="Computer Science"
+                      className="cp-input"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1">
+                      <label htmlFor="reg-password" className="text-xs font-semibold text-[#0F172A] block">
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="reg-password"
+                          type={showPassword ? 'text' : 'password'}
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          placeholder="Create a password"
+                          className="cp-input !pl-10 !pr-9"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0F172A]"
+                        >
+                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label htmlFor="reg-confirm-password" className="text-xs font-semibold text-[#0F172A] block">
+                        Confirm Password
+                      </label>
+                      <div className="relative">
+                        <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          id="reg-confirm-password"
+                          type={showPassword ? 'text' : 'password'}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter password"
+                          className="cp-input !pl-10"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {password && (
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-1.5 bg-[#E2E8F0] rounded-full overflow-hidden flex gap-1">
+                        {[1, 2, 3, 4].map((level) => (
+                          <div
+                            key={level}
+                            className={`flex-1 rounded-full ${
+                              strength.score >= level ? strength.color : 'bg-transparent'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-xs font-medium text-[#64748B]">{strength.label}</span>
+                    </div>
+                  )}
+
+                  <label className="flex items-start gap-2.5 text-xs text-[#475569] cursor-pointer pt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(e) => setTermsAccepted(e.target.checked)}
+                      className="h-4 w-4 mt-0.5 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB]"
+                    />
+                    <span>
+                      I agree to use CareerPilot AI for educational career preparation.
+                    </span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="cp-btn-primary w-full justify-center !py-2.5"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Creating Account...</span>
+                      </>
+                    ) : (
+                      <span>Create Account</span>
+                    )}
+                  </button>
+
+                  <p className="text-center text-xs text-[#64748B] pt-1">
+                    Already have an account?{' '}
+                    <Link to="/login" className="font-semibold text-[#0D9488] hover:text-[#0F766E]">
+                      Sign In
+                    </Link>
+                  </p>
+                </form>
+              )}
+            </section>
+          </main>
+        </div>
+      </div>
     </div>
   )
 }

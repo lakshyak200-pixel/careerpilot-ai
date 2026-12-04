@@ -558,10 +558,10 @@ export default function ResumeAnalysisPage() {
       />
 
       {/* Disclaimer */}
-      <div className="cosmic-panel-quiet border-[var(--border-subtle)] bg-[var(--ui-surface)]/90 p-4 flex items-start gap-3">
-        <Info className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" />
-        <div className="text-[15px] text-[var(--text-secondary)] leading-relaxed">
-          <strong className="font-semibold text-[#F4F7FF]">Skill Alignment Notice:</strong> Match
+      <div className="rounded-2xl border border-[#F3E2AE] bg-[#FFF9E8] p-4 flex items-start gap-3">
+        <Info className="w-4 h-4 text-[#C98A09] shrink-0 mt-0.5" />
+        <div className="text-sm text-[#687386] leading-relaxed">
+          <strong className="font-semibold text-[#172033]">Skill Alignment Notice:</strong> Match
           scores quantify documented keyword and evidence alignment in your CV. They do not
           guarantee interview selection or hiring outcomes.
         </div>
@@ -575,7 +575,7 @@ export default function ResumeAnalysisPage() {
             <span className="text-xs font-semibold text-ink-primary uppercase tracking-wider">
               AI Pipeline:
             </span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5]">
               Model V2 (spaCy NER)
             </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/25">
@@ -612,7 +612,7 @@ export default function ResumeAnalysisPage() {
             {selectedPdfFile ? (
               <div className="p-3 bg-surface-inset border border-emerald-500/40 rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-2.5 overflow-hidden">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#E8F5EC] text-[#16794C] flex items-center justify-center shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div className="truncate">
@@ -628,7 +628,7 @@ export default function ResumeAnalysisPage() {
                   type="button"
                   onClick={() => setSelectedPdfFile(null)}
                   aria-label="Remove PDF file"
-                  className="p-1 hover:bg-surface-elevated text-ink-muted hover:text-rose-400 rounded-lg cursor-pointer"
+                  className="p-1 hover:bg-surface-elevated text-ink-muted hover:text-[#C83A3A] rounded-lg cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -794,9 +794,9 @@ export default function ResumeAnalysisPage() {
         {analysisError && (
           <div
             role="alert"
-            className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 flex items-center gap-2.5 text-xs text-rose-200 animate-fade-in"
+            className="p-3.5 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] flex items-center gap-2.5 text-xs text-[#C83A3A] animate-fade-in"
           >
-            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#C83A3A] shrink-0" />
             <span>{analysisError}</span>
           </div>
         )}
@@ -967,16 +967,16 @@ export default function ResumeAnalysisPage() {
         <div className="saas-card p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-emerald-400" />
+              <User className="w-4 h-4 text-[#16794C]" />
               <h3 className="type-card-title text-[var(--text-primary)]">
                 Candidate Profile Verified by Model V2
               </h3>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5]">
                 spaCy Custom NER
               </span>
             </div>
             {analysisData.student_information.cgpa && (
-              <span className="text-xs font-semibold text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30">
+              <span className="text-xs font-semibold text-[#B47808] bg-[#FFF9E8] px-2.5 py-1 rounded-lg border border-[#F3E2AE]">
                 CGPA: {analysisData.student_information.cgpa}
               </span>
             )}
@@ -1185,12 +1185,12 @@ export default function ResumeAnalysisPage() {
             <div className="saas-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  <CheckCircle2 className="w-5 h-5 text-[#16794C]" />
                   <h3 className="type-card-title text-[var(--text-primary)]">
                     Matched Skills ({analysisData?.matched_skills?.length ?? 0})
                   </h3>
                 </div>
-                <span className="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2.5 py-0.5 rounded-full font-semibold">
+                <span className="text-xs bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5] px-2.5 py-0.5 rounded-full font-semibold">
                   Verified in CV
                 </span>
               </div>
@@ -1216,7 +1216,7 @@ export default function ResumeAnalysisPage() {
                         }
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
                           skill.match_type === 'exact'
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                            ? 'bg-[#E8F5EC] border-[#CBEAD5] text-[#16794C]'
                             : 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
                         }`}
                       >
@@ -1260,22 +1260,22 @@ export default function ResumeAnalysisPage() {
 
               <div className="space-y-4">
                 <div>
-                  <span className="text-xs font-semibold text-rose-300 uppercase tracking-wider flex items-center gap-1 mb-2">
-                    <XCircle className="w-3.5 h-3.5 text-rose-400" /> Missing Required Skills
+                  <span className="text-xs font-semibold text-[#C83A3A] uppercase tracking-wider flex items-center gap-1 mb-2">
+                    <XCircle className="w-3.5 h-3.5 text-[#C83A3A]" /> Missing Required Skills
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {(analysisData?.missing_required_skills || []).length === 0 ? (
-                      <p className="text-[15px] text-emerald-400">
+                      <p className="text-[15px] text-[#16794C]">
                         No missing required skills detected.
                       </p>
                     ) : (
                       (analysisData?.missing_required_skills || []).map((skill, idx) => (
                         <div
                           key={`${skill.name}-${idx}`}
-                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/25 text-rose-300 flex items-center gap-1.5"
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FCECEC] border border-[#F5C6C6] text-[#C83A3A] flex items-center gap-1.5"
                         >
                           <span>{skill.name}</span>
-                          <span className="text-[9px] bg-rose-500/25 text-rose-200 px-1.5 py-0.5 rounded font-semibold">
+                          <span className="text-[9px] bg-rose-500/25 text-[#C83A3A] px-1.5 py-0.5 rounded font-semibold">
                             Required
                           </span>
                         </div>
@@ -1362,14 +1362,14 @@ export default function ResumeAnalysisPage() {
               <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">Detailed Audit Findings</h3>
 
               {analysisData?.strengths?.length > 0 && (
-                <div className="border border-emerald-500/25 rounded-xl overflow-hidden bg-emerald-500/5">
+                <div className="border border-[#CBEAD5] rounded-xl overflow-hidden bg-emerald-500/5">
                   <button
                     type="button"
                     onClick={() => toggleSection('strengths')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-emerald-500/10 transition-colors cursor-pointer"
+                    className="w-full p-4 flex items-center justify-between text-left hover:bg-[#E8F5EC] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-[#16794C] shrink-0" />
                       <div>
                         <h4 className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                           Key Strengths ({analysisData.strengths.length})
@@ -1387,13 +1387,13 @@ export default function ResumeAnalysisPage() {
                   </button>
 
                   {openSection === 'strengths' && (
-                    <div className="p-4 pt-0 space-y-3 border-t border-emerald-500/20">
+                    <div className="p-4 pt-0 space-y-3 border-t border-[#CBEAD5]">
                       {analysisData.strengths.map((s, i) => (
                         <div
                           key={i}
-                          className="bg-surface p-3.5 rounded-lg border border-emerald-500/20"
+                          className="bg-surface p-3.5 rounded-lg border border-[#CBEAD5]"
                         >
-                          <h5 className="text-xs font-semibold text-emerald-400">{s.title}</h5>
+                          <h5 className="text-xs font-semibold text-[#16794C]">{s.title}</h5>
                           <p className="text-[15px] text-[var(--text-secondary)] mt-1 leading-relaxed">
                             {s.description}
                           </p>
@@ -1409,7 +1409,7 @@ export default function ResumeAnalysisPage() {
                   <button
                     type="button"
                     onClick={() => toggleSection('improvements')}
-                    className="w-full p-4 flex items-center justify-between text-left hover:bg-amber-500/10 transition-colors cursor-pointer"
+                    className="w-full p-4 flex items-center justify-between text-left hover:bg-[#FFF9E8] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
                       <AlertTriangle className="w-5 h-5 text-[var(--cp-cyan-bright)] shrink-0" />
