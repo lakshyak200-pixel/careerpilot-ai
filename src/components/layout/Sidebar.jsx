@@ -80,10 +80,10 @@ export default function Sidebar({
         aria-label="Dashboard Sidebar"
         className={`fixed top-0 left-0 h-full bg-[#F1F5F9] text-[#0F172A] border-r border-[#CBD5E1] z-50 transition-all duration-200 flex flex-col ${
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        } ${isCollapsed ? 'lg:w-20' : 'w-64'}`}
+        } ${isCollapsed ? 'lg:w-20' : 'w-[272px]'}`}
       >
         {/* Brand Header */}
-        <div className="flex items-center justify-between px-4 h-16 bg-white border-b border-[#E2E8F0] shrink-0">
+        <div className="flex items-center justify-between px-5 h-[68px] bg-white border-b border-[#E2E8F0] shrink-0">
           <NavLink to="/" className="flex items-center overflow-hidden">
             <BrandLogo compact={isCollapsed} />
           </NavLink>
@@ -115,11 +115,11 @@ export default function Sidebar({
         </div>
 
         {/* Navigation Groups */}
-        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        <nav className="flex-1 px-3.5 py-5 space-y-6 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
-            <div key={group.label} className="space-y-1">
+            <div key={group.label} className="space-y-1.5">
               {!isCollapsed && (
-                <div className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                <div className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wider text-[#475569] border-b border-[#E2E8F0]">
                   {group.label}
                 </div>
               )}
@@ -136,18 +136,18 @@ export default function Sidebar({
                     }}
                     title={isCollapsed ? item.name : undefined}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 px-3 py-2.5 min-h-[42px] rounded-xl text-sm font-medium transition-colors ${
+                      `flex items-center gap-3 px-3.5 py-3 min-h-[46px] rounded-xl text-[15.5px] font-medium transition-colors ${
                         isActive
-                          ? 'bg-white text-[#0D9488] font-semibold shadow-xs border-l-[3px] border-[#0D9488]'
-                          : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] border-l-[3px] border-transparent'
-                      } ${isCollapsed ? 'justify-center px-0 border-l-0' : ''}`
+                          ? 'bg-[#0D9488] text-white font-semibold shadow-sm'
+                          : 'text-[#1E293B] hover:bg-white hover:text-[#0D9488]'
+                      } ${isCollapsed ? 'justify-center px-0' : ''}`
                     }
                   >
                     {({ isActive }) => (
                       <>
                         <Icon
-                          className={`w-[18px] h-[18px] shrink-0 ${
-                            isActive ? 'text-[#0D9488]' : 'text-[#64748B]'
+                          className={`w-5 h-5 shrink-0 ${
+                            isActive ? 'text-white' : 'text-[#475569]'
                           }`}
                         />
                         {!isCollapsed && <span className="truncate">{item.name}</span>}
@@ -162,10 +162,10 @@ export default function Sidebar({
 
         {/* Active Target Track Indicator */}
         {!isCollapsed && activeProfile && (
-          <div className="mx-3 mb-3 px-3.5 py-2.5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl flex items-center justify-between gap-2 shadow-xs">
+          <div className="mx-3.5 mb-3 px-3.5 py-3 bg-[#ECFDF5] border border-[#A7F3D0] rounded-xl flex items-center justify-between gap-2 shadow-xs">
             <div className="min-w-0">
-              <span className="text-[11px] font-semibold text-[#0D9488] block">Active Goal</span>
-              <span className="text-sm font-semibold text-[#0F172A] truncate block">
+              <span className="text-xs font-semibold text-[#0D9488] block">Active Goal</span>
+              <span className="text-sm font-bold text-[#0F172A] truncate block">
                 {activeProfile.target_job_role}
               </span>
             </div>

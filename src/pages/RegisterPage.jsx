@@ -120,29 +120,43 @@ export default function RegisterPage() {
         className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full bg-[#F0FDF4]"
       />
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto">
-        <div className="flex items-center justify-between mb-6 lg:mb-8">
+      <div className="relative z-10 w-full max-w-6xl mx-auto">
+        <div className="flex items-center justify-between mb-6 lg:hidden">
           <Link to="/" className="inline-flex items-center">
-            <BrandLogo />
+            <BrandLogo size="lg" />
           </Link>
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Sign In</span>
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Headline + Clean Laptop & Target Vector Illustration */}
+        <div className="hidden lg:flex items-center justify-end mb-4">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Sign In</span>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          {/* Left Column: Prominent Logo + Headline + Large Laptop & Target Vector Illustration */}
           <div className="hidden lg:flex lg:col-span-5 flex-col justify-center space-y-6">
-            <div className="space-y-3">
-              <h1 className="text-4xl xl:text-[42px] font-bold text-[#0F172A] leading-[1.15] tracking-tight">
+            <Link to="/" className="inline-flex items-center self-start">
+              <BrandLogo size="lg" showSubtitle />
+            </Link>
+
+            <div className="space-y-4">
+              <h1 className="text-4xl xl:text-5xl font-bold text-[#0F172A] leading-[1.12] tracking-tight">
                 Create Your{' '}
                 <span className="text-[#0D9488]">Account</span>
               </h1>
-              <p className="text-base text-[#475569] leading-relaxed max-w-sm">
+              <p className="text-lg text-[#475569] leading-relaxed max-w-md">
                 Join CareerPilot AI and take the next step toward your dream engineering career.
               </p>
             </div>
@@ -150,7 +164,7 @@ export default function RegisterPage() {
             <div className="pt-2">
               <svg
                 viewBox="0 0 380 250"
-                className="w-full max-w-[360px] h-auto"
+                className="w-full max-w-[460px] h-auto"
                 fill="none"
                 aria-hidden="true"
               >
@@ -188,14 +202,14 @@ export default function RegisterPage() {
           </div>
 
           {/* Right Column: Floating White Sign-Up Card */}
-          <main className="lg:col-span-7 w-full max-w-[520px] mx-auto lg:ml-auto">
+          <main className="lg:col-span-7 w-full max-w-[560px] mx-auto lg:ml-auto">
             <section
               aria-label="Create a CareerPilot AI account"
-              className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.07)] p-7 sm:p-9"
+              className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-8 sm:p-10"
             >
               <div className="text-center mb-6">
-                <div className="mx-auto w-12 h-12 rounded-full bg-[#0D9488] text-white flex items-center justify-center mb-3.5 shadow-sm">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <div className="mx-auto w-14 h-14 rounded-full bg-[#0D9488] text-white flex items-center justify-center mb-4 shadow-sm">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path
                       d="M21 3L14.2 21L10.8 13.2L3 9.8L21 3Z"
                       fill="#FFFFFF"
@@ -205,8 +219,8 @@ export default function RegisterPage() {
                     />
                   </svg>
                 </div>
-                <h2 className="text-2xl font-bold text-[#0F172A]">Sign Up</h2>
-                <p className="text-sm text-[#64748B] mt-1">
+                <h2 className="text-3xl font-bold text-[#0F172A]">Sign Up</h2>
+                <p className="text-sm text-[#64748B] mt-1.5">
                   Create your CareerPilot AI account
                 </p>
               </div>
@@ -230,7 +244,7 @@ export default function RegisterPage() {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {!isConfigured && (
-                    <div className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl flex items-start gap-2.5 text-xs text-[#166534]">
+                    <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl flex items-start gap-2.5 text-sm text-[#166534]">
                       <Info className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
                       <span>
                         Running in local Demo Mode. Creating an account starts a local session automatically.
@@ -415,7 +429,7 @@ export default function RegisterPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="cp-btn-primary w-full justify-center !py-2.5"
+                    className="cp-btn-primary w-full justify-center !py-3 text-base"
                   >
                     {loading ? (
                       <>
@@ -427,7 +441,7 @@ export default function RegisterPage() {
                     )}
                   </button>
 
-                  <p className="text-center text-xs text-[#64748B] pt-1">
+                  <p className="text-center text-sm text-[#64748B] pt-1">
                     Already have an account?{' '}
                     <Link to="/login" className="font-semibold text-[#0D9488] hover:text-[#0F766E]">
                       Sign In

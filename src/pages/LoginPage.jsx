@@ -70,15 +70,25 @@ export default function LoginPage() {
         className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full bg-[#F0FDF4]"
       />
 
-      <div className="relative z-10 w-full max-w-5xl mx-auto">
-        {/* Top Bar: Logo + Back link */}
-        <div className="flex items-center justify-between mb-6 lg:mb-8">
+      <div className="relative z-10 w-full max-w-6xl mx-auto">
+        {/* Top Bar: Back link */}
+        <div className="flex items-center justify-between mb-6 lg:hidden">
           <Link to="/" className="inline-flex items-center">
-            <BrandLogo />
+            <BrandLogo size="lg" />
           </Link>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
+        <div className="hidden lg:flex items-center justify-end mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back to Home</span>
@@ -86,15 +96,19 @@ export default function LoginPage() {
         </div>
 
         {/* Main 2-Column Split Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Headline + Clean Student Illustration */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          {/* Left Column: Prominent Logo + Headline + Large Student Illustration */}
           <div className="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-6">
-            <div className="space-y-3">
-              <h1 className="text-4xl xl:text-[44px] font-bold text-[#0F172A] leading-[1.15] tracking-tight">
+            <Link to="/" className="inline-flex items-center self-start">
+              <BrandLogo size="lg" showSubtitle />
+            </Link>
+
+            <div className="space-y-4">
+              <h1 className="text-4xl xl:text-5xl font-bold text-[#0F172A] leading-[1.12] tracking-tight">
                 Your Career Journey Starts{' '}
                 <span className="text-[#0D9488]">Here.</span>
               </h1>
-              <p className="text-base text-[#475569] leading-relaxed max-w-md">
+              <p className="text-lg text-[#475569] leading-relaxed max-w-lg">
                 Analyze your skills, build a structured learning roadmap, and practice role-tailored
                 mock interviews.
               </p>
@@ -104,7 +118,7 @@ export default function LoginPage() {
             <div className="pt-2">
               <svg
                 viewBox="0 0 420 270"
-                className="w-full max-w-[400px] h-auto"
+                className="w-full max-w-[500px] h-auto"
                 fill="none"
                 aria-hidden="true"
               >
@@ -179,15 +193,15 @@ export default function LoginPage() {
           </div>
 
           {/* Right Column: Floating Pure-White Sign-In Card */}
-          <main className="lg:col-span-6 w-full max-w-[440px] mx-auto lg:ml-auto">
+          <main className="lg:col-span-6 w-full max-w-[480px] mx-auto lg:ml-auto">
             <section
               aria-label="Sign in to CareerPilot AI"
-              className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.07)] p-7 sm:p-9"
+              className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-8 sm:p-10"
             >
               {/* Circular Top Icon */}
               <div className="text-center mb-6">
-                <div className="mx-auto w-12 h-12 rounded-full bg-[#0D9488] text-white flex items-center justify-center mb-3.5 shadow-sm">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <div className="mx-auto w-14 h-14 rounded-full bg-[#0D9488] text-white flex items-center justify-center mb-4 shadow-sm">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path
                       d="M21 3L14.2 21L10.8 13.2L3 9.8L21 3Z"
                       fill="#FFFFFF"
@@ -197,15 +211,15 @@ export default function LoginPage() {
                     />
                   </svg>
                 </div>
-                <h2 className="text-2xl font-bold text-[#0F172A]">Sign In</h2>
-                <p className="text-sm text-[#64748B] mt-1">
+                <h2 className="text-3xl font-bold text-[#0F172A]">Sign In</h2>
+                <p className="text-sm text-[#64748B] mt-1.5">
                   Welcome back to CareerPilot AI
                 </p>
               </div>
 
               <div className="space-y-4">
                 {!isConfigured && (
-                  <div className="p-3 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl flex items-start gap-2.5 text-xs text-[#166534]">
+                  <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl flex items-start gap-2.5 text-sm text-[#166534]">
                     <Info className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
                     <span>
                       Supabase is not configured in <code className="font-mono">.env</code>. Use <strong>Try Demo Workspace</strong> below to explore.
@@ -216,7 +230,7 @@ export default function LoginPage() {
                 {error && (
                   <div
                     role="alert"
-                    className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-xl flex items-start gap-2.5 text-sm text-[#DC2626]"
+                    className="p-3.5 bg-[#FEF2F2] border border-[#FECACA] rounded-xl flex items-start gap-2.5 text-sm text-[#DC2626]"
                   >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{error}</span>
@@ -225,7 +239,7 @@ export default function LoginPage() {
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="login-email" className="text-xs font-semibold text-[#0F172A] block">
+                    <label htmlFor="login-email" className="text-sm font-semibold text-[#0F172A] block">
                       Email Address
                     </label>
                     <div className="relative">
@@ -237,13 +251,13 @@ export default function LoginPage() {
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="Enter your email"
                         autoComplete="email"
-                        className="cp-input !pl-10"
+                        className="cp-input !pl-10 !py-3 text-base"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="login-password" className="text-xs font-semibold text-[#0F172A] block">
+                    <label htmlFor="login-password" className="text-sm font-semibold text-[#0F172A] block">
                       Password
                     </label>
                     <div className="relative">
@@ -255,7 +269,7 @@ export default function LoginPage() {
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
                         autoComplete="current-password"
-                        className="cp-input !pl-10 !pr-10"
+                        className="cp-input !pl-10 !pr-10 !py-3 text-base"
                       />
                       <button
                         type="button"
@@ -268,13 +282,13 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-0.5">
+                  <div className="flex items-center justify-between text-sm pt-0.5">
                     <label className="flex items-center gap-2 text-[#475569] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(e) => setRememberMe(e.target.checked)}
-                        className="h-4 w-4 rounded border-[#CBD5E1] text-[#2563EB] focus:ring-[#2563EB]"
+                        className="h-4 w-4 rounded border-[#CBD5E1] text-[#0D9488] focus:ring-[#0D9488]"
                       />
                       <span>Remember me</span>
                     </label>
@@ -289,7 +303,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="cp-btn-primary w-full justify-center !py-2.5"
+                    className="cp-btn-primary w-full justify-center !py-3 text-base"
                   >
                     {loading ? (
                       <>
@@ -304,7 +318,7 @@ export default function LoginPage() {
 
                 <div className="relative flex items-center py-1">
                   <div className="flex-grow border-t border-[#E2E8F0]" />
-                  <span className="shrink mx-3 text-xs font-medium text-[#94A3B8]">OR</span>
+                  <span className="shrink mx-3 text-xs font-semibold text-[#94A3B8]">OR</span>
                   <div className="flex-grow border-t border-[#E2E8F0]" />
                 </div>
 
@@ -312,12 +326,12 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleDemoLogin}
                   disabled={loading}
-                  className="cp-btn-secondary w-full justify-center text-sm !py-2.5"
+                  className="cp-btn-secondary w-full justify-center text-base !py-3"
                 >
                   Try Demo Workspace
                 </button>
 
-                <p className="text-center text-xs text-[#64748B] pt-1">
+                <p className="text-center text-sm text-[#64748B] pt-1">
                   Don&apos;t have an account?{' '}
                   <Link to="/register" className="font-semibold text-[#0D9488] hover:text-[#0F766E]">
                     Create Account

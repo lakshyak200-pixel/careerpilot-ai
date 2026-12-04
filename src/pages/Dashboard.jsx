@@ -437,10 +437,10 @@ export default function Dashboard() {
                 )}
               </div>
 
-              <h1 className="text-2xl sm:text-[26px] font-bold text-[#0F172A] tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
                 Welcome back, <span className="text-[#0D9488]">{studentName}</span>
               </h1>
-              <p className="text-sm text-[#475569] leading-relaxed">
+              <p className="text-[15px] text-[#475569] leading-relaxed">
                 {roadmapCompletion > 0
                   ? `You've completed ${roadmapCompletion}% of your roadmap milestones. Keep building momentum!`
                   : 'Upload your resume, inspect skill gaps, and start your career roadmap.'}
@@ -495,17 +495,17 @@ export default function Dashboard() {
                     strokeDasharray={`${Math.round(((latestResumeScore ?? roadmapCompletion ?? 0) / 100) * 88)} 88`}
                   />
                 </svg>
-                <span className="absolute text-[10px] font-bold text-[#0F172A]">
+                <span className="absolute text-xs font-bold text-[#0F172A]">
                   {latestResumeScore ?? roadmapCompletion}%
                 </span>
               </div>
 
               <Link
                 to={latestAnalysis ? '/dashboard/resume-analysis' : '/dashboard/upload-resume'}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-semibold px-4 py-2 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0D9488] hover:bg-[#0F766E] text-white text-sm font-semibold px-4 py-2 transition-colors"
               >
                 <span>Continue</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
 
               <button
@@ -514,9 +514,9 @@ export default function Dashboard() {
                 disabled={loading}
                 aria-label="Refresh dashboard"
                 title="Refresh dashboard"
-                className="w-9 h-9 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#2563EB] flex items-center justify-center text-[#0F172A] transition-colors disabled:opacity-50"
+                className="w-10 h-10 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0D9488] flex items-center justify-center text-[#0F172A] transition-colors disabled:opacity-50"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               </button>
             </div>
           </div>
@@ -526,12 +526,12 @@ export default function Dashboard() {
         <div className="lg:col-span-5 bg-[#F0FDFA] border border-[#99F6E4] rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-xs">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-[#0F172A]">Active Focus</h2>
-              <p className="text-xs text-[#0F766E] font-medium mt-0.5">
+              <h2 className="text-xl font-bold text-[#0F172A]">Active Focus</h2>
+              <p className="text-sm text-[#0F766E] font-semibold mt-0.5">
                 {targetRole || 'Choose your target role'}
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-white border border-[#99F6E4] text-[#0F766E] text-xs font-semibold">
+            <span className="px-3 py-1 rounded-full bg-white border border-[#99F6E4] text-[#0F766E] text-xs font-semibold">
               {resumes.length} {resumes.length === 1 ? 'Resume' : 'Resumes'}
             </span>
           </div>
@@ -543,7 +543,7 @@ export default function Dashboard() {
                 {completedInterviews.length} Interviews Done
               </span>
             </div>
-            <p className="text-sm font-semibold text-[#0F172A]">
+            <p className="text-[15px] font-semibold text-[#0F172A]">
               {completedInterviews.length === 0
                 ? 'Practice your first role-tailored Mock Interview'
                 : 'Review skill gaps and update your weekly roadmap'}
@@ -567,43 +567,43 @@ export default function Dashboard() {
         {/* Left 8 Columns: Statistics Centerpiece */}
         <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#0F172A]">Career Statistics</h2>
-            <span className="text-xs font-medium text-[#64748B]">Live Workspace Metrics</span>
+            <h2 className="text-xl font-bold text-[#0F172A]">Career Statistics</h2>
+            <span className="text-sm font-medium text-[#64748B]">Live Workspace Metrics</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-6 py-2">
             {/* Left 2 Metrics */}
             <div className="space-y-5">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#64748B]">Resume Match</p>
-                  <p className="text-lg font-bold text-[#0F172A]">
+                  <p className="text-sm text-[#64748B]">Resume Match</p>
+                  <p className="text-xl font-bold text-[#0F172A]">
                     {latestResumeScore !== null ? `${latestResumeScore}%` : '--'}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#16A34A] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#16A34A] flex items-center justify-center shrink-0">
                   <CheckCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#64748B]">Verified Skills</p>
-                  <p className="text-lg font-bold text-[#0F172A]">{verifiedSkillsCount} skills</p>
+                  <p className="text-sm text-[#64748B]">Verified Skills</p>
+                  <p className="text-xl font-bold text-[#0F172A]">{verifiedSkillsCount} skills</p>
                 </div>
               </div>
             </div>
 
             {/* Center Elevated White Circle */}
             <div className="flex items-center justify-center">
-              <div className="w-40 h-40 rounded-full bg-white border-2 border-[#DBEAFE] shadow-[0_14px_40px_rgba(37,99,235,0.14)] flex flex-col items-center justify-center text-center p-4">
-                <span className="text-xs font-medium text-[#64748B]">
+              <div className="w-44 h-44 rounded-full bg-white border-2 border-[#A7F3D0] shadow-[0_14px_40px_rgba(13,148,136,0.14)] flex flex-col items-center justify-center text-center p-4">
+                <span className="text-sm font-medium text-[#64748B]">
                   {latestResumeScore !== null ? 'Match Score' : 'Roadmap'}
                 </span>
-                <span className="text-4xl font-bold text-[#0F172A] tracking-tight mt-1">
+                <span className="text-4xl font-extrabold text-[#0F172A] tracking-tight mt-1">
                   {latestResumeScore !== null ? `${latestResumeScore}%` : `${roadmapCompletion}%`}
                 </span>
               </div>
@@ -612,24 +612,24 @@ export default function Dashboard() {
             {/* Right 2 Metrics */}
             <div className="space-y-5 sm:justify-self-end">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0">
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#64748B]">Mock Interviews</p>
-                  <p className="text-lg font-bold text-[#0F172A]">
+                  <p className="text-sm text-[#64748B]">Mock Interviews</p>
+                  <p className="text-xl font-bold text-[#0F172A]">
                     {completedInterviews.length} sessions
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-xl bg-[#F3EEFF] border border-[#E2D6FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                <div className="w-12 h-12 rounded-xl bg-[#F3EEFF] border border-[#E2D6FF] text-[#6D28D9] flex items-center justify-center shrink-0">
                   <Map className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#64748B]">Roadmap Progress</p>
-                  <p className="text-lg font-bold text-[#0F172A]">{roadmapCompletion}%</p>
+                  <p className="text-sm text-[#64748B]">Roadmap Progress</p>
+                  <p className="text-xl font-bold text-[#0F172A]">{roadmapCompletion}%</p>
                 </div>
               </div>
             </div>
@@ -638,7 +638,7 @@ export default function Dashboard() {
 
         {/* Right 4 Columns: Soft Violet Completion Progress Card */}
         <div className="lg:col-span-4 bg-[#F5F3FF] border border-[#DDD6FE] rounded-2xl p-6 space-y-4 shadow-xs">
-          <h2 className="text-lg font-bold text-[#0F172A]">Completion Progress</h2>
+          <h2 className="text-xl font-bold text-[#0F172A]">Completion Progress</h2>
 
           <div className="space-y-3.5">
             {[
@@ -672,11 +672,11 @@ export default function Dashboard() {
               return (
                 <div key={item.label} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[#0F172A] truncate">{item.label}</p>
+                    <p className="text-[15px] font-semibold text-[#0F172A] truncate">{item.label}</p>
                     <p className="text-xs text-[#64748B] truncate">{item.sub}</p>
                   </div>
-                  <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
-                    <svg className="w-11 h-11 -rotate-90" viewBox="0 0 40 40">
+                  <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
+                    <svg className="w-12 h-12 -rotate-90" viewBox="0 0 40 40">
                       <circle cx="20" cy="20" r="16" fill="none" stroke="#E2E8F0" strokeWidth="3.5" />
                       <circle
                         cx="20"
@@ -689,7 +689,7 @@ export default function Dashboard() {
                         strokeDasharray={`${dash} 100`}
                       />
                     </svg>
-                    <span className="absolute text-[10px] font-bold text-[#0F172A]">
+                    <span className="absolute text-xs font-bold text-[#0F172A]">
                       {clamped}%
                     </span>
                   </div>

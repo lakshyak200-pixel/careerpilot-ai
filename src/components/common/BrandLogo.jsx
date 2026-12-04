@@ -1,12 +1,18 @@
 import React from 'react';
 
-export default function BrandLogo({ compact = false, showSubtitle = false }) {
+export default function BrandLogo({ compact = false, showSubtitle = false, size = 'md' }) {
+  const isLg = size === 'lg';
+
   return (
-    <span className="inline-flex items-center gap-2.5 select-none">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0D9488] text-white shadow-xs">
+    <span className="inline-flex items-center gap-3 select-none">
+      <span
+        className={`flex shrink-0 items-center justify-center rounded-xl bg-[#0D9488] text-white shadow-sm ${
+          isLg ? 'h-12 w-12' : 'h-10 w-10'
+        }`}
+      >
         <svg
-          width="19"
-          height="19"
+          width={isLg ? '24' : '20'}
+          height={isLg ? '24' : '20'}
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
@@ -23,12 +29,16 @@ export default function BrandLogo({ compact = false, showSubtitle = false }) {
 
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className="text-[17px] font-bold tracking-tight text-[#0F172A]">
+          <span
+            className={`font-bold tracking-tight text-[#0F172A] ${
+              isLg ? 'text-2xl sm:text-[26px]' : 'text-[19px]'
+            }`}
+          >
             CareerPilot{' '}
             <span className="text-[#0D9488]">AI</span>
           </span>
           {showSubtitle && (
-            <span className="mt-1 text-[11px] font-medium text-[#64748B]">
+            <span className="mt-1 text-xs font-medium text-[#64748B]">
               Student Career Workspace
             </span>
           )}

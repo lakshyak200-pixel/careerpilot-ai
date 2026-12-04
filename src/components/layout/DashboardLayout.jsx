@@ -134,11 +134,11 @@ export default function DashboardLayout() {
 
       <div
         className={`transition-all duration-200 min-h-screen flex flex-col ${
-          isCollapsed ? 'lg:ml-20' : 'lg:ml-64'
+          isCollapsed ? 'lg:ml-20' : 'lg:ml-[272px]'
         }`}
       >
         <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 h-16">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 h-[68px]">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -149,8 +149,8 @@ export default function DashboardLayout() {
                 <Menu className="w-5 h-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="text-lg sm:text-xl font-semibold text-[#0F172A] tracking-tight flex items-center gap-2.5 truncate">
-                  <span className="w-1.5 h-5 bg-[#0D9488] rounded-full inline-block shrink-0" />
+                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight flex items-center gap-2.5 truncate">
+                  <span className="w-1.5 h-6 bg-[#0D9488] rounded-full inline-block shrink-0" />
                   <span className="truncate">{pageTitle}</span>
                 </h1>
               </div>
@@ -179,9 +179,9 @@ export default function DashboardLayout() {
               <Link
                 to="/dashboard/explore-careers"
                 title="Explore Career Catalog"
-                className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-xs font-medium text-[#0F172A] rounded-full transition-colors"
+                className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-sm font-medium text-[#0F172A] rounded-full transition-colors"
               >
-                <Compass className="w-3.5 h-3.5 text-[#0D9488]" />
+                <Compass className="w-4 h-4 text-[#0D9488]" />
                 <span>Careers</span>
               </Link>
 
@@ -283,10 +283,10 @@ export default function DashboardLayout() {
                 title={`${displayName} — Profile & Settings`}
                 className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full hover:bg-[#F8FAFC] transition-colors"
               >
-                <span className="w-8 h-8 rounded-full bg-[#0D9488] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-full bg-[#0D9488] text-white font-bold text-xs flex items-center justify-center shrink-0">
                   {initials}
                 </span>
-                <span className="hidden lg:inline text-xs font-medium text-[#0F172A] max-w-[110px] truncate">
+                <span className="hidden lg:inline text-sm font-semibold text-[#0F172A] max-w-[130px] truncate">
                   {displayName}
                 </span>
               </Link>
