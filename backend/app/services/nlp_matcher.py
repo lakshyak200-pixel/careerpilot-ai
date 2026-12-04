@@ -93,6 +93,11 @@ class ModularNlpSemanticEngine:
         self._init_model()
 
     def _init_model(self):
+        from app.config import settings
+        if settings.is_render_free:
+            self._model = TermFrequencySemanticModel()
+            self._model_name = "Modular TF-IDF Vector Baseline"
+            return
         try:
             import sentence_transformers  # noqa: F401
             self._model = SentenceTransformerModel()

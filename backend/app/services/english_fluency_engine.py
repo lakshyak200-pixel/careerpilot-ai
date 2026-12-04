@@ -27,8 +27,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import torch
-
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -242,9 +240,15 @@ def _get_gemini_client():
 def get_whisper_model():
     """Load Whisper model lazily (prefers small, falls back to base)."""
     global _whisper_model, _whisper_model_name
+    if settings.is_render_free:
+        raise RuntimeError(
+            "Local Whisper fallback is disabled in render_free profile (512 MB RAM limit). "
+            "Configure GEMINI_API_KEY and enable Gemini AI processing."
+        )
     if _whisper_model is not None:
         return _whisper_model
 
+    import torch
     import whisper
 
     with _model_lock:
@@ -266,9 +270,15 @@ def get_whisper_model():
 def get_qwen_base():
     """Load base Qwen2.5-1.5B-Instruct WITHOUT career LoRA adapter."""
     global _qwen_model, _qwen_tokenizer
+    if settings.is_render_free:
+        raise RuntimeError(
+            "Local Qwen fallback is disabled in render_free profile (512 MB RAM limit). "
+            "Configure GEMINI_API_KEY and enable Gemini AI processing."
+        )
     if _qwen_model is not None:
         return _qwen_model, _qwen_tokenizer
 
+    import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     with _model_lock:
@@ -667,6 +677,7 @@ def assess_audio_gemini(audio_path: str, difficulty: str, topic_id: str) -> Dict
 # ==============================================================================
 
 def transcribe_audio_local(audio_path: str) -> str:
+    import torch
     model = get_whisper_model()
     use_fp16 = torch.cuda.is_available()
     with _model_lock:
@@ -689,6 +700,7 @@ def analyze_grammar_local(text: str) -> List[Dict[str, Any]]:
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": f'Sentence to analyze:\n"{text}"'},
     ]
+    import torch
     prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokens = tokenizer(prompt, return_tensors="pt").to(device)
@@ -751,6 +763,7 @@ def chat_with_ai_local(user_text: str, session_id: str, difficulty: str = "inter
         with _memory_lock:
             history = list(_conversation_memory.get(session_id, []))[-6:]
         messages = [system_message] + history + [{"role": "user", "content": user_text}]
+        import torch
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         device = "cuda" if torch.cuda.is_available() else "cpu"
         tokens = tokenizer(prompt, return_tensors="pt").to(device)

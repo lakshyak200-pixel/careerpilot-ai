@@ -9,8 +9,8 @@ from app.config import settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Pre-warm large local career models only when explicitly enabled (avoid OOM on small containers)
-    if os.getenv("PREWARM_CAREER_MODEL", "false").strip().lower() in {"1", "true", "yes"}:
+    # Pre-warm large local career models only when explicitly enabled and not in render_free profile
+    if not settings.is_render_free and os.getenv("PREWARM_CAREER_MODEL", "false").strip().lower() in {"1", "true", "yes"}:
         def _warmup():
             try:
                 import careerpilot_engine

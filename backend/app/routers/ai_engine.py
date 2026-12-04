@@ -288,7 +288,46 @@ async def analyze_resume_endpoint(
                 resp["resume_id"] = verified_resume_id
             return resp
 
-    # 2. Load AI engine only after cache/Supabase persistence checks miss
+    # 2. Render Free guard (after cache/Supabase persistence checks)
+    from app.config import settings
+    if settings.is_render_free:
+        if settings.EXTERNAL_INFERENCE_URL:
+            import httpx
+            forward_url = settings.EXTERNAL_INFERENCE_URL.rstrip("/")
+            if not forward_url.endswith("/analyze-resume"):
+                forward_url = f"{forward_url}/api/analyze-resume"
+            forward_headers = {}
+            if authorization:
+                forward_headers["Authorization"] = authorization
+            if x_user_id:
+                forward_headers["x-user-id"] = x_user_id
+            async with httpx.AsyncClient(timeout=180.0) as client:
+                ext_res = await client.post(
+                    forward_url,
+                    headers=forward_headers,
+                    files={"file": (file.filename or "resume.pdf", file_bytes, file.content_type or "application/pdf")},
+                    data={
+                        "target_role": matched_role,
+                        "learning_time": learning_time or "2 hours per day",
+                        "career_goal": career_goal or "Get an entry-level job",
+                        "resume_id": verified_resume_id or "",
+                        "force_reanalyze": "true" if force_reanalyze else "false",
+                    },
+                )
+            if ext_res.status_code != 200:
+                raise HTTPException(status_code=ext_res.status_code, detail=ext_res.text)
+            return ext_res.json()
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Live Qwen2.5-1.5B + LoRA V4.1 inference requires dedicated GPU/high-RAM compute and is "
+                "disabled on Render Free (512 MB RAM). Previously saved analyses remain available, or "
+                "configure EXTERNAL_INFERENCE_URL / use Weighted Role Analysis."
+            ),
+        )
+
+    # 3. Load AI engine only after cache/Supabase persistence checks miss
     careerpilot_engine = _get_careerpilot_engine()
     if matched_role not in SUPPORTED_ROLES and matched_role not in careerpilot_engine.resume_engine.job_roles:
         matched_role = "Software Engineer"

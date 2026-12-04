@@ -33,7 +33,6 @@ from app.schemas.interview import (
 from app.services.interview_service import interview_service
 from app.services.supabase_service import supabase_service
 from app.services.mcq_bank import get_available_mcq_roles, get_topics_for_role
-from app.services.english_fluency_engine import transcribe_audio, generate_speech
 
 router = APIRouter(prefix="/api/interviews", tags=["AI Mock Interview"])
 
@@ -396,6 +395,7 @@ async def transcribe_interview_speech(
         tmp_file.write(content)
 
     try:
+        from app.services.english_fluency_engine import transcribe_audio
         transcript = transcribe_audio(tmp_path)
         return {"transcript": transcript}
     except Exception as e:
@@ -426,6 +426,7 @@ async def speak_interview_text(
         )
 
     try:
+        from app.services.english_fluency_engine import generate_speech
         audio_bytes = await generate_speech(payload.text, voice_name=payload.voice or "en-US-ChristopherNeural")
         return Response(content=audio_bytes, media_type="audio/mpeg")
     except Exception as e:
