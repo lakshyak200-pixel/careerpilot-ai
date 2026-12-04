@@ -5,8 +5,13 @@ Exposes:
 - POST /api/analyze-resume: End-to-end analysis using trained Model V2 and Model V4.1
 """
 
+import copy
+from datetime import datetime, timezone
+import hashlib
+import importlib
 import os
 import sys
+import threading
 import uuid
 import tempfile
 import pathlib
@@ -28,11 +33,39 @@ if str(V2_DIR) not in sys.path:
 if "CURL_CA_BUNDLE" in os.environ and not os.path.exists(os.environ["CURL_CA_BUNDLE"]):
     del os.environ["CURL_CA_BUNDLE"]
 
-import careerpilot_engine
 from app.schemas.resume import ExtractedResumeData, EducationEntry, ExperienceEntry, ProjectEntry
 from app.services.supabase_service import supabase_service
 
 router = APIRouter(prefix="/api", tags=["Trained AI Models"])
+
+_inference_semaphore = threading.Semaphore(1)
+_analysis_cache: Dict[str, Dict[str, Any]] = {}
+_cache_lock = threading.Lock()
+_MAX_CACHE_ENTRIES = 32
+_CACHE_MODEL_VERSION = "v4.1-merged-720"
+
+
+def _resolve_cache_user_id(authorization: Optional[str], x_user_id: Optional[str]) -> Optional[str]:
+    """Derive authoritative user ID from JWT `sub` when present; return None if unauthenticated."""
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split("Bearer ", 1)[1].strip()
+        if token and not token.startswith("demo-"):
+            try:
+                from jose import jwt as jose_jwt
+
+                claims = jose_jwt.get_unverified_claims(token)
+                if claims.get("sub"):
+                    return str(claims["sub"])
+            except Exception:
+                pass
+    if x_user_id and not x_user_id.startswith("demo-"):
+        return x_user_id.strip()
+    return None
+
+
+def _get_careerpilot_engine():
+    """Lazy-load careerpilot_engine so FastAPI startup does not block on torch/transformers/spacy."""
+    return importlib.import_module("careerpilot_engine")
 
 SUPPORTED_ROLES = [
     "Software Engineer",
@@ -144,6 +177,8 @@ async def analyze_resume_endpoint(
     target_role: str = Form("Full Stack Developer"),
     learning_time: str = Form("2 hours per day"),
     career_goal: str = Form("Get an entry-level job"),
+    resume_id: Optional[str] = Form(None),
+    force_reanalyze: bool = Form(False),
     authorization: Optional[str] = Header(None),
     x_user_id: Optional[str] = Header(None),
     x_user_email: Optional[str] = Header(None),
@@ -195,8 +230,65 @@ async def analyze_resume_endpoint(
             matched_role = r
             break
     
+    careerpilot_engine = _get_careerpilot_engine()
+
     if not matched_role:
         matched_role = target_role if target_role in careerpilot_engine.resume_engine.job_roles else "Software Engineer"
+
+    jwt_token = None
+    if authorization and authorization.startswith("Bearer "):
+        jwt_token = authorization.split("Bearer ")[1].strip()
+    user_id = _resolve_cache_user_id(authorization, x_user_id)
+
+    # Verify resume_id ownership if provided
+    verified_resume_id: Optional[str] = None
+    if resume_id and user_id and jwt_token:
+        owned_resume = await supabase_service.get_resume_by_id(
+            resume_id=resume_id,
+            user_id=user_id,
+            user_jwt=jwt_token
+        )
+        if owned_resume:
+            verified_resume_id = str(owned_resume.get("id") or resume_id)
+
+    # Return persisted Supabase analysis for (user_id, resume_id, target_role, analysis_version)
+    # without re-running Qwen unless force_reanalyze is requested
+    if not force_reanalyze and verified_resume_id and user_id and jwt_token:
+        saved_row = await supabase_service.get_latest_analysis_for_resume(
+            user_id=user_id,
+            resume_id=verified_resume_id,
+            target_role=matched_role,
+            analysis_version=_CACHE_MODEL_VERSION,
+            user_jwt=jwt_token,
+        )
+        if saved_row and isinstance(saved_row.get("raw_ai_response"), dict):
+            resp = copy.deepcopy(saved_row["raw_ai_response"])
+            resp["id"] = str(saved_row.get("id") or resp.get("id") or uuid.uuid4())
+            resp["resume_id"] = verified_resume_id
+            resp["file_name"] = resp.get("file_name") or file.filename
+            resp["cached"] = True
+            resp["persisted"] = True
+            if saved_row.get("created_at"):
+                resp["created_at"] = saved_row["created_at"]
+            return resp
+
+    # Per-user + content-hash + model-version cache (only for authenticated users; never shared)
+    content_hash = hashlib.sha256(file_bytes).hexdigest()
+    cache_key = (
+        f"{user_id}:{_CACHE_MODEL_VERSION}:{content_hash}:{matched_role}:"
+        f"{learning_time or '2 hours per day'}:{career_goal or 'Get an entry-level job'}"
+    ) if user_id else None
+    if not force_reanalyze and cache_key:
+        with _cache_lock:
+            cached = _analysis_cache.get(cache_key)
+        if cached is not None:
+            resp = copy.deepcopy(cached)
+            resp["id"] = str(uuid.uuid4())
+            resp["file_name"] = file.filename
+            resp["cached"] = True
+            if verified_resume_id:
+                resp["resume_id"] = verified_resume_id
+            return resp
 
     # 2. Save temporary PDF
     temp_pdf_path = None
@@ -205,14 +297,17 @@ async def analyze_resume_endpoint(
             tmp.write(file_bytes)
             temp_pdf_path = tmp.name
 
-        # 3. Run complete AI analysis using trained models in threadpool (non-blocking)
-        result = await run_in_threadpool(
-            careerpilot_engine.analyze_resume,
-            pdf_path=temp_pdf_path,
-            target_role=matched_role,
-            learning_time=learning_time or "2 hours per day",
-            career_goal=career_goal or "Get an entry-level job"
-        )
+        def _run_bounded():
+            with _inference_semaphore:
+                return careerpilot_engine.analyze_resume(
+                    pdf_path=temp_pdf_path,
+                    target_role=matched_role,
+                    learning_time=learning_time or "2 hours per day",
+                    career_goal=career_goal or "Get an entry-level job"
+                )
+
+        # 3. Run complete AI analysis using bounded inference concurrency
+        result = await run_in_threadpool(_run_bounded)
 
         if "error" in result:
             raise HTTPException(
@@ -222,27 +317,55 @@ async def analyze_resume_endpoint(
 
         # 4. Map student info to ExtractedResumeData schema
         extracted_schema = _map_student_info_to_schema(result.get("student_information", {}))
-        result["extracted_resume_data"] = extracted_schema.model_dump()
+        extracted_dict = extracted_schema.model_dump()
+        result["extracted_resume_data"] = extracted_dict
         result["id"] = str(uuid.uuid4())
         result["file_name"] = file.filename
+        result["target_role"] = matched_role
+        result["analysis_version"] = _CACHE_MODEL_VERSION
+        result["created_at"] = datetime.now(timezone.utc).isoformat()
+        result["cached"] = False
 
-        # 5. Persist to Supabase if user credentials provided
-        jwt_token = None
-        if authorization and authorization.startswith("Bearer "):
-            jwt_token = authorization.split("Bearer ")[1].strip()
+        # 5. Ensure a real public.resumes row exists & persist analysis to Supabase
+        if user_id and jwt_token:
+            try:
+                if not verified_resume_id:
+                    storage_path = await supabase_service.upload_file_to_storage(
+                        user_id=user_id,
+                        file_name=file.filename or "resume.pdf",
+                        file_bytes=file_bytes,
+                        mime_type=file.content_type or "application/pdf",
+                        user_jwt=jwt_token,
+                    )
+                    resume_record = await supabase_service.insert_resume_record(
+                        user_id=user_id,
+                        file_name=file.filename or "resume.pdf",
+                        file_path=storage_path,
+                        file_size_bytes=len(file_bytes),
+                        mime_type=file.content_type or "application/pdf",
+                        extracted_text="",
+                        parsed_data=extracted_dict,
+                        user_jwt=jwt_token,
+                    )
+                    verified_resume_id = str(resume_record.get("id")) if resume_record.get("id") else None
 
-        user_id = x_user_id or (jwt_token if jwt_token and not jwt_token.startswith("demo-") else "demo-user")
-
-        try:
-            if user_id:
-                await supabase_service.insert_resume_analysis(
+                result["resume_id"] = verified_resume_id
+                saved_row = await supabase_service.insert_resume_analysis(
                     user_id=user_id,
-                    resume_id=None,
+                    resume_id=verified_resume_id,
                     analysis_data=result,
                     user_jwt=jwt_token
                 )
-        except Exception:
-            pass
+                result["persisted"] = bool(saved_row and verified_resume_id)
+            except Exception as persist_err:
+                print(f"[AI Engine] Supabase persistence notice: {persist_err}")
+                result["persisted"] = False
+
+        if cache_key:
+            with _cache_lock:
+                if len(_analysis_cache) >= _MAX_CACHE_ENTRIES:
+                    _analysis_cache.pop(next(iter(_analysis_cache)))
+                _analysis_cache[cache_key] = copy.deepcopy(result)
 
         return result
 

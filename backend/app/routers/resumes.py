@@ -335,3 +335,43 @@ async def get_signed_url(
         signed_url=signed_url,
         expires_in_seconds=3600
     )
+
+
+@router.get("/{resume_id}/analyses")
+async def get_resume_analyses_endpoint(
+    resume_id: str,
+    target_role: Optional[str] = None,
+    current_user: AuthenticatedUser = Depends(get_current_user)
+):
+    """
+    Retrieve saved AI analyses for a specific resume owned by the authenticated user.
+    Optionally filters for the newest analysis matching target_role.
+    """
+    record = await supabase_service.get_resume_by_id(
+        resume_id=resume_id,
+        user_id=current_user.id,
+        user_jwt=current_user.jwt_token
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Resume not found or unauthorized access."
+        )
+
+    analyses = await supabase_service.get_resume_analyses(
+        user_id=current_user.id,
+        resume_id=resume_id,
+        user_jwt=current_user.jwt_token
+    )
+    latest = await supabase_service.get_latest_analysis_for_resume(
+        user_id=current_user.id,
+        resume_id=resume_id,
+        target_role=target_role,
+        analysis_version=None,
+        user_jwt=current_user.jwt_token
+    )
+    return {
+        "resume_id": resume_id,
+        "analyses": analyses,
+        "latest_analysis": latest,
+    }

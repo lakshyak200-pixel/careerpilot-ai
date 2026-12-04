@@ -23,6 +23,7 @@ import subprocess
 import tempfile
 import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -330,9 +331,9 @@ def get_audio_duration(audio_path: str) -> float:
         return 0.0
 
 
-def measure_speech(audio_path: str, transcript: str) -> Dict[str, Any]:
+def measure_speech(audio_path: str, transcript: str, duration_override: Optional[float] = None) -> Dict[str, Any]:
     """Calculate speaking metrics: duration, WPM, vocabulary diversity, filler words."""
-    duration = get_audio_duration(audio_path)
+    duration = duration_override if duration_override is not None else get_audio_duration(audio_path)
     words = re.findall(r"\b[\w]+(?:['’][\w]+)?\b", transcript, flags=re.UNICODE)
     english_words = re.findall(r"\b[A-Za-z]+(?:['’][A-Za-z]+)?\b", transcript)
     devanagari_words = re.findall(r"[\u0900-\u097F]+", transcript)
@@ -617,43 +618,48 @@ Requirements:
 
 def assess_audio_gemini(audio_path: str, difficulty: str, topic_id: str) -> Dict[str, Any]:
     client = _get_gemini_client()
-    uploaded_file = _upload_audio_file(client, audio_path)
-    try:
-        transcript = _transcribe_uploaded_file_gemini(client, uploaded_file)
-        metrics = measure_speech(audio_path, transcript)
-        response = client.models.generate_content(
-            model=settings.GEMINI_ASSESSMENT_MODEL,
-            contents=[_assessment_prompt(transcript, metrics, difficulty, topic_id), uploaded_file],
-            config={
-                "response_mime_type": "application/json",
-                "response_json_schema": ASSESSMENT_SCHEMA,
-                "temperature": 0.1,
-            },
-        )
-        raw_assessment = _parse_json_response(getattr(response, "text", "") or "")
-        assessment = _normalize_assessment(raw_assessment, transcript)
-        metrics = refine_language_word_counts(metrics, transcript, assessment["hindi_segments"])
-        return {
-            "provider": "gemini",
-            "fallback_reason": None,
-            "transcript": transcript,
-            "difficulty": difficulty,
-            "topic_id": topic_id,
-            "speech_metrics": metrics,
-            "assessment": assessment,
-            "spoken_language": assessment["spoken_language"],
-            "hindi_detected": assessment["hindi_detected"],
-            "language_note": assessment["language_note"],
-            "overall_score_10": assessment["overall_score_10"],
-            "rating": assessment["rating"],
-            "grammar_findings": assessment["grammar_findings"],
-            "strengths": assessment["strengths"],
-            "areas_for_improvement": assessment["areas_for_improvement"],
-            "recommendations": assessment["recommendations"],
-            "ai_response": assessment["coach_reply"],
-        }
-    finally:
-        _delete_uploaded_file(client, uploaded_file)
+    # Run local ffmpeg duration probe concurrently with Gemini upload + transcription
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        duration_future = pool.submit(get_audio_duration, audio_path)
+        uploaded_file = _upload_audio_file(client, audio_path)
+        try:
+            transcript = _transcribe_uploaded_file_gemini(client, uploaded_file)
+            precomputed_duration = duration_future.result(timeout=10)
+            metrics = measure_speech(audio_path, transcript, duration_override=precomputed_duration)
+            response = client.models.generate_content(
+                model=settings.GEMINI_ASSESSMENT_MODEL,
+                contents=[_assessment_prompt(transcript, metrics, difficulty, topic_id), uploaded_file],
+                config={
+                    "response_mime_type": "application/json",
+                    "response_json_schema": ASSESSMENT_SCHEMA,
+                    "temperature": 0.1,
+                    "max_output_tokens": 700,
+                },
+            )
+            raw_assessment = _parse_json_response(getattr(response, "text", "") or "")
+            assessment = _normalize_assessment(raw_assessment, transcript)
+            metrics = refine_language_word_counts(metrics, transcript, assessment["hindi_segments"])
+            return {
+                "provider": "gemini",
+                "fallback_reason": None,
+                "transcript": transcript,
+                "difficulty": difficulty,
+                "topic_id": topic_id,
+                "speech_metrics": metrics,
+                "assessment": assessment,
+                "spoken_language": assessment["spoken_language"],
+                "hindi_detected": assessment["hindi_detected"],
+                "language_note": assessment["language_note"],
+                "overall_score_10": assessment["overall_score_10"],
+                "rating": assessment["rating"],
+                "grammar_findings": assessment["grammar_findings"],
+                "strengths": assessment["strengths"],
+                "areas_for_improvement": assessment["areas_for_improvement"],
+                "recommendations": assessment["recommendations"],
+                "ai_response": assessment["coach_reply"],
+            }
+        finally:
+            _delete_uploaded_file(client, uploaded_file)
 
 
 # ==============================================================================
@@ -841,7 +847,7 @@ def analyze_grammar_with_meta(text: str, allow_gemini: bool = True) -> Dict[str,
             response = _get_gemini_client().models.generate_content(
                 model=settings.GEMINI_ASSESSMENT_MODEL,
                 contents=prompt,
-                config={"response_mime_type": "application/json", "response_json_schema": GRAMMAR_SCHEMA, "temperature": 0.0},
+                config={"response_mime_type": "application/json", "response_json_schema": GRAMMAR_SCHEMA, "temperature": 0.0, "max_output_tokens": 400},
             )
             result = _parse_json_response(getattr(response, "text", "") or "")
             raw = result.get("findings", [])
@@ -898,7 +904,7 @@ def chat_with_ai_with_meta(
             response = _get_gemini_client().models.generate_content(
                 model=settings.GEMINI_ASSESSMENT_MODEL,
                 contents=prompt,
-                config={"temperature": 0.4},
+                config={"temperature": 0.4, "max_output_tokens": 160},
             )
             reply = str(getattr(response, "text", "") or "").strip()
             if not reply:

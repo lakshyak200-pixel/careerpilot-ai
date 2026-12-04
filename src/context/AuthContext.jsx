@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
+import { API_BASE_URL } from '../utils/apiClient'
 
 const AuthContext = createContext(null)
 
@@ -44,7 +45,7 @@ export function AuthProvider({ children }) {
     setAdminLoading(true)
     const reqPromise = (async () => {
       try {
-        const res = await fetch('http://localhost:8000/api/admin/me', {
+        const res = await fetch(`${API_BASE_URL}/admin/me`, {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         const data = await res.json().catch(() => ({}))

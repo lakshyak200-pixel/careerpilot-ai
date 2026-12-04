@@ -54,6 +54,11 @@ class GrammarCheckRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=3000)
 
 
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2000)
+    voice_name: Optional[str] = "en-US-JennyNeural"
+
+
 class PracticeSubmitRequest(BaseModel):
     exercise_id: str
     exercise_title: str
@@ -179,6 +184,19 @@ def _extract_bearer_token(authorization: Optional[str]) -> str:
     return authorization.strip()
 
 
+@router.post("/tts")
+async def synthesize_tts(req: TTSRequest):
+    """Generate Edge TTS audio independently so text/assessment responses are not blocked."""
+    try:
+        voice_bytes = await generate_speech(req.text, req.voice_name or "en-US-JennyNeural")
+        return {
+            "voice_base64": base64.b64encode(voice_bytes).decode("utf-8"),
+            "voice_mime_type": "audio/mpeg",
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"TTS synthesis failed: {str(exc)[:200]}") from exc
+
+
 @router.post("/assess")
 async def assess_speaking(
     audio: UploadFile = File(...),
@@ -186,6 +204,7 @@ async def assess_speaking(
     topic_id: Optional[str] = Form("intro"),
     difficulty: Optional[str] = Form("intermediate"),
     voice_name: Optional[str] = Form("en-US-JennyNeural"),
+    include_voice: bool = Form(True),
     external_consent: bool = Form(True),
     x_user_id: Optional[str] = Header(None),
     authorization: Optional[str] = Header(None),
@@ -227,7 +246,7 @@ async def assess_speaking(
         ai_response = report.get("ai_response") or ""
         voice_base64 = None
         voice_mime = None
-        if ai_response:
+        if include_voice and ai_response:
             try:
                 voice_bytes = await generate_speech(ai_response, voice_name or "en-US-JennyNeural")
                 voice_base64 = base64.b64encode(voice_bytes).decode("utf-8")

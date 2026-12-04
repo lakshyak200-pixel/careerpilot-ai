@@ -27,17 +27,30 @@ __pycache__/
 # Large Model Base Downloads (>100MB)
 backend/models/qwen_base/
 backend/EnglishFluency_AI_Final/
+backend/EnglishFluency_AI_Updated/
 *.zip
 *.tar.gz
+*.safetensors
+*.bin
+*.pth
 model_r/
 
 # Environment Variables & Secrets
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
-# Temporary Uploaded Documents
+# Temporary Uploaded Documents, Audio & Test Outputs
 *.pdf
+*.mp4
+*.wav
+*.mp3
+*.webm
+backend/*_results.json
+backend/test_out.txt
 
 # Editor & OS directories
 .vscode/*

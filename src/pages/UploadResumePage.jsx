@@ -247,7 +247,7 @@ export default function UploadResumePage() {
       setUploadStage('Parsing text with PyMuPDF / python-docx & extracting NLP entities...')
 
       const controller = new AbortController()
-      const timeoutId = setTimeout(() => controller.abort(), 6000)
+      const timeoutId = setTimeout(() => controller.abort(), 25000)
 
       let response = null
       try {
@@ -330,7 +330,7 @@ export default function UploadResumePage() {
             .upload(filePath, actualFileObj, { upsert: true })
 
           const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('Storage timeout')), 4000)
+            setTimeout(() => reject(new Error('Storage timeout')), 15000)
           )
           await Promise.race([uploadPromise, timeoutPromise])
         } catch (e) {
@@ -387,7 +387,11 @@ export default function UploadResumePage() {
       }
 
       if (isLiveSupabaseUser) {
-        await supabase.from('resumes').insert([newRecord]).select()
+        const { error: insErr } = await supabase.from('resumes').insert([newRecord]).select()
+        if (insErr && insErr.message?.includes('parsed_data')) {
+          const { parsed_data: _ignored, ...withoutParsed } = newRecord
+          await supabase.from('resumes').insert([withoutParsed]).select()
+        }
       }
 
       const key = `careerpilot_resumes_${creds.uid}`
@@ -1649,24 +1653,42 @@ export default function UploadResumePage() {
           </div>
 
           <div className="saas-card p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="type-card-title text-[var(--text-primary)]">
-                Uploaded Resumes ({previousResumes.length})
-              </h3>
-              <button
-                type="button"
-                onClick={loadResumes}
-                aria-label="Refresh uploaded resumes"
-                className="text-ink-muted hover:text-[var(--cp-cyan-bright)] p-1 cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
-              </button>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h3 className="type-card-title text-[var(--text-primary)]">
+                  My Resume ({previousResumes.length})
+                </h3>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {previousResumes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[var(--cp-cyan)]/10 text-[var(--cp-cyan-bright)] hover:bg-[var(--cp-cyan)]/20 transition-colors cursor-pointer"
+                  >
+                    Replace
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={loadResumes}
+                  aria-label="Refresh uploaded resumes"
+                  className="text-ink-muted hover:text-[var(--cp-cyan-bright)] p-1 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
             </div>
 
             {loadingHistory ? (
-              <p className="text-[15px] text-[var(--text-muted)] italic">Loading uploaded documents...</p>
+              <div className="space-y-2 animate-pulse" aria-label="Loading resumes">
+                <div className="h-12 rounded-xl bg-surface-inset/70 border border-border" />
+                <div className="h-12 rounded-xl bg-surface-inset/50 border border-border/60" />
+              </div>
             ) : previousResumes.length === 0 ? (
-              <p className="text-[15px] text-[var(--text-muted)] italic">No resumes uploaded yet.</p>
+              <p className="text-[15px] text-[var(--text-muted)] italic">
+                No resume uploaded yet. Upload your CV to get started.
+              </p>
             ) : (
               <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                 {previousResumes.map((r) => (
@@ -1683,12 +1705,19 @@ export default function UploadResumePage() {
                       onClick={() => handleReviewStoredResume(r)}
                       className="min-w-0 flex-1 text-left cursor-pointer"
                     >
-                      <p className="text-[15px] font-semibold text-ink-primary truncate hover:text-[var(--cp-cyan-bright)]">
-                        {r.file_name}
-                      </p>
-                      <p className="text-[15px] text-[var(--text-muted)]">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[15px] font-semibold text-ink-primary truncate hover:text-[var(--cp-cyan-bright)]">
+                          {r.file_name}
+                        </p>
+                        {activeResumeRecord?.id === r.id && (
+                          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--cp-cyan)]/15 text-[var(--cp-cyan-bright)]">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[14px] text-[var(--text-muted)]">
                         {r.created_at || r.uploaded_at
-                          ? new Date(r.created_at || r.uploaded_at).toLocaleDateString()
+                          ? `Uploaded ${new Date(r.created_at || r.uploaded_at).toLocaleDateString()}`
                           : 'Recent'}
                       </p>
                     </button>
@@ -1698,7 +1727,8 @@ export default function UploadResumePage() {
                         type="button"
                         onClick={() => handleDownloadResume(r)}
                         disabled={downloadingId === r.id}
-                        aria-label={`Download ${r.file_name}`}
+                        title="View / Download Resume"
+                        aria-label={`View or download ${r.file_name}`}
                         className="p-1.5 text-ink-muted hover:text-[var(--cp-cyan-bright)] rounded-lg cursor-pointer"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -1706,6 +1736,7 @@ export default function UploadResumePage() {
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(r)}
+                        title="Delete Resume"
                         aria-label={`Delete ${r.file_name}`}
                         className="p-1.5 text-ink-muted hover:text-rose-400 rounded-lg cursor-pointer"
                       >

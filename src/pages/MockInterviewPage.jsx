@@ -43,9 +43,10 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
+import { API_BASE_URL } from '../utils/apiClient'
 import SectionHeader from '../components/common/SectionHeader'
 
-const FASTAPI_BASE_URL = 'http://localhost:8000/api'
+const FASTAPI_BASE_URL = API_BASE_URL
 
 // Available Job Roles for MCQ & AI Mock Interview
 const AVAILABLE_ROLES = [

@@ -10,6 +10,10 @@ if _BACKEND_ENV.exists():
 load_dotenv()
 load_dotenv("../.env")
 
+_env_origins = os.getenv("CORS_ORIGINS") or os.getenv("FRONTEND_ORIGINS") or ""
+_parsed_origins = [x.strip() for x in _env_origins.split(",") if x.strip()]
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "CareerPilot AI Resume Engine"
     API_V1_STR: str = "/api"
@@ -32,12 +36,13 @@ class Settings(BaseSettings):
         "application/msword",
         "text/plain"
     ]
-    CORS_ORIGINS: list[str] = [
+    CORS_ORIGINS: list[str] = _parsed_origins or [
         "http://localhost:5173",
         "http://localhost:5174",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:5174",
-        "*"
+        "http://localhost:3000",
     ]
+    CORS_ORIGIN_REGEX: str = os.getenv("CORS_ORIGIN_REGEX", r"https://.*\.vercel\.app")
 
 settings = Settings()

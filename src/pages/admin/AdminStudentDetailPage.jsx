@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AlertCircle, ArrowLeft, BookOpen, CheckCircle2, FileText, Map, Mic, Target } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { API_BASE_URL } from '../../utils/apiClient'
 
-const API_ADMIN = 'http://localhost:8000/api/admin'
+const API_ADMIN = `${API_BASE_URL}/admin`
 
 export default function AdminStudentDetailPage() {
   const { studentId } = useParams()

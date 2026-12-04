@@ -40,12 +40,8 @@ async function resolveAuthHeaders(auth = null) {
         name = name || session.user?.user_metadata?.full_name || ''
       }
     } catch {
-      // Non-fatal: caller may still pass explicit headers or demo token
+      // Non-fatal: caller may still pass explicit headers
     }
-  }
-
-  if (!token && userId) {
-    token = `demo-token-${userId}`
   }
 
   const headers = {}

@@ -28,9 +28,10 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { supabase, isSupabaseConfigured } from '../utils/supabaseClient'
+import { API_BASE_URL } from '../utils/apiClient'
 import SectionHeader from '../components/common/SectionHeader'
 
-const BACKEND_URL = 'http://localhost:8000/api/english'
+const BACKEND_URL = `${API_BASE_URL}/english`
 
 // Preset Structured Speaking Challenges
 const SPEAKING_CHALLENGES = [
@@ -103,6 +104,7 @@ export default function EnglishFluencyPage() {
   ])
   const [textInput, setTextInput] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
+  const [processingStage, setProcessingStage] = useState('')
   const [audioBase64, setAudioBase64] = useState(null)
   const [isPlayingAudio, setIsPlayingAudio] = useState(false)
   const audioPlayerRef = useRef(null)
@@ -240,11 +242,13 @@ export default function EnglishFluencyPage() {
   // Process Recorded Audio through backend /api/english/assess
   const processRecordedAudio = async (audioBlob) => {
     setIsProcessing(true)
+    setProcessingStage('Uploading recording & transcribing speech...')
     const formData = new FormData()
     formData.append('audio', audioBlob, 'speech_recording.webm')
     formData.append('session_id', sessionId)
     formData.append('topic_id', selectedTopic)
     formData.append('difficulty', difficulty)
+    formData.append('include_voice', 'false')
     formData.append('external_consent', externalConsent ? 'true' : 'false')
 
     try {
@@ -273,24 +277,42 @@ export default function EnglishFluencyPage() {
       setLatestAssessment(report)
       setLatestTranscript(report.transcript)
 
-      // Add to conversation thread
+      // Add to conversation thread immediately (do not block UI on TTS synthesis)
+      const aiMsgId = `ai_${Date.now()}`
       const userMsg = {
         role: 'user',
         content: report.transcript,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       }
       const aiMsg = {
+        id: aiMsgId,
         role: 'assistant',
         content: report.ai_response,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        voiceBase64: report.voice_base64,
+        voiceBase64: report.voice_base64 || null,
       }
 
       setMessages((prev) => [...prev, userMsg, aiMsg])
 
-      // Auto play AI voice response if available
       if (report.voice_base64) {
         playBase64Audio(report.voice_base64)
+      } else if (report.ai_response) {
+        // Fetch optional Edge TTS audio asynchronously after assessment is already displayed
+        fetch(`${BACKEND_URL}/tts`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: report.ai_response }),
+        })
+          .then((ttsRes) => (ttsRes.ok ? ttsRes.json() : null))
+          .then((ttsData) => {
+            if (ttsData?.voice_base64) {
+              setMessages((prev) =>
+                prev.map((m) => (m.id === aiMsgId ? { ...m, voiceBase64: ttsData.voice_base64 } : m))
+              )
+              playBase64Audio(ttsData.voice_base64)
+            }
+          })
+          .catch(() => {})
       }
 
       // Update history in state & localStorage
@@ -318,6 +340,7 @@ export default function EnglishFluencyPage() {
       alert(`Could not process recording: ${err.message}`)
     } finally {
       setIsProcessing(false)
+      setProcessingStage('')
     }
   }
 
@@ -387,6 +410,7 @@ export default function EnglishFluencyPage() {
       console.warn('Conversation request error:', err)
     } finally {
       setIsProcessing(false)
+      setProcessingStage('')
     }
   }
 
@@ -636,7 +660,7 @@ export default function EnglishFluencyPage() {
               {isProcessing && (
                 <div className="flex items-center gap-2 text-xs text-[#5cd4f5] italic animate-pulse p-2">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Emma is listening, assessing fluency & generating response...</span>
+                  <span>{processingStage || 'Emma is listening, assessing fluency & generating response...'}</span>
                 </div>
               )}
             </div>

@@ -92,111 +92,105 @@ export default function Dashboard() {
         }
       }
 
-      // 1a. Resumes from FastAPI
-      try {
-        const res = await quickFetch(RESUMES_API_URL, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'x-user-id': user.id,
-            'x-user-email': user.email || '',
-            'x-user-name': user.user_metadata?.full_name || '',
-          },
-        })
-        if (res.ok) {
-          const apiResumes = await res.json()
-          if (Array.isArray(apiResumes)) {
-            combinedResumes = [...apiResumes]
-          }
-        }
-      } catch {
-        // FastAPI offline fallback
+      const authHeaders = {
+        Authorization: `Bearer ${token}`,
+        'x-user-id': user.id,
+        'x-user-email': user.email || '',
+        'x-user-name': user.user_metadata?.full_name || '',
       }
 
-      // 1b. Resumes from Supabase PostgreSQL
-      if (isLiveSupabaseUser) {
-        try {
-          const { data: resumesData, error: resumesErr } = await supabase
-            .from('resumes')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
+      // Run all independent FastAPI & Supabase queries concurrently
+      const [
+        apiResumesRes,
+        sbResumesRes,
+        apiAnalysesRes,
+        sbAnalysesRes,
+        apiIvRes,
+        sbIvRes,
+        sbRoadmapRes,
+        rolesRes,
+        sbActivityRes,
+      ] = await Promise.allSettled([
+        quickFetch(RESUMES_API_URL, { headers: authHeaders }).then((r) => (r.ok ? r.json() : null)),
+        isLiveSupabaseUser
+          ? supabase
+              .from('resumes')
+              .select('id,file_name,file_size_bytes,processing_status,created_at')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(20)
+          : Promise.resolve({ data: null }),
+        quickFetch(`${API_BASE_URL}/resumes/analyses`, { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } }).then((r) => (r.ok ? r.json() : null)),
+        isLiveSupabaseUser
+          ? supabase
+              .from('resume_analyses')
+              .select('id,match_score,matched_skills,missing_skills,created_at')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(20)
+          : Promise.resolve({ data: null }),
+        quickFetch(`${API_BASE_URL}/interviews`, { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } }).then((r) => (r.ok ? r.json() : null)),
+        isLiveSupabaseUser
+          ? supabase
+              .from('interview_sessions')
+              .select('id,interview_type,difficulty,status,overall_score,created_at')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(20)
+          : Promise.resolve({ data: null }),
+        isLiveSupabaseUser
+          ? supabase
+              .from('learning_roadmaps')
+              .select('id,skill_name,phase_number,priority,completion_status,created_at')
+              .eq('user_id', user.id)
+              .order('phase_number', { ascending: true })
+          : Promise.resolve({ data: null }),
+        quickFetch(`${API_BASE_URL}/job-roles`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => (r.ok ? r.json() : null)),
+        isLiveSupabaseUser
+          ? supabase
+              .from('user_activity')
+              .select('id,activity_type,created_at')
+              .eq('user_id', user.id)
+              .order('created_at', { ascending: false })
+              .limit(6)
+          : Promise.resolve({ data: null }),
+      ])
 
-          if (!resumesErr && Array.isArray(resumesData)) {
-            for (const r of resumesData) {
-              if (!combinedResumes.some((c) => c.id === r.id)) {
-                combinedResumes.push(r)
-              }
-            }
-          }
-        } catch (dbErr) {
-          console.warn('Supabase resumes fetch note:', dbErr)
+      if (apiResumesRes.status === 'fulfilled' && Array.isArray(apiResumesRes.value)) {
+        combinedResumes = [...apiResumesRes.value]
+      }
+      if (sbResumesRes.status === 'fulfilled' && Array.isArray(sbResumesRes.value?.data)) {
+        for (const r of sbResumesRes.value.data) {
+          if (!combinedResumes.some((c) => c.id === r.id)) combinedResumes.push(r)
         }
       }
-
-      // 1c. Merge from local cache
       try {
         const cached = localStorage.getItem(`careerpilot_resumes_${user.id}`)
         if (cached) {
           const parsedCache = JSON.parse(cached)
           if (Array.isArray(parsedCache)) {
             for (const r of parsedCache) {
-              if (!combinedResumes.some((c) => c.id === r.id)) {
-                combinedResumes.push(r)
-              }
+              if (!combinedResumes.some((c) => c.id === r.id)) combinedResumes.push(r)
             }
           }
         }
       } catch {}
-
       setResumes(combinedResumes)
 
-      // 2. Latest resume analyses
-      try {
-        const resAnalyses = await quickFetch(`${API_BASE_URL}/resumes/analyses`, {
-          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
-        })
-        if (resAnalyses.ok) {
-          const data = await resAnalyses.json()
-          if (Array.isArray(data)) loadedAnalyses = data
-        }
-      } catch {}
-
-      if (isLiveSupabaseUser && loadedAnalyses.length === 0) {
-        try {
-          const { data: analysesData } = await supabase
-            .from('resume_analyses')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-          if (Array.isArray(analysesData)) loadedAnalyses = analysesData
-        } catch {}
+      if (apiAnalysesRes.status === 'fulfilled' && Array.isArray(apiAnalysesRes.value)) {
+        loadedAnalyses = apiAnalysesRes.value
+      } else if (sbAnalysesRes.status === 'fulfilled' && Array.isArray(sbAnalysesRes.value?.data)) {
+        loadedAnalyses = sbAnalysesRes.value.data
       }
       setAnalyses(loadedAnalyses)
 
-      // 3. Interview sessions
-      try {
-        const resIv = await quickFetch(`${API_BASE_URL}/interviews`, {
-          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
-        })
-        if (resIv.ok) {
-          const ivs = await resIv.json()
-          if (Array.isArray(ivs)) loadedInterviews = ivs
-        }
-      } catch {}
-
-      if (isLiveSupabaseUser && loadedInterviews.length === 0) {
-        try {
-          const { data: interviewData } = await supabase
-            .from('interview_sessions')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-          if (Array.isArray(interviewData)) loadedInterviews = interviewData
-        } catch {}
+      if (apiIvRes.status === 'fulfilled' && Array.isArray(apiIvRes.value)) {
+        loadedInterviews = apiIvRes.value
+      } else if (sbIvRes.status === 'fulfilled' && Array.isArray(sbIvRes.value?.data)) {
+        loadedInterviews = sbIvRes.value.data
       }
       setInterviews(loadedInterviews)
 
-      // 4. Roadmap milestones (synced via careerpilot_roadmap_progress & Supabase)
       try {
         const cachedRoadmap = localStorage.getItem('careerpilot_roadmap_progress')
         if (cachedRoadmap) {
@@ -206,43 +200,16 @@ export default function Dashboard() {
           }
         }
       } catch {}
-
-      if (isLiveSupabaseUser && loadedRoadmaps.length === 0) {
-        try {
-          const { data: roadmapData } = await supabase
-            .from('learning_roadmaps')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('phase_number', { ascending: true })
-          if (Array.isArray(roadmapData)) loadedRoadmaps = roadmapData
-        } catch {}
+      if (loadedRoadmaps.length === 0 && sbRoadmapRes.status === 'fulfilled' && Array.isArray(sbRoadmapRes.value?.data)) {
+        loadedRoadmaps = sbRoadmapRes.value.data
       }
       setRoadmaps(loadedRoadmaps)
 
-      // 5. Real role recommendations from GET /api/job-roles
-      try {
-        const rolesRes = await quickFetch(`${API_BASE_URL}/job-roles`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (rolesRes.ok) {
-          const rolesData = await rolesRes.json()
-          if (Array.isArray(rolesData)) {
-            setRecommendedRoles(rolesData.slice(0, 3))
-          }
-        }
-      } catch {}
-
-      // 6. User activity log
-      if (isLiveSupabaseUser) {
-        try {
-          const { data: activityData } = await supabase
-            .from('user_activity')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-            .limit(6)
-          if (Array.isArray(activityData)) setActivities(activityData)
-        } catch {}
+      if (rolesRes.status === 'fulfilled' && Array.isArray(rolesRes.value)) {
+        setRecommendedRoles(rolesRes.value.slice(0, 3))
+      }
+      if (sbActivityRes.status === 'fulfilled' && Array.isArray(sbActivityRes.value?.data)) {
+        setActivities(sbActivityRes.value.data)
       } else {
         setActivities([])
       }
@@ -866,7 +833,12 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            {resumes.length > 0 ? (
+            {loading ? (
+              <div className="space-y-2 animate-pulse py-2" aria-label="Loading resumes">
+                <div className="h-10 rounded-xl bg-surface-inset/70 border border-border" />
+                <div className="h-10 rounded-xl bg-surface-inset/50 border border-border/60" />
+              </div>
+            ) : resumes.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
@@ -921,7 +893,9 @@ export default function Dashboard() {
             ) : (
               <div className="text-center py-5 bg-surface-inset/50 border border-dashed border-border-strong rounded-xl space-y-2">
                 <FileText className="w-6 h-6 text-ink-muted mx-auto" />
-                <p className="text-[15px] text-[var(--text-secondary)]">No resumes uploaded yet.</p>
+                <p className="text-[15px] text-[var(--text-secondary)]">
+                  No resume uploaded yet. Upload your CV to get started.
+                </p>
                 <Link
                   to="/dashboard/upload-resume"
                   className="inline-block text-xs font-semibold text-[var(--cp-cyan-bright)] hover:underline"

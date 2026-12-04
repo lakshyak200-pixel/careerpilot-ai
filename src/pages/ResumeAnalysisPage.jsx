@@ -54,6 +54,66 @@ function toSlug(roleStr) {
     .replace(/(^-|-$)/g, '')
 }
 
+function normalizeAnalysisPayload(data, fallbackRole) {
+  if (!data || typeof data !== 'object') return null
+  if (!data.career_analysis && data.match_score !== undefined) {
+    return data
+  }
+  const matchedList = data.career_analysis?.matched_skills || []
+  const inferredList = data.career_analysis?.inferred_skills || []
+  const rawScore = data.career_analysis?.match_score ?? data.match_score ?? 0
+  const strictScore = data.career_analysis?.strict_match_score
+  const resolvedRole = data.career_analysis?.target_role || data.target_role || fallbackRole
+
+  return {
+    ...data,
+    target_role: resolvedRole,
+    match_score: Math.round(rawScore),
+    scoring_breakdown: data.scoring_breakdown || {
+      overall_match_score: Math.round(rawScore),
+      required_skills_score: Math.round(strictScore !== undefined ? strictScore : rawScore),
+      preferred_skills_score: null,
+      weights_applied: { required_weight: 1.0, preferred_weight: 0.0 },
+      formula_explanation: `Trained Model V2 calculated match score: ${rawScore}%${
+        strictScore !== undefined ? ` (strict explicit match: ${strictScore}%)` : ''
+      } for ${resolvedRole}.`,
+    },
+    matched_skills: Array.isArray(data.matched_skills)
+      ? data.matched_skills
+      : matchedList.map((s) => {
+          const inf = inferredList.find(
+            (item) =>
+              item.skill?.toLowerCase() === s.toLowerCase() ||
+              item.canonical?.toLowerCase() === s.toLowerCase()
+          )
+          return {
+            name: s,
+            match_type: inf ? 'alias' : 'exact',
+            evidence: inf?.evidence || `Documented competence in ${s} extracted by Model V2.`,
+          }
+        }),
+    missing_required_skills: Array.isArray(data.missing_required_skills)
+      ? data.missing_required_skills
+      : (data.career_analysis?.missing_skills || []).map((m) => ({
+          name: m,
+          category: 'Core Requirement',
+          action_tip: `Build a project demonstrating practical experience with ${m}.`,
+        })),
+    missing_preferred_skills: Array.isArray(data.missing_preferred_skills)
+      ? data.missing_preferred_skills
+      : [],
+    student_information: data.student_information || {},
+    ai_recommendations: data.ai_recommendations,
+    recommendation_quality: data.recommendation_quality,
+    technical_quality: data.technical_quality,
+    resume_advice_notice: data.resume_advice_notice,
+    models_used: data.models_used || {
+      model_v2: 'spaCy Custom NER + Rule Extractor',
+      model_v4_1: 'Qwen2.5-1.5B-Instruct + Fine-tuned LoRA Adapter',
+    },
+  }
+}
+
 const DEFAULT_SUPPORTED_ROLES = [
   'Frontend Developer',
   'Software Engineer',
@@ -114,6 +174,9 @@ export default function ResumeAnalysisPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [analysisError, setAnalysisError] = useState('')
   const [analysisData, setAnalysisData] = useState(null)
+  const [loadingResumes, setLoadingResumes] = useState(true)
+  const [loadingSavedAnalysis, setLoadingSavedAnalysis] = useState(false)
+  const [downloadingResume, setDownloadingResume] = useState(false)
   const [openSection, setOpenSection] = useState('strengths')
   const [activeEvidenceSkill, setActiveEvidenceSkill] = useState(null)
 
@@ -131,55 +194,144 @@ export default function ResumeAnalysisPage() {
   const hasInitialResume = Boolean(location.state?.resumeRecord)
 
   const fetchResumes = useCallback(async () => {
+    setLoadingResumes(true)
     const list = []
     const token = await getAuthToken()
     const uid = userId || 'guest'
 
     try {
-      const res = await fetch(`${FASTAPI_BASE_URL}/resumes`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'x-user-id': uid,
-        },
-      })
-      if (res.ok) {
-        const data = await res.json()
-        if (Array.isArray(data)) list.push(...data)
-      }
-    } catch {}
-
-    if (isSupabaseConfigured() && userId && !userId.startsWith('demo-')) {
       try {
-        const { data } = await supabase
-          .from('resumes')
-          .select('*')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false })
-        if (Array.isArray(data)) {
-          for (const item of data) {
-            if (!list.some((r) => r.id === item.id)) {
-              list.push(item)
+        const res = await fetch(`${FASTAPI_BASE_URL}/resumes`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'x-user-id': uid,
+          },
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (Array.isArray(data)) list.push(...data)
+        }
+      } catch {}
+
+      if (isSupabaseConfigured() && userId && !userId.startsWith('demo-')) {
+        try {
+          const { data } = await supabase
+            .from('resumes')
+            .select('*')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+          if (Array.isArray(data)) {
+            for (const item of data) {
+              if (!list.some((r) => r.id === item.id)) {
+                list.push(item)
+              }
             }
+          }
+        } catch {}
+      }
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(`careerpilot_resumes_${uid}`) || '[]')
+        for (const item of cached) {
+          if (!list.some((r) => r.id === item.id)) {
+            list.push(item)
           }
         }
       } catch {}
-    }
 
-    try {
-      const cached = JSON.parse(localStorage.getItem(`careerpilot_resumes_${uid}`) || '[]')
-      for (const item of cached) {
-        if (!list.some((r) => r.id === item.id)) {
-          list.push(item)
-        }
+      setResumesList(list)
+      if (list.length > 0 && !hasInitialResume) {
+        setSelectedResumeId((prev) => prev || list[0].id)
+        setSelectedResumeRecord((prev) => prev || list[0])
       }
-    } catch {}
-
-    setResumesList(list)
-    if (list.length > 0 && !hasInitialResume) {
-      setSelectedResumeId((prev) => prev || list[0].id)
-      setSelectedResumeRecord((prev) => prev || list[0])
+    } finally {
+      setLoadingResumes(false)
     }
   }, [getAuthToken, hasInitialResume, userId])
+
+  // Automatically restore saved Supabase analysis for the active resume + target role without re-running Qwen
+  useEffect(() => {
+    if (!selectedResumeId || selectedPdfFile) return undefined
+    let ignore = false
+
+    async function restoreSavedAnalysis() {
+      setLoadingSavedAnalysis(true)
+      try {
+        const token = await getAuthToken()
+        let restoredRow = null
+
+        if (token) {
+          try {
+            const roleQuery =
+              roleMode === 'curated' && targetRole
+                ? `?target_role=${encodeURIComponent(targetRole)}`
+                : ''
+            const res = await fetch(
+              `${FASTAPI_BASE_URL}/resumes/${selectedResumeId}/analyses${roleQuery}`,
+              { headers: { Authorization: `Bearer ${token}` } }
+            )
+            if (res.ok) {
+              const payload = await res.json()
+              restoredRow = payload?.latest_analysis || null
+            }
+          } catch {}
+        }
+
+        if (!restoredRow && isSupabaseConfigured() && userId) {
+          try {
+            const { data } = await supabase
+              .from('resume_analyses')
+              .select('*')
+              .eq('user_id', userId)
+              .eq('resume_id', selectedResumeId)
+              .order('created_at', { ascending: false })
+            if (Array.isArray(data) && data.length > 0) {
+              const normTarget = (targetRole || '').trim().toLowerCase()
+              restoredRow =
+                data.find((row) => {
+                  const raw = row.raw_ai_response || {}
+                  const rowRole = (
+                    raw.target_role ||
+                    raw.career_analysis?.target_role ||
+                    ''
+                  )
+                    .trim()
+                    .toLowerCase()
+                  return !normTarget || rowRole === normTarget
+                }) || null
+            }
+          } catch {}
+        }
+
+        if (ignore) return
+
+        if (restoredRow) {
+          const raw = restoredRow.raw_ai_response || restoredRow
+          const normalized = normalizeAnalysisPayload(
+            {
+              ...raw,
+              id: restoredRow.id || raw.id,
+              resume_id: selectedResumeId,
+              created_at: restoredRow.created_at || raw.created_at,
+              cached: true,
+              persisted: true,
+            },
+            targetRole
+          )
+          setAnalysisData(normalized)
+        } else {
+          setAnalysisData(null)
+        }
+      } finally {
+        if (!ignore) setLoadingSavedAnalysis(false)
+      }
+    }
+
+    restoreSavedAnalysis()
+    return () => {
+      ignore = true
+    }
+  }, [getAuthToken, roleMode, selectedPdfFile, selectedResumeId, targetRole, userId])
 
   // Fetch supported roles
   useEffect(() => {
@@ -278,9 +430,43 @@ export default function ResumeAnalysisPage() {
 
   const handleResumeChange = (e) => {
     const id = e.target.value
+    setSelectedPdfFile(null)
+    setAnalysisData(null)
     setSelectedResumeId(id)
     const found = resumesList.find((r) => r.id === id)
     setSelectedResumeRecord(found || null)
+  }
+
+  const handleDownloadActiveResume = async () => {
+    if (!selectedResumeRecord?.id) return
+    setDownloadingResume(true)
+    try {
+      const token = await getAuthToken()
+      if (token) {
+        const res = await fetch(`${FASTAPI_BASE_URL}/resumes/${selectedResumeRecord.id}/signed-url`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (data?.signed_url) {
+            window.open(data.signed_url, '_blank', 'noopener,noreferrer')
+            return
+          }
+        }
+      }
+      if (isSupabaseConfigured() && selectedResumeRecord.file_path) {
+        const { data, error } = await supabase.storage
+          .from('resumes')
+          .createSignedUrl(selectedResumeRecord.file_path, 3600)
+        if (!error && data?.signedUrl) {
+          window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+          return
+        }
+      }
+      toast?.error?.('Could not generate signed URL for this resume.')
+    } finally {
+      setDownloadingResume(false)
+    }
   }
 
   const handleExportReport = () => {
@@ -297,7 +483,7 @@ export default function ResumeAnalysisPage() {
     URL.revokeObjectURL(url)
   }
 
-  const handleRunAnalysis = async () => {
+  const handleRunAnalysis = async (forceReanalyze = false) => {
     if (roleMode === 'custom' && !customJobDescription.trim()) {
       setAnalysisError('Please paste a custom job description before running analysis.')
       return
@@ -334,6 +520,12 @@ export default function ResumeAnalysisPage() {
         formData.append('target_role', targetRole)
         formData.append('learning_time', learningTime)
         formData.append('career_goal', careerGoal)
+        if (selectedResumeId && !selectedPdfFile) {
+          formData.append('resume_id', selectedResumeId)
+        }
+        if (forceReanalyze) {
+          formData.append('force_reanalyze', 'true')
+        }
 
         const res = await fetch(`${FASTAPI_BASE_URL}/analyze-resume`, {
           method: 'POST',
@@ -348,58 +540,17 @@ export default function ResumeAnalysisPage() {
 
         if (res.ok) {
           const data = await res.json()
-          const matchedList = data.career_analysis?.matched_skills || []
-          const inferredList = data.career_analysis?.inferred_skills || []
-          const rawScore = data.career_analysis?.match_score ?? data.match_score ?? 0
-          const strictScore = data.career_analysis?.strict_match_score
-
-          const normalized = {
-            ...data,
-            target_role: data.career_analysis?.target_role || data.target_role || targetRole,
-            match_score: Math.round(rawScore),
-            scoring_breakdown: {
-              overall_match_score: Math.round(rawScore),
-              required_skills_score: Math.round(
-                strictScore !== undefined ? strictScore : rawScore
-              ),
-              preferred_skills_score: null,
-              weights_applied: { required_weight: 1.0, preferred_weight: 0.0 },
-              formula_explanation: `Trained Model V2 calculated match score: ${rawScore}%${
-                strictScore !== undefined ? ` (strict explicit match: ${strictScore}%)` : ''
-              } for ${data.career_analysis?.target_role || targetRole}.`,
-            },
-            matched_skills: matchedList.map((s) => {
-              const inf = inferredList.find(
-                (item) =>
-                  item.skill?.toLowerCase() === s.toLowerCase() ||
-                  item.canonical?.toLowerCase() === s.toLowerCase()
-              )
-              return {
-                name: s,
-                match_type: inf ? 'alias' : 'exact',
-                evidence:
-                  inf?.evidence || `Documented competence in ${s} extracted by Model V2.`,
-              }
-            }),
-            missing_required_skills: (data.career_analysis?.missing_skills || []).map((m) => ({
-              name: m,
-              category: 'Core Requirement',
-              action_tip: `Build a project demonstrating practical experience with ${m}.`,
-            })),
-            missing_preferred_skills: [],
-            student_information: data.student_information || {},
-            ai_recommendations: data.ai_recommendations,
-            recommendation_quality: data.recommendation_quality,
-            technical_quality: data.technical_quality,
-            resume_advice_notice: data.resume_advice_notice,
-            models_used: data.models_used || {
-              model_v2: 'spaCy Custom NER + Rule Extractor',
-              model_v4_1: 'Qwen2.5-1.5B-Instruct + Fine-tuned LoRA Adapter',
-            },
-          }
+          const normalized = normalizeAnalysisPayload(data, targetRole)
           setAnalysisData(normalized)
+          if (data.resume_id && !selectedResumeId) {
+            setSelectedResumeId(data.resume_id)
+            setSelectedPdfFile(null)
+            fetchResumes()
+          }
           setIsAnalyzing(false)
-          toast?.success?.('AI Resume Analysis complete!')
+          toast?.success?.(
+            data.cached ? 'Loaded saved AI Resume Analysis!' : 'AI Resume Analysis complete!'
+          )
           return
         } else {
           const errJson = await res.json().catch(() => ({}))
@@ -633,8 +784,13 @@ export default function ResumeAnalysisPage() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
+            ) : loadingResumes ? (
+              <div className="p-3.5 bg-surface-inset border border-border rounded-xl animate-pulse space-y-2">
+                <div className="h-4 w-2/3 bg-surface-elevated rounded" />
+                <div className="h-3 w-1/3 bg-surface-elevated rounded" />
+              </div>
             ) : resumesList.length > 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <select
                   value={selectedResumeId}
                   onChange={handleResumeChange}
@@ -650,26 +806,55 @@ export default function ResumeAnalysisPage() {
                     </option>
                   ))}
                 </select>
-                <div className="flex items-center justify-between text-xs text-ink-muted">
-                  <span>Or analyze a local PDF directly:</span>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="text-[var(--cp-cyan-bright)] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-                  >
-                    <UploadCloud className="w-3.5 h-3.5" /> Select Local PDF
-                  </button>
-                </div>
+                {selectedResumeRecord && (
+                  <div className="p-3 rounded-xl bg-surface-inset/80 border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink-primary truncate">
+                        My Resume: {selectedResumeRecord.file_name}
+                      </p>
+                      <p className="text-[var(--text-muted)]">
+                        {loadingSavedAnalysis
+                          ? 'Checking saved analysis...'
+                          : analysisData
+                          ? `Analyzed${
+                              analysisData.created_at
+                                ? ` on ${new Date(analysisData.created_at).toLocaleDateString()}`
+                                : ''
+                            } • ${analysisData.target_role || targetRole}`
+                          : 'Pending Analysis'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleDownloadActiveResume}
+                        disabled={downloadingResume}
+                        className="px-2.5 py-1 rounded-lg border border-border bg-surface-elevated hover:text-[var(--cp-cyan-bright)] font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>View / Download</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="px-2.5 py-1 rounded-lg border border-border bg-surface-elevated hover:text-[var(--cp-cyan-bright)] font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <UploadCloud className="w-3.5 h-3.5" />
+                        <span>Replace</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="p-3.5 bg-surface-inset border border-dashed border-border-strong hover:border-brand-500/60 rounded-xl flex items-center justify-between transition-colors">
+              <div className="p-3.5 bg-surface-inset border border-dashed border-border-strong hover:border-brand-500/60 rounded-xl flex items-center justify-between gap-3 transition-colors">
                 <span className="text-[15px] text-[var(--text-secondary)]">
-                  Select a resume PDF to run AI analysis
+                  No resume uploaded yet. Upload your CV to get started.
                 </span>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3 py-1.5 border border-border-strong bg-surface-elevated hover:bg-brand-500 hover:text-white text-ink-primary text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 border border-border-strong bg-surface-elevated hover:bg-brand-500 hover:text-white text-ink-primary text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <UploadCloud className="w-3.5 h-3.5" /> Select PDF
                 </button>
@@ -809,7 +994,7 @@ export default function ResumeAnalysisPage() {
 
           <button
             type="button"
-            onClick={handleRunAnalysis}
+            onClick={() => handleRunAnalysis(Boolean(analysisData))}
             disabled={isAnalyzing}
             className="w-full sm:w-auto cosmic-btn-primary px-7 py-3 text-sm disabled:opacity-50 cursor-pointer"
           >
@@ -821,7 +1006,7 @@ export default function ResumeAnalysisPage() {
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Run AI Analysis</span>
+                <span>{analysisData ? 'Reanalyze Resume' : 'Run AI Analysis'}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
