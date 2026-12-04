@@ -4,27 +4,27 @@ export default function ProgressBar({
   label = null,
   showPercentage = true,
   height = 'h-2.5',
-  color = 'bg-gradient-to-r from-[#4bb5d6] via-[#5c6be0] to-[#a78bfa]',
+  color = 'bg-[#F5C542]',
 }) {
   const percentage = Math.min(100, Math.max(0, Math.round((value / max) * 100)))
 
   return (
-    <div className="w-full space-y-2">
+    <div className="w-full space-y-1.5">
       {(label || showPercentage) && (
         <div className="flex justify-between items-center text-sm">
-          {label && <span className="font-medium text-[var(--text-secondary)]">{label}</span>}
+          {label && <span className="font-medium text-[#687386]">{label}</span>}
           {showPercentage && (
-            <span className="font-semibold text-[var(--text-primary)] font-mono tabular-nums">
+            <span className="font-semibold text-[#172033] tabular-nums">
               {percentage}%
             </span>
           )}
         </div>
       )}
       <div
-        className={`w-full ${height} bg-[var(--ui-bg)] border border-[var(--border-subtle)] rounded-full overflow-hidden`}
+        className={`w-full ${height} bg-[#FAFAF7] border border-[#E8E8E3] rounded-full overflow-hidden`}
       >
         <div
-          className={`h-full ${color} rounded-full transition-all duration-700 ease-out`}
+          className={`h-full ${color} rounded-full transition-all duration-500 ease-out`}
           style={{ width: `${percentage}%` }}
         />
       </div>

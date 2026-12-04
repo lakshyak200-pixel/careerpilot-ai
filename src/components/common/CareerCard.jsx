@@ -41,47 +41,47 @@ export default function CareerCard({
   const thumbnail = ROLE_THUMBNAILS[slug] || DEFAULT_THUMBNAIL
 
   const cardContent = (
-    <div className="group relative cosmic-surface cosmic-surface-interactive overflow-hidden flex flex-col h-full">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--ui-bg)]">
+    <div className="group bg-white border border-[#E8E8E3] hover:border-[#D6D6CE] hover:shadow-md rounded-2xl overflow-hidden flex flex-col h-full transition-all duration-150">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#FAFAF7] border-b border-[#E8E8E3]">
         <img
           src={thumbnail}
           alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-75 group-hover:opacity-90"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           loading="lazy"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#171c24] via-[#171c24]/40 to-black/35" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#172033]/50 via-transparent to-transparent" />
 
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-          <span className="px-2.5 py-1 rounded-md bg-[rgba(16,19,24,0.84)] backdrop-blur-md text-xs font-medium text-[var(--text-primary)] border border-[var(--border-subtle)]">
+          <span className="px-2.5 py-1 rounded-lg bg-white/95 text-xs font-medium text-[#172033] border border-[#E8E8E3]">
             {difficulty}
           </span>
           {matchScore !== null ? (
-            <span className="px-2.5 py-1 rounded-md bg-gradient-to-r from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4] text-xs font-semibold flex items-center gap-1 shadow-sm">
+            <span className="px-2.5 py-1 rounded-lg bg-[#F5C542] text-[#172033] text-xs font-semibold flex items-center gap-1 border border-[#E7B732]">
               <Sparkles className="w-3 h-3" /> {matchScore}%
             </span>
           ) : (
-            <span className="px-2.5 py-1 rounded-md bg-[rgba(16,19,24,0.84)] backdrop-blur-md text-xs font-medium text-[var(--accent-warm)] border border-[rgba(230,184,106,0.28)]">
+            <span className="px-2.5 py-1 rounded-lg bg-[#FFF9E8] text-xs font-medium text-[#172033] border border-[#F3E2AE]">
               {category}
             </span>
           )}
         </div>
 
-        <div className="absolute bottom-2.5 left-3 text-xs font-medium text-[var(--text-secondary)] flex items-center gap-1.5 bg-[rgba(16,19,24,0.84)] backdrop-blur-sm px-2.5 py-1 rounded-md border border-[var(--border-subtle)]">
-          <Layers className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+        <div className="absolute bottom-2.5 left-3 text-xs font-medium text-[#172033] flex items-center gap-1.5 bg-white/95 px-2.5 py-1 rounded-lg border border-[#E8E8E3]">
+          <Layers className="w-3.5 h-3.5 text-[#C98A09]" />
           <span>{skillsCount} Skills</span>
         </div>
       </div>
 
-      <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 space-y-4">
+      <div className="p-5 flex flex-col justify-between flex-1 space-y-4">
         <div>
-          <h3 className="type-card-title text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-1">
+          <h3 className="text-base font-semibold text-[#172033] group-hover:text-[#C98A09] transition-colors line-clamp-1">
             {title}
           </h3>
-          <p className="text-[15px] text-[var(--text-secondary)] mt-1 line-clamp-1">{category}</p>
+          <p className="text-sm text-[#687386] mt-1 line-clamp-1">{category}</p>
         </div>
 
-        <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-between">
-          <span className="text-[14px] font-medium text-[var(--accent-primary)] group-hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors">
+        <div className="pt-3 border-t border-[#E8E8E3] flex items-center justify-between">
+          <span className="text-sm font-medium text-[#172033] group-hover:text-[#C98A09] flex items-center gap-1.5 transition-colors">
             Inspect role details
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </span>
@@ -95,7 +95,7 @@ export default function CareerCard({
       <button
         type="button"
         onClick={() => onSelect(slug)}
-        className="text-left w-full h-full cursor-pointer"
+        className="text-left w-full h-full"
       >
         {cardContent}
       </button>
@@ -103,7 +103,7 @@ export default function CareerCard({
   }
 
   return (
-    <Link to={`/dashboard/resume-analysis?role=${slug}`} className="block h-full">
+    <Link to={`/dashboard/explore-careers?role=${slug}`} className="block w-full h-full">
       {cardContent}
     </Link>
   )

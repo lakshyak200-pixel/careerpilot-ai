@@ -646,12 +646,12 @@ export default function MockInterviewPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-[#5cd4f5]/20 text-[#5cd4f5] border border-[#5cd4f5]/30">
+            <span className="text-[11px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-[#ECFDF5] text-[#0D9488] border border-[#0D9488]/30">
               Assessment Studio
             </span>
             <span className="text-xs text-[var(--text-secondary)]">Deterministic Grading &amp; AI Interview</span>
           </div>
-          <h1 className="text-2xl font-black text-white mt-1">Mock Interview &amp; Assessment</h1>
+          <h1 className="text-2xl font-black text-[#0F172A] mt-1">Mock Interview &amp; Assessment</h1>
         </div>
 
         {/* Dual Mode Switcher */}
@@ -661,8 +661,8 @@ export default function MockInterviewPage() {
             onClick={() => setActiveMode('mcq')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeMode === 'mcq'
-                ? 'bg-[#5cd4f5] text-black shadow-md'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-[#0D9488] text-white shadow-md'
+                : 'text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             <CheckSquare className="w-4 h-4" />
@@ -673,8 +673,8 @@ export default function MockInterviewPage() {
             onClick={() => setActiveMode('ai_interview')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeMode === 'ai_interview'
-                ? 'bg-[#5cd4f5] text-black shadow-md'
-                : 'text-gray-400 hover:text-white'
+                ? 'bg-[#0D9488] text-white shadow-md'
+                : 'text-[#64748B] hover:text-[#0F172A]'
             }`}
           >
             <Bot className="w-4 h-4" />
@@ -693,8 +693,8 @@ export default function MockInterviewPage() {
             <div className="space-y-6">
               <div className="bg-[var(--ui-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--border-subtle)] space-y-6 shadow-xl">
                 <div>
-                  <h3 className="text-lg font-black text-white flex items-center gap-2">
-                    <Terminal className="w-5 h-5 text-[#5cd4f5]" />
+                  <h3 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+                    <Terminal className="w-5 h-5 text-[#0D9488]" />
                     Configure Technical MCQ Exam
                   </h3>
                   <p className="text-xs text-[var(--text-secondary)] mt-1">
@@ -705,16 +705,16 @@ export default function MockInterviewPage() {
                 {/* Role and Topic Selectors */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                    <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2">
                       1. Target Job Role
                     </label>
                     <select
                       value={mcqRole}
                       onChange={(e) => setMcqRole(e.target.value)}
-                      className="w-full text-xs bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#5cd4f5]"
+                      className="w-full text-xs bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl px-4 py-3 font-semibold text-[#0F172A] focus:outline-none focus:border-[#0D9488]"
                     >
                       {AVAILABLE_ROLES.map((r) => (
-                        <option key={r} value={r} className="bg-[var(--ui-bg)] text-white">
+                        <option key={r} value={r} className="bg-[var(--ui-bg)] text-[#0F172A]">
                           {r}
                         </option>
                       ))}
@@ -722,16 +722,16 @@ export default function MockInterviewPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                    <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2">
                       2. Topic / Subject Focus
                     </label>
                     <select
                       value={mcqTopic}
                       onChange={(e) => setMcqTopic(e.target.value)}
-                      className="w-full text-xs bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#5cd4f5]"
+                      className="w-full text-xs bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl px-4 py-3 font-semibold text-[#0F172A] focus:outline-none focus:border-[#0D9488]"
                     >
                       {availableTopics.map((t) => (
-                        <option key={t} value={t} className="bg-[var(--ui-bg)] text-white">
+                        <option key={t} value={t} className="bg-[var(--ui-bg)] text-[#0F172A]">
                           {t}
                         </option>
                       ))}
@@ -741,7 +741,7 @@ export default function MockInterviewPage() {
 
                 {/* Difficulty Selector */}
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                  <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2.5">
                     3. Difficulty Level
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -752,15 +752,15 @@ export default function MockInterviewPage() {
                         onClick={() => setMcqDifficulty(d.id)}
                         className={`p-3.5 rounded-xl text-left border transition-all cursor-pointer ${
                           mcqDifficulty === d.id
-                            ? 'border-[#5cd4f5] bg-[#5cd4f5]/15'
+                            ? 'border-[#0D9488] bg-[#ECFDF5]'
                             : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className={`text-xs font-black ${mcqDifficulty === d.id ? 'text-[#5cd4f5]' : 'text-white'}`}>
+                          <span className={`text-xs font-black ${mcqDifficulty === d.id ? 'text-[#0D9488]' : 'text-[#0F172A]'}`}>
                             {d.name}
                           </span>
-                          {mcqDifficulty === d.id && <CheckCircle2 className="w-4 h-4 text-[#5cd4f5]" />}
+                          {mcqDifficulty === d.id && <CheckCircle2 className="w-4 h-4 text-[#0D9488]" />}
                         </div>
                         <p className="text-[11px] text-[var(--text-secondary)]">{d.desc}</p>
                       </button>
@@ -771,7 +771,7 @@ export default function MockInterviewPage() {
                 {/* Question Count & Exam Mode */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                    <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2.5">
                       4. Number of Questions
                     </label>
                     <div className="grid grid-cols-5 gap-2">
@@ -782,8 +782,8 @@ export default function MockInterviewPage() {
                           onClick={() => setMcqCount(cnt)}
                           className={`py-2.5 rounded-xl text-center text-xs font-bold border transition-all cursor-pointer ${
                             mcqCount === cnt
-                              ? 'border-[#5cd4f5] bg-[#5cd4f5] text-black font-black'
-                              : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-gray-300 hover:border-[#444444]'
+                              ? 'border-[#0D9488] bg-[#0D9488] text-white font-black'
+                              : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-[#475569] hover:border-[#444444]'
                           }`}
                         >
                           {cnt} Qs
@@ -793,7 +793,7 @@ export default function MockInterviewPage() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                    <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2.5">
                       5. Assessment Mode
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -802,13 +802,13 @@ export default function MockInterviewPage() {
                         onClick={() => setMcqExamMode('exam')}
                         className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${
                           mcqExamMode === 'exam'
-                            ? 'border-[#5cd4f5] bg-[#5cd4f5]/15'
+                            ? 'border-[#0D9488] bg-[#ECFDF5]'
                             : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-black text-white">Exam Mode</span>
-                          <ShieldCheck className="w-4 h-4 text-[#5cd4f5]" />
+                          <span className="text-xs font-black text-[#0F172A]">Exam Mode</span>
+                          <ShieldCheck className="w-4 h-4 text-[#0D9488]" />
                         </div>
                         <p className="text-[10px] text-[var(--text-secondary)]">
                           Answers withheld until submission. Palette navigation &amp; timer.
@@ -820,13 +820,13 @@ export default function MockInterviewPage() {
                         onClick={() => setMcqExamMode('practice')}
                         className={`p-3 rounded-xl text-left border transition-all cursor-pointer ${
                           mcqExamMode === 'practice'
-                            ? 'border-[#5cd4f5] bg-[#5cd4f5]/15'
+                            ? 'border-[#0D9488] bg-[#ECFDF5]'
                             : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-black text-white">Practice Mode</span>
-                          <HelpCircle className="w-4 h-4 text-emerald-400" />
+                          <span className="text-xs font-black text-[#0F172A]">Practice Mode</span>
+                          <HelpCircle className="w-4 h-4 text-[#16794C]" />
                         </div>
                         <p className="text-[10px] text-[var(--text-secondary)]">
                           Instant answer checking &amp; verified explanations after each option.
@@ -838,7 +838,7 @@ export default function MockInterviewPage() {
 
                 {/* Optional Timer Selector */}
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2">
                     6. Exam Duration (Timer)
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -855,8 +855,8 @@ export default function MockInterviewPage() {
                         onClick={() => setMcqTimeLimitMinutes(tm.min)}
                         className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                           mcqTimeLimitMinutes === tm.min
-                            ? 'border-[#5cd4f5] bg-[#5cd4f5] text-black font-black'
-                            : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-gray-300 hover:border-[#444444]'
+                            ? 'border-[#0D9488] bg-[#0D9488] text-white font-black'
+                            : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-[#475569] hover:border-[#444444]'
                         }`}
                       >
                         {tm.label}
@@ -871,7 +871,7 @@ export default function MockInterviewPage() {
                     type="button"
                     onClick={handleStartMcq}
                     disabled={isStartingMcq}
-                    className="flex items-center gap-2 bg-[#5cd4f5] text-black font-black text-sm px-8 py-3.5 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-50 shadow-lg shadow-[#FF8C00]/20"
+                    className="flex items-center gap-2 bg-[#0D9488] text-white font-black text-sm px-8 py-3.5 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-50 shadow-lg shadow-[#FF8C00]/20"
                   >
                     {isStartingMcq ? (
                       <>
@@ -896,13 +896,13 @@ export default function MockInterviewPage() {
               {/* Top Banner: Status, Timers & Controls */}
               <div className="bg-[var(--ui-surface)] rounded-2xl p-4 sm:p-5 border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-black px-3 py-1 rounded-lg bg-[#5cd4f5]/15 text-[#5cd4f5] border border-[#5cd4f5]/30">
+                  <span className="text-xs font-black px-3 py-1 rounded-lg bg-[#ECFDF5] text-[#0D9488] border border-[#0D9488]/30">
                     {mcqRole}
                   </span>
-                  <span className="text-xs text-gray-300 font-bold">
+                  <span className="text-xs text-[#475569] font-bold">
                     {mcqQuestions[currentMcqIndex]?.topic}
                   </span>
-                  <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--ui-bg)] text-gray-400 border border-[var(--border-subtle)]">
+                  <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded bg-[var(--ui-bg)] text-[#64748B] border border-[var(--border-subtle)]">
                     {mcqQuestions[currentMcqIndex]?.difficulty}
                   </span>
                 </div>
@@ -912,10 +912,10 @@ export default function MockInterviewPage() {
                   {mcqTimeLimitMinutes > 0 ? (
                     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-black ${
                       mcqSecondsLeft < 120
-                        ? 'bg-rose-500/20 border-rose-500/50 text-rose-400 animate-pulse'
-                        : 'bg-[var(--ui-bg)] border-[var(--border-strong)] text-white'
+                        ? 'bg-rose-500/20 border-rose-500/50 text-[#C83A3A] animate-pulse'
+                        : 'bg-[var(--ui-bg)] border-[var(--border-strong)] text-[#0F172A]'
                     }`}>
-                      <Clock className="w-4 h-4 text-[#5cd4f5]" />
+                      <Clock className="w-4 h-4 text-[#0D9488]" />
                       <span>{formatTimer(mcqSecondsLeft)}</span>
                     </div>
                   ) : (
@@ -940,7 +940,7 @@ export default function MockInterviewPage() {
                 <div className="lg:col-span-3 bg-[var(--ui-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--border-subtle)] space-y-6">
                   {/* Question Header */}
                   <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
-                    <span className="text-xs font-bold text-gray-400">
+                    <span className="text-xs font-bold text-[#64748B]">
                       Question {currentMcqIndex + 1} of {mcqQuestions.length}
                     </span>
                     <button
@@ -954,8 +954,8 @@ export default function MockInterviewPage() {
                       }}
                       className={`flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg border transition-all cursor-pointer ${
                         mcqMarkedForReview[mcqQuestions[currentMcqIndex]?.id]
-                          ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
-                          : 'bg-[var(--ui-bg)] text-gray-400 border-[var(--border-strong)] hover:text-white'
+                          ? 'bg-amber-500/20 text-[#B47808] border-amber-500/40'
+                          : 'bg-[var(--ui-bg)] text-[#64748B] border-[var(--border-strong)] hover:text-[#0F172A]'
                       }`}
                     >
                       <Bookmark className="w-3.5 h-3.5" />
@@ -965,7 +965,7 @@ export default function MockInterviewPage() {
 
                   {/* Question Text (with Code Snippet support) */}
                   <div className="space-y-3">
-                    <div className="text-sm sm:text-base font-semibold text-white leading-relaxed whitespace-pre-line">
+                    <div className="text-sm sm:text-base font-semibold text-[#0F172A] leading-relaxed whitespace-pre-line">
                       {mcqQuestions[currentMcqIndex]?.question}
                     </div>
                   </div>
@@ -990,19 +990,19 @@ export default function MockInterviewPage() {
                           }}
                           className={`w-full p-4 rounded-xl text-left border transition-all cursor-pointer flex items-start gap-3.5 ${
                             isSelected
-                              ? 'border-[#5cd4f5] bg-[#5cd4f5]/15 shadow-[0_8px_24px_rgba(92,212,245,0.20)]'
+                              ? 'border-[#0D9488] bg-[#ECFDF5] shadow-sm'
                               : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[#444444]'
                           }`}
                         >
                           <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${
                             isSelected
-                              ? 'bg-[#5cd4f5] text-black'
-                              : 'bg-[var(--ui-surface-raised)] text-gray-300'
+                              ? 'bg-[#0D9488] text-white'
+                              : 'bg-[var(--ui-surface-raised)] text-[#475569]'
                           }`}>
                             {optKey}
                           </div>
                           <span className={`text-xs sm:text-sm font-medium pt-0.5 leading-relaxed ${
-                            isSelected ? 'text-white font-semibold' : 'text-gray-300'
+                            isSelected ? 'text-white font-semibold' : 'text-[#475569]'
                           }`}>
                             {optText}
                           </span>
@@ -1017,18 +1017,18 @@ export default function MockInterviewPage() {
                       {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id] ? (
                         <div className={`p-4 rounded-xl border space-y-2 ${
                           mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.is_correct
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                            : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-[#16794C]'
+                            : 'bg-rose-500/10 border-rose-500/30 text-[#C83A3A]'
                         }`}>
                           <div className="flex items-center gap-2 font-black text-xs">
                             {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.is_correct ? (
                               <>
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                <CheckCircle2 className="w-4 h-4 text-[#16794C]" />
                                 <span>Correct Answer! (Option {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.correct_answer})</span>
                               </>
                             ) : (
                               <>
-                                <AlertCircle className="w-4 h-4 text-rose-400" />
+                                <AlertCircle className="w-4 h-4 text-[#C83A3A]" />
                                 <span>Incorrect. Correct is Option {mcqPracticeFeedback[mcqQuestions[currentMcqIndex]?.id]?.correct_answer}</span>
                               </>
                             )}
@@ -1060,7 +1060,7 @@ export default function MockInterviewPage() {
                         type="button"
                         disabled={currentMcqIndex === 0}
                         onClick={() => setCurrentMcqIndex((p) => p - 1)}
-                        className="px-4 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--ui-bg)] text-xs font-bold text-gray-300 hover:text-white hover:border-[#444444] transition-all cursor-pointer disabled:opacity-30"
+                        className="px-4 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--ui-bg)] text-xs font-bold text-[#475569] hover:text-[#0F172A] hover:border-[#444444] transition-all cursor-pointer disabled:opacity-30"
                       >
                         Previous
                       </button>
@@ -1075,7 +1075,7 @@ export default function MockInterviewPage() {
                             return copy
                           })
                         }}
-                        className="px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--ui-bg)] text-xs text-gray-400 hover:text-rose-400 transition-all cursor-pointer"
+                        className="px-3.5 py-2.5 rounded-xl border border-[var(--border-strong)] bg-[var(--ui-bg)] text-xs text-[#64748B] hover:text-[#C83A3A] transition-all cursor-pointer"
                       >
                         Clear Choice
                       </button>
@@ -1086,7 +1086,7 @@ export default function MockInterviewPage() {
                         <button
                           type="button"
                           onClick={() => setCurrentMcqIndex((p) => p + 1)}
-                          className="px-6 py-2.5 rounded-xl bg-[#5cd4f5] text-black text-xs font-black hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                          className="px-6 py-2.5 rounded-xl bg-[#0D9488] text-white text-xs font-black hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
                         >
                           Next Question
                         </button>
@@ -1106,8 +1106,8 @@ export default function MockInterviewPage() {
                 {/* Question Navigation Palette (Right Column) */}
                 <div className="bg-[var(--ui-surface)] rounded-2xl p-5 border border-[var(--border-subtle)] space-y-4 h-fit">
                   <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
-                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Question Palette</h4>
-                    <span className="text-[11px] text-gray-400 font-bold">
+                    <h4 className="text-xs font-black text-[#0F172A] uppercase tracking-wider">Question Palette</h4>
+                    <span className="text-[11px] text-[#64748B] font-bold">
                       {Object.keys(mcqUserAnswers).length}/{mcqQuestions.length} Done
                     </span>
                   </div>
@@ -1119,15 +1119,15 @@ export default function MockInterviewPage() {
                       const isMarked = Boolean(mcqMarkedForReview[q.id])
                       const isCurrent = idx === currentMcqIndex
 
-                      let btnStyle = 'bg-[var(--ui-bg)] text-gray-400 border-[var(--border-subtle)]'
+                      let btnStyle = 'bg-[var(--ui-bg)] text-[#64748B] border-[var(--border-subtle)]'
                       if (isMarked) {
-                        btnStyle = 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+                        btnStyle = 'bg-amber-500/20 text-[#B47808] border-amber-500/50'
                       } else if (isAnswered) {
-                        btnStyle = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                        btnStyle = 'bg-emerald-500/20 text-[#16794C] border-emerald-500/40'
                       }
 
                       if (isCurrent) {
-                        btnStyle += ' ring-2 ring-[#FF8C00] font-black text-white'
+                        btnStyle += ' ring-2 ring-[#FF8C00] font-black text-[#0F172A]'
                       }
 
                       return (
@@ -1144,7 +1144,7 @@ export default function MockInterviewPage() {
                   </div>
 
                   {/* Palette Status Legend */}
-                  <div className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5 text-[11px] text-gray-400">
+                  <div className="pt-3 border-t border-[var(--border-subtle)] space-y-1.5 text-[11px] text-[#64748B]">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded bg-emerald-500/20 border border-emerald-500/40" />
                       <span>Answered</span>
@@ -1158,7 +1158,7 @@ export default function MockInterviewPage() {
                       <span>Marked for Review</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded border-2 border-[#5cd4f5]" />
+                      <div className="w-3 h-3 rounded border-2 border-[#0D9488]" />
                       <span>Current</span>
                     </div>
                   </div>
@@ -1169,25 +1169,25 @@ export default function MockInterviewPage() {
               {showSubmitConfirmModal && (
                 <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
                   <div className="bg-[var(--ui-surface)] border border-[var(--border-strong)] rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
-                    <h3 className="text-base font-black text-white">Confirm Exam Submission</h3>
+                    <h3 className="text-base font-black text-[#0F172A]">Confirm Exam Submission</h3>
                     <div className="bg-[var(--ui-bg)] p-4 rounded-xl border border-[var(--border-subtle)] space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-gray-400">Total Questions:</span>
-                        <span className="font-bold text-white">{mcqQuestions.length}</span>
+                        <span className="text-[#64748B]">Total Questions:</span>
+                        <span className="font-bold text-[#0F172A]">{mcqQuestions.length}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-400">Answered:</span>
-                        <span className="font-bold text-emerald-400">{Object.keys(mcqUserAnswers).length}</span>
+                        <span className="text-[#64748B]">Answered:</span>
+                        <span className="font-bold text-[#16794C]">{Object.keys(mcqUserAnswers).length}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-400">Unanswered:</span>
-                        <span className="font-bold text-rose-400">
+                        <span className="text-[#64748B]">Unanswered:</span>
+                        <span className="font-bold text-[#C83A3A]">
                           {mcqQuestions.length - Object.keys(mcqUserAnswers).length}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-400">Marked for Review:</span>
-                        <span className="font-bold text-amber-400">
+                        <span className="text-[#64748B]">Marked for Review:</span>
+                        <span className="font-bold text-[#B47808]">
                           {Object.values(mcqMarkedForReview).filter(Boolean).length}
                         </span>
                       </div>
@@ -1199,7 +1199,7 @@ export default function MockInterviewPage() {
                       <button
                         type="button"
                         onClick={() => setShowSubmitConfirmModal(false)}
-                        className="px-4 py-2 rounded-xl text-xs font-bold text-gray-300 hover:text-white transition-all cursor-pointer"
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-[#475569] hover:text-[#0F172A] transition-all cursor-pointer"
                       >
                         Keep Answering
                       </button>
@@ -1225,10 +1225,10 @@ export default function MockInterviewPage() {
               <div className="bg-[var(--ui-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--border-subtle)] space-y-6 shadow-xl">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
                   <div>
-                    <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#5cd4f5]/20 text-[#5cd4f5] border border-[#5cd4f5]/30">
+                    <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#ECFDF5] text-[#0D9488] border border-[#0D9488]/30">
                       Assessment Report
                     </span>
-                    <h2 className="text-2xl font-black text-white mt-1.5">
+                    <h2 className="text-2xl font-black text-[#0F172A] mt-1.5">
                       {mcqResults.job_role} Technical Exam
                     </h2>
                     <p className="text-xs text-[var(--text-secondary)]">
@@ -1238,15 +1238,15 @@ export default function MockInterviewPage() {
 
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <div className="text-3xl font-black text-white">
+                      <div className="text-3xl font-black text-[#0F172A]">
                         {mcqResults.score_percentage}%
                       </div>
-                      <div className="text-[11px] text-gray-400">Final Score</div>
+                      <div className="text-[11px] text-[#64748B]">Final Score</div>
                     </div>
                     <div className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider ${
                       mcqResults.passed
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                        : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                        ? 'bg-emerald-500/20 text-[#16794C] border border-emerald-500/40'
+                        : 'bg-rose-500/20 text-[#C83A3A] border border-rose-500/40'
                     }`}>
                       {mcqResults.passed ? 'PASSED' : 'NEEDS REVISION'}
                     </div>
@@ -1256,35 +1256,35 @@ export default function MockInterviewPage() {
                 {/* Performance Stat Pills */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                    <div className="text-xs text-gray-400">Total Questions</div>
-                    <div className="text-xl font-black text-white mt-1">{mcqResults.total_questions}</div>
+                    <div className="text-xs text-[#64748B]">Total Questions</div>
+                    <div className="text-xl font-black text-[#0F172A] mt-1">{mcqResults.total_questions}</div>
                   </div>
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                    <div className="text-xs text-emerald-400">Correct Answers</div>
-                    <div className="text-xl font-black text-emerald-400 mt-1">{mcqResults.correct_answers}</div>
+                    <div className="text-xs text-[#16794C]">Correct Answers</div>
+                    <div className="text-xl font-black text-[#16794C] mt-1">{mcqResults.correct_answers}</div>
                   </div>
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                    <div className="text-xs text-rose-400">Incorrect Answers</div>
-                    <div className="text-xl font-black text-rose-400 mt-1">{mcqResults.incorrect_answers}</div>
+                    <div className="text-xs text-[#C83A3A]">Incorrect Answers</div>
+                    <div className="text-xl font-black text-[#C83A3A] mt-1">{mcqResults.incorrect_answers}</div>
                   </div>
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                    <div className="text-xs text-gray-400">Unanswered</div>
-                    <div className="text-xl font-black text-gray-300 mt-1">{mcqResults.unanswered_questions}</div>
+                    <div className="text-xs text-[#64748B]">Unanswered</div>
+                    <div className="text-xl font-black text-[#475569] mt-1">{mcqResults.unanswered_questions}</div>
                   </div>
                 </div>
 
                 {/* Topic Breakdown Bars */}
                 {mcqResults.topic_performance && Object.keys(mcqResults.topic_performance).length > 0 && (
                   <div className="space-y-3 pt-2">
-                    <h4 className="text-xs font-black text-white uppercase tracking-wider">Topic Mastery Breakdown</h4>
+                    <h4 className="text-xs font-black text-[#0F172A] uppercase tracking-wider">Topic Mastery Breakdown</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {Object.entries(mcqResults.topic_performance).map(([topName, stats]) => {
                         const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0
                         return (
                           <div key={topName} className="p-3.5 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] space-y-1.5">
                             <div className="flex justify-between text-xs">
-                              <span className="font-bold text-white">{topName}</span>
-                              <span className="font-bold text-[#5cd4f5]">{stats.correct}/{stats.total} ({pct}%)</span>
+                              <span className="font-bold text-[#0F172A]">{topName}</span>
+                              <span className="font-bold text-[#0D9488]">{stats.correct}/{stats.total} ({pct}%)</span>
                             </div>
                             <div className="w-full h-1.5 rounded-full bg-[var(--ui-surface-raised)] overflow-hidden">
                               <div
@@ -1304,14 +1304,14 @@ export default function MockInterviewPage() {
                 {/* Actionable Recommendations */}
                 {mcqResults.recommendations && mcqResults.recommendations.length > 0 && (
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] space-y-2">
-                    <h4 className="text-xs font-black text-[#5cd4f5] uppercase tracking-wider flex items-center gap-1.5">
+                    <h4 className="text-xs font-black text-[#0D9488] uppercase tracking-wider flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5" />
                       Personalized Action Items
                     </h4>
-                    <ul className="space-y-1 text-xs text-gray-300">
+                    <ul className="space-y-1 text-xs text-[#475569]">
                       {mcqResults.recommendations.map((rec, i) => (
                         <li key={i} className="flex items-start gap-2">
-                          <span className="text-[#5cd4f5] font-bold">•</span>
+                          <span className="text-[#0D9488] font-bold">•</span>
                           <span>{rec}</span>
                         </li>
                       ))}
@@ -1327,7 +1327,7 @@ export default function MockInterviewPage() {
                       setMcqStage('config')
                       setMcqResults(null)
                     }}
-                    className="flex items-center gap-2 bg-[#5cd4f5] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                    className="flex items-center gap-2 bg-[#0D9488] text-white text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Configure New MCQ Test
@@ -1339,7 +1339,7 @@ export default function MockInterviewPage() {
               <div className="bg-[var(--ui-surface)] rounded-2xl p-6 border border-[var(--border-subtle)] space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
                   <div>
-                    <h3 className="text-sm font-black text-white">Question-by-Question Solution Review</h3>
+                    <h3 className="text-sm font-black text-[#0F172A]">Question-by-Question Solution Review</h3>
                     <p className="text-xs text-[var(--text-secondary)]">
                       Review all questions, your submitted options, and verified technical explanations.
                     </p>
@@ -1358,8 +1358,8 @@ export default function MockInterviewPage() {
                         onClick={() => setReviewFilter(f.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           reviewFilter === f.id
-                            ? 'bg-[#5cd4f5] text-black'
-                            : 'text-gray-400 hover:text-white'
+                            ? 'bg-[#0D9488] text-white'
+                            : 'text-[#64748B] hover:text-[#0F172A]'
                         }`}
                       >
                         {f.label}
@@ -1390,22 +1390,22 @@ export default function MockInterviewPage() {
                         <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-black text-[#5cd4f5]">Q{idx + 1}</span>
-                              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--ui-surface-raised)] text-gray-300 font-bold">
+                              <span className="text-xs font-black text-[#0D9488]">Q{idx + 1}</span>
+                              <span className="text-[11px] px-2 py-0.5 rounded bg-[var(--ui-surface-raised)] text-[#475569] font-bold">
                                 {q.topic}
                               </span>
                             </div>
-                            <div className="text-xs sm:text-sm font-semibold text-white whitespace-pre-line pt-1">
+                            <div className="text-xs sm:text-sm font-semibold text-[#0F172A] whitespace-pre-line pt-1">
                               {q.question}
                             </div>
                           </div>
 
                           <div className={`px-2.5 py-1 rounded text-xs font-black shrink-0 ${
                             q.is_correct
-                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                              ? 'bg-emerald-500/20 text-[#16794C] border border-emerald-500/40'
                               : q.status === 'unanswered'
-                              ? 'bg-gray-700 text-gray-300'
-                              : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                              ? 'bg-gray-700 text-[#475569]'
+                              : 'bg-rose-500/20 text-[#C83A3A] border border-rose-500/40'
                           }`}>
                             {q.is_correct ? 'Correct' : q.status === 'unanswered' ? 'Unanswered' : 'Incorrect'}
                           </div>
@@ -1419,11 +1419,11 @@ export default function MockInterviewPage() {
                             const isUserChoice = q.submitted_answer === k
                             const isCorrectChoice = q.correct_answer === k
 
-                            let cardClass = 'bg-[var(--ui-surface)] border-[var(--border-subtle)] text-gray-300'
+                            let cardClass = 'bg-[var(--ui-surface)] border-[var(--border-subtle)] text-[#475569]'
                             if (isCorrectChoice) {
-                              cardClass = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-bold'
+                              cardClass = 'bg-emerald-500/15 border-emerald-500/50 text-[#16794C] font-bold'
                             } else if (isUserChoice && !q.is_correct) {
-                              cardClass = 'bg-rose-500/15 border-rose-500/50 text-rose-300 line-through'
+                              cardClass = 'bg-rose-500/15 border-rose-500/50 text-[#C83A3A] line-through'
                             }
 
                             return (
@@ -1442,8 +1442,8 @@ export default function MockInterviewPage() {
 
                         {/* Explanation */}
                         <div className="p-3 rounded-lg bg-[#222222] border border-[var(--border-strong)] space-y-1 text-xs">
-                          <span className="font-bold text-[#5cd4f5]">Technical Explanation:</span>
-                          <p className="text-gray-300 leading-relaxed font-normal">{q.explanation}</p>
+                          <span className="font-bold text-[#0D9488]">Technical Explanation:</span>
+                          <p className="text-[#475569] leading-relaxed font-normal">{q.explanation}</p>
                         </div>
                       </div>
                     ))}
@@ -1463,8 +1463,8 @@ export default function MockInterviewPage() {
           {aiStage === 'config' && (
             <div className="bg-[var(--ui-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--border-subtle)] space-y-6 shadow-xl">
               <div>
-                <h3 className="text-lg font-black text-white flex items-center gap-2">
-                  <Bot className="w-5 h-5 text-[#5cd4f5]" />
+                <h3 className="text-lg font-black text-[#0F172A] flex items-center gap-2">
+                  <Bot className="w-5 h-5 text-[#0D9488]" />
                   Configure Conversational AI Interview
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)] mt-1">
@@ -1474,16 +1474,16 @@ export default function MockInterviewPage() {
 
               {/* Role Selection */}
               <div>
-                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2">
                   1. Target Job Role
                 </label>
                 <select
                   value={aiRole}
                   onChange={(e) => setAiRole(e.target.value)}
-                  className="w-full text-xs bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl px-4 py-3 font-semibold text-white focus:outline-none focus:border-[#5cd4f5]"
+                  className="w-full text-xs bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl px-4 py-3 font-semibold text-[#0F172A] focus:outline-none focus:border-[#0D9488]"
                 >
                   {AVAILABLE_ROLES.map((r) => (
-                    <option key={r} value={r} className="bg-[var(--ui-bg)] text-white">
+                    <option key={r} value={r} className="bg-[var(--ui-bg)] text-[#0F172A]">
                       {r}
                     </option>
                   ))}
@@ -1492,7 +1492,7 @@ export default function MockInterviewPage() {
 
               {/* Interview Type */}
               <div>
-                <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2.5">
+                <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2.5">
                   2. Interview Type
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1503,15 +1503,15 @@ export default function MockInterviewPage() {
                       onClick={() => setAiType(t.id)}
                       className={`p-3.5 rounded-xl text-left border transition-all cursor-pointer ${
                         aiType === t.id
-                          ? 'border-[#5cd4f5] bg-[#5cd4f5]/15'
+                          ? 'border-[#0D9488] bg-[#ECFDF5]'
                           : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className={`text-xs font-black ${aiType === t.id ? 'text-[#5cd4f5]' : 'text-white'}`}>
+                        <span className={`text-xs font-black ${aiType === t.id ? 'text-[#0D9488]' : 'text-[#0F172A]'}`}>
                           {t.name}
                         </span>
-                        {aiType === t.id && <CheckCircle2 className="w-4 h-4 text-[#5cd4f5]" />}
+                        {aiType === t.id && <CheckCircle2 className="w-4 h-4 text-[#0D9488]" />}
                       </div>
                       <p className="text-[11px] text-[var(--text-secondary)]">{t.desc}</p>
                     </button>
@@ -1522,7 +1522,7 @@ export default function MockInterviewPage() {
               {/* Difficulty & Count */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2">
                     3. Difficulty
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -1533,8 +1533,8 @@ export default function MockInterviewPage() {
                         onClick={() => setAiDifficulty(d.id)}
                         className={`py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                           aiDifficulty === d.id
-                            ? 'border-[#5cd4f5] bg-[#5cd4f5] text-black font-black'
-                            : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-gray-300 hover:border-[#444444]'
+                            ? 'border-[#0D9488] bg-[#0D9488] text-white font-black'
+                            : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-[#475569] hover:border-[#444444]'
                         }`}
                       >
                         {d.name}
@@ -1544,7 +1544,7 @@ export default function MockInterviewPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-300 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-[#475569] uppercase tracking-wider mb-2">
                     4. Question Count
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -1555,8 +1555,8 @@ export default function MockInterviewPage() {
                         onClick={() => setAiQuestionCount(cnt)}
                         className={`py-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                           aiQuestionCount === cnt
-                            ? 'border-[#5cd4f5] bg-[#5cd4f5] text-black font-black'
-                            : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-gray-300 hover:border-[#444444]'
+                            ? 'border-[#0D9488] bg-[#0D9488] text-white font-black'
+                            : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] text-[#475569] hover:border-[#444444]'
                         }`}
                       >
                         {cnt} Questions
@@ -1569,16 +1569,16 @@ export default function MockInterviewPage() {
               {/* Resume Context */}
               <div className="p-4 bg-[var(--ui-bg)] rounded-xl border border-[var(--border-subtle)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <FileText className="w-5 h-5 text-[#5cd4f5] shrink-0" />
+                  <FileText className="w-5 h-5 text-[#0D9488] shrink-0" />
                   <div>
-                    <h4 className="text-xs font-bold text-white">Tailored to Your Resume</h4>
+                    <h4 className="text-xs font-bold text-[#0F172A]">Tailored to Your Resume</h4>
                     <p className="text-[11px] text-[var(--text-secondary)]">
                       AI questions probe your actual projects, frameworks, and skill gaps.
                     </p>
                   </div>
                 </div>
                 {userResumes.length > 0 && (
-                  <span className="text-xs font-bold text-[#5cd4f5] bg-[#5cd4f5]/15 border border-[#5cd4f5]/30 px-3 py-1 rounded-lg">
+                  <span className="text-xs font-bold text-[#0D9488] bg-[#ECFDF5] border border-[#0D9488]/30 px-3 py-1 rounded-lg">
                     {userResumes[0].file_name || 'Active Resume Connected'}
                   </span>
                 )}
@@ -1590,7 +1590,7 @@ export default function MockInterviewPage() {
                   type="button"
                   onClick={handleStartAiInterview}
                   disabled={isStartingAi}
-                  className="flex items-center gap-2 bg-[#5cd4f5] text-black font-black text-sm px-8 py-3.5 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-50 shadow-lg shadow-[#FF8C00]/20"
+                  className="flex items-center gap-2 bg-[#0D9488] text-white font-black text-sm px-8 py-3.5 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-50 shadow-lg shadow-[#FF8C00]/20"
                 >
                   {isStartingAi ? (
                     <>
@@ -1615,10 +1615,10 @@ export default function MockInterviewPage() {
               <div className="bg-[var(--ui-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--border-subtle)] space-y-5 shadow-xl">
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-xs font-black px-2.5 py-1 rounded bg-[#5cd4f5]/20 text-[#5cd4f5] border border-[#5cd4f5]/30">
+                    <span className="text-xs font-black px-2.5 py-1 rounded bg-[#ECFDF5] text-[#0D9488] border border-[#0D9488]/30">
                       Question {currentAiQuestionNumber} of {totalAiQuestions}
                     </span>
-                    <span className="text-xs font-bold text-gray-300">
+                    <span className="text-xs font-bold text-[#475569]">
                       {currentAiQuestion.category || 'Technical Evaluation'}
                     </span>
                   </div>
@@ -1629,30 +1629,30 @@ export default function MockInterviewPage() {
                       onClick={() => handleSpeakQuestion(currentAiQuestion.question_text)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                         isPlayingAudio
-                          ? 'bg-[#5cd4f5] text-black border-[#5cd4f5]'
-                          : 'bg-[var(--ui-bg)] text-gray-300 border-[var(--border-strong)] hover:text-white'
+                          ? 'bg-[#0D9488] text-white border-[#0D9488]'
+                          : 'bg-[var(--ui-bg)] text-[#475569] border-[var(--border-strong)] hover:text-[#0F172A]'
                       }`}
                     >
                       <Volume2 className="w-4 h-4" />
                       <span>{isPlayingAudio ? 'Speaking...' : 'Listen Question'}</span>
                     </button>
 
-                    <div className="text-xs text-gray-400 bg-[var(--ui-bg)] px-3 py-1.5 rounded-xl border border-[var(--border-strong)]">
-                      <Clock className="w-3.5 h-3.5 inline mr-1 text-[#5cd4f5]" />
+                    <div className="text-xs text-[#64748B] bg-[var(--ui-bg)] px-3 py-1.5 rounded-xl border border-[var(--border-strong)]">
+                      <Clock className="w-3.5 h-3.5 inline mr-1 text-[#0D9488]" />
                       {formatTimer(aiElapsedSeconds)}
                     </div>
                   </div>
                 </div>
 
                 {/* Question Prompt */}
-                <div className="text-base sm:text-lg font-semibold text-white leading-relaxed">
+                <div className="text-base sm:text-lg font-semibold text-[#0F172A] leading-relaxed">
                   {currentAiQuestion.question_text}
                 </div>
 
                 {/* Follow-up question banner if present */}
                 {aiFollowUpBanner && (
-                  <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
-                    <HelpCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[#B47808] text-xs flex items-start gap-2.5">
+                    <HelpCircle className="w-4 h-4 text-[#B47808] shrink-0 mt-0.5" />
                     <div>
                       <strong className="block font-bold">Interviewer Follow-up:</strong>
                       {aiFollowUpBanner}
@@ -1663,7 +1663,7 @@ export default function MockInterviewPage() {
                 {/* Answer Input Area (Text + Voice Recording) */}
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-gray-300 uppercase tracking-wider">
+                    <label className="text-xs font-bold text-[#475569] uppercase tracking-wider">
                       Your Answer
                     </label>
 
@@ -1674,7 +1674,7 @@ export default function MockInterviewPage() {
                       className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                         isRecordingVoice
                           ? 'bg-rose-600 text-white border-rose-500 animate-pulse'
-                          : 'bg-[var(--ui-bg)] text-gray-300 border-[var(--border-strong)] hover:text-white hover:border-[#5cd4f5]'
+                          : 'bg-[var(--ui-bg)] text-[#475569] border-[var(--border-strong)] hover:text-[#0F172A] hover:border-[#0D9488]'
                       }`}
                     >
                       {isRecordingVoice ? (
@@ -1684,7 +1684,7 @@ export default function MockInterviewPage() {
                         </>
                       ) : (
                         <>
-                          <Mic className="w-3.5 h-3.5 text-[#5cd4f5]" />
+                          <Mic className="w-3.5 h-3.5 text-[#0D9488]" />
                           <span>Speak Answer (Whisper STT)</span>
                         </>
                       )}
@@ -1692,7 +1692,7 @@ export default function MockInterviewPage() {
                   </div>
 
                   {isTranscribingVoice && (
-                    <div className="text-xs text-[#5cd4f5] flex items-center gap-2">
+                    <div className="text-xs text-[#0D9488] flex items-center gap-2">
                       <RefreshCw className="w-3 h-3 animate-spin" />
                       Transcribing speech with Whisper Small...
                     </div>
@@ -1704,7 +1704,7 @@ export default function MockInterviewPage() {
                     onChange={(e) => setAiUserAnswer(e.target.value)}
                     placeholder="Type your structured technical answer or click 'Speak Answer' to talk into your microphone..."
                     disabled={isSubmittingAiAnswer || aiLatestEvaluation !== null}
-                    className="w-full text-xs sm:text-sm bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl p-4 text-white focus:outline-none focus:border-[#5cd4f5] leading-relaxed disabled:opacity-60"
+                    className="w-full text-xs sm:text-sm bg-[var(--ui-bg)] border border-[var(--border-strong)] rounded-xl p-4 text-[#0F172A] focus:outline-none focus:border-[#0D9488] leading-relaxed disabled:opacity-60"
                   />
 
                   {/* Submission and Evaluation Controls */}
@@ -1714,7 +1714,7 @@ export default function MockInterviewPage() {
                         type="button"
                         disabled={!aiUserAnswer.trim() || isSubmittingAiAnswer}
                         onClick={handleSubmitAiAnswer}
-                        className="flex items-center gap-2 bg-[#5cd4f5] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-40 shadow-md"
+                        className="flex items-center gap-2 bg-[#0D9488] text-white text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer disabled:opacity-40 shadow-md"
                       >
                         {isSubmittingAiAnswer ? (
                           <>
@@ -1732,7 +1732,7 @@ export default function MockInterviewPage() {
                       <button
                         type="button"
                         onClick={handleNextAiQuestion}
-                        className="flex items-center gap-2 bg-[#5cd4f5] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                        className="flex items-center gap-2 bg-[#0D9488] text-white text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
                       >
                         {isLastAiQuestion ? 'Finish & Generate Report' : 'Next Question'}
                         <ArrowRight className="w-4 h-4" />
@@ -1746,10 +1746,10 @@ export default function MockInterviewPage() {
                   <div className="mt-6 p-5 rounded-2xl bg-[var(--ui-bg)] border border-[var(--border-strong)] space-y-4">
                     <div className="flex items-center justify-between border-b border-[#282828] pb-3">
                       <div className="flex items-center gap-2">
-                        <Award className="w-4 h-4 text-[#5cd4f5]" />
-                        <h4 className="text-xs font-black text-white uppercase tracking-wider">Evaluation &amp; Rubric Feedback</h4>
+                        <Award className="w-4 h-4 text-[#0D9488]" />
+                        <h4 className="text-xs font-black text-[#0F172A] uppercase tracking-wider">Evaluation &amp; Rubric Feedback</h4>
                       </div>
-                      <div className="text-sm font-black text-[#5cd4f5]">
+                      <div className="text-sm font-black text-[#0D9488]">
                         Score: {aiLatestEvaluation.score} / 10
                       </div>
                     </div>
@@ -1757,33 +1757,33 @@ export default function MockInterviewPage() {
                     {/* Breakdown bars */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                       <div className="p-2.5 rounded-lg bg-[var(--ui-surface)] border border-[var(--border-subtle)]">
-                        <span className="text-gray-400">Technical:</span>
-                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.technical_score}/10</div>
+                        <span className="text-[#64748B]">Technical:</span>
+                        <div className="font-black text-[#0F172A] mt-0.5">{aiLatestEvaluation.technical_score}/10</div>
                       </div>
                       <div className="p-2.5 rounded-lg bg-[var(--ui-surface)] border border-[var(--border-subtle)]">
-                        <span className="text-gray-400">Clarity:</span>
-                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.clarity_score}/10</div>
+                        <span className="text-[#64748B]">Clarity:</span>
+                        <div className="font-black text-[#0F172A] mt-0.5">{aiLatestEvaluation.clarity_score}/10</div>
                       </div>
                       <div className="p-2.5 rounded-lg bg-[var(--ui-surface)] border border-[var(--border-subtle)]">
-                        <span className="text-gray-400">Relevance:</span>
-                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.relevance_score}/10</div>
+                        <span className="text-[#64748B]">Relevance:</span>
+                        <div className="font-black text-[#0F172A] mt-0.5">{aiLatestEvaluation.relevance_score}/10</div>
                       </div>
                       <div className="p-2.5 rounded-lg bg-[var(--ui-surface)] border border-[var(--border-subtle)]">
-                        <span className="text-gray-400">Completeness:</span>
-                        <div className="font-black text-white mt-0.5">{aiLatestEvaluation.completeness_score}/10</div>
+                        <span className="text-[#64748B]">Completeness:</span>
+                        <div className="font-black text-[#0F172A] mt-0.5">{aiLatestEvaluation.completeness_score}/10</div>
                       </div>
                     </div>
 
                     {/* Strengths & Improvements */}
                     <div className="space-y-2 text-xs">
                       {aiLatestEvaluation.strengths && (
-                        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+                        <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[#16794C]">
                           <strong className="block font-bold mb-0.5">Key Strengths:</strong>
                           {aiLatestEvaluation.strengths}
                         </div>
                       )}
                       {aiLatestEvaluation.areas_for_improvement && (
-                        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300">
+                        <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[#B47808]">
                           <strong className="block font-bold mb-0.5">Areas for Improvement:</strong>
                           {aiLatestEvaluation.areas_for_improvement}
                         </div>
@@ -1793,8 +1793,8 @@ export default function MockInterviewPage() {
                     {/* Model Answer */}
                     {aiLatestEvaluation.suggested_improved_answer && (
                       <div className="p-3 rounded-lg bg-[#222222] border border-[var(--border-strong)] space-y-1 text-xs">
-                        <strong className="block text-[#5cd4f5] font-bold">Model Ideal Answer:</strong>
-                        <p className="text-gray-300 leading-relaxed">{aiLatestEvaluation.suggested_improved_answer}</p>
+                        <strong className="block text-[#0D9488] font-bold">Model Ideal Answer:</strong>
+                        <p className="text-[#475569] leading-relaxed">{aiLatestEvaluation.suggested_improved_answer}</p>
                       </div>
                     )}
                   </div>
@@ -1809,32 +1809,32 @@ export default function MockInterviewPage() {
               <div className="bg-[var(--ui-surface)] rounded-2xl p-6 sm:p-8 border border-[var(--border-subtle)] space-y-6 shadow-xl">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--border-subtle)] pb-6">
                   <div>
-                    <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#5cd4f5]/20 text-[#5cd4f5] border border-[#5cd4f5]/30">
+                    <span className="text-xs font-black uppercase tracking-widest px-2.5 py-1 rounded bg-[#ECFDF5] text-[#0D9488] border border-[#0D9488]/30">
                       Interview Performance Audit
                     </span>
-                    <h2 className="text-2xl font-black text-white mt-1.5">{aiFinalReport.job_role} Interview</h2>
+                    <h2 className="text-2xl font-black text-[#0F172A] mt-1.5">{aiFinalReport.job_role} Interview</h2>
                     <p className="text-xs text-[var(--text-secondary)]">
                       Concluded {aiFinalReport.total_questions} questions in {Math.round(aiFinalReport.duration_seconds / 60)} minutes.
                     </p>
                   </div>
 
                   <div className="text-right">
-                    <div className="text-3xl font-black text-white">{aiFinalReport.overall_score}%</div>
-                    <div className="text-[11px] text-[#5cd4f5] font-bold">Overall Candidate Score</div>
+                    <div className="text-3xl font-black text-[#0F172A]">{aiFinalReport.overall_score}%</div>
+                    <div className="text-[11px] text-[#0D9488] font-bold">Overall Candidate Score</div>
                   </div>
                 </div>
 
                 {/* Score Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                    <span className="text-xs text-gray-400">Technical Knowledge Accuracy</span>
-                    <div className="text-xl font-black text-white mt-1">
+                    <span className="text-xs text-[#64748B]">Technical Knowledge Accuracy</span>
+                    <div className="text-xl font-black text-[#0F172A] mt-1">
                       {aiFinalReport.technical_knowledge_score}%
                     </div>
                   </div>
                   <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                    <span className="text-xs text-gray-400">Communication &amp; Clarity</span>
-                    <div className="text-xl font-black text-white mt-1">
+                    <span className="text-xs text-[#64748B]">Communication &amp; Clarity</span>
+                    <div className="text-xl font-black text-[#0F172A] mt-1">
                       {aiFinalReport.communication_clarity_score}%
                     </div>
                   </div>
@@ -1842,8 +1842,8 @@ export default function MockInterviewPage() {
 
                 {/* Summary Feedback */}
                 {aiFinalReport.summary_feedback && (
-                  <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] space-y-1.5 text-xs text-gray-300">
-                    <h4 className="font-black text-[#5cd4f5] uppercase tracking-wider">Overall Feedback</h4>
+                  <div className="p-4 rounded-xl bg-[var(--ui-bg)] border border-[var(--border-subtle)] space-y-1.5 text-xs text-[#475569]">
+                    <h4 className="font-black text-[#0D9488] uppercase tracking-wider">Overall Feedback</h4>
                     <p className="leading-relaxed">{aiFinalReport.summary_feedback}</p>
                   </div>
                 )}
@@ -1856,7 +1856,7 @@ export default function MockInterviewPage() {
                       setAiStage('config')
                       setAiFinalReport(null)
                     }}
-                    className="flex items-center gap-2 bg-[#5cd4f5] text-black text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
+                    className="flex items-center gap-2 bg-[#0D9488] text-white text-xs font-black px-6 py-3 rounded-xl hover:bg-[#FFA500] transition-all cursor-pointer shadow-md"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Start Another Interview

@@ -172,6 +172,7 @@ export default function ResumeAnalysisPage() {
 
   // Execution & Results State
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [analysisStage, setAnalysisStage] = useState('')
   const [analysisError, setAnalysisError] = useState('')
   const [analysisData, setAnalysisData] = useState(null)
   const [loadingResumes, setLoadingResumes] = useState(true)
@@ -484,6 +485,7 @@ export default function ResumeAnalysisPage() {
   }
 
   const handleRunAnalysis = async (forceReanalyze = false) => {
+    if (isAnalyzing) return
     if (roleMode === 'custom' && !customJobDescription.trim()) {
       setAnalysisError('Please paste a custom job description before running analysis.')
       return
@@ -491,163 +493,186 @@ export default function ResumeAnalysisPage() {
 
     setIsAnalyzing(true)
     setAnalysisError('')
+    setAnalysisStage('Preparing resume for analysis...')
 
-    const token = await getAuthToken()
-    const uid = user?.id || 'guest'
+    try {
+      const token = await getAuthToken()
+      const uid = user?.id || 'guest'
 
-    let fileToSend = selectedPdfFile
+      let fileToSend = selectedPdfFile
 
-    if (!fileToSend && selectedResumeRecord?.file_path && isSupabaseConfigured()) {
-      try {
-        const { data, error } = await supabase.storage
-          .from('resumes')
-          .download(selectedResumeRecord.file_path)
-        if (!error && data) {
-          fileToSend = new File([data], selectedResumeRecord.file_name || 'resume.pdf', {
-            type: 'application/pdf',
-          })
+      if (!fileToSend && selectedResumeRecord?.file_path && isSupabaseConfigured()) {
+        setAnalysisStage('Loading saved resume...')
+        try {
+          const { data, error } = await supabase.storage
+            .from('resumes')
+            .download(selectedResumeRecord.file_path)
+          if (!error && data) {
+            fileToSend = new File([data], selectedResumeRecord.file_name || 'resume.pdf', {
+              type: 'application/pdf',
+            })
+          }
+        } catch (err) {
+          console.warn('Could not download resume from Supabase storage:', err)
         }
-      } catch (err) {
-        console.warn('Could not download resume from Supabase storage:', err)
       }
-    }
 
-    // 1. Model V2 + V4.1 Endpoint (curated mode with default weights and PDF file)
-    if (fileToSend && roleMode === 'curated' && !weightsCustomized) {
+      // 1. Model V2 + V4.1 Endpoint (curated mode with default weights and PDF file)
+      if (fileToSend && roleMode === 'curated' && !weightsCustomized) {
+        setAnalysisStage('Analyzing technical skills and generating AI recommendations...')
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 240000)
+        try {
+          const formData = new FormData()
+          formData.append('file', fileToSend)
+          formData.append('target_role', targetRole)
+          formData.append('learning_time', learningTime)
+          formData.append('career_goal', careerGoal)
+          if (selectedResumeId && !selectedPdfFile) {
+            formData.append('resume_id', selectedResumeId)
+          }
+          if (forceReanalyze) {
+            formData.append('force_reanalyze', 'true')
+          }
+
+          const res = await fetch(`${FASTAPI_BASE_URL}/analyze-resume`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'x-user-id': uid,
+              'x-user-email': user?.email || '',
+              'x-user-name': user?.user_metadata?.full_name || '',
+            },
+            body: formData,
+            signal: controller.signal,
+          })
+
+          if (res.ok) {
+            setAnalysisStage('Finalizing analysis report...')
+            const data = await res.json()
+            const normalized = normalizeAnalysisPayload(data, targetRole)
+            setAnalysisData(normalized)
+            if (data.resume_id && !selectedResumeId) {
+              setSelectedResumeId(data.resume_id)
+              setSelectedPdfFile(null)
+              fetchResumes()
+            }
+            toast?.success?.(
+              data.cached ? 'Loaded saved AI Resume Analysis!' : 'AI Resume Analysis complete!'
+            )
+            return
+          }
+
+          const errJson = await res.json().catch(() => ({}))
+          setAnalysisError(errJson.detail || `Analysis request failed (${res.status}). Please retry.`)
+          return
+        } catch (err) {
+          if (err?.name === 'AbortError') {
+            setAnalysisError('Resume analysis timed out. Please retry.')
+            return
+          }
+          console.warn('Failed to call trained AI models endpoint:', err)
+        } finally {
+          clearTimeout(timeoutId)
+        }
+      }
+
+      // 2. /api/resumes/analyze (Custom JD, custom scoring weights, or stored text)
+      setAnalysisStage('Evaluating role skill alignment...')
+      let resolvedResumeId = selectedResumeId || (selectedResumeRecord?.id ?? null)
+      let resolvedResumeText = selectedResumeRecord?.extracted_text || null
+
+      if (!resolvedResumeId && !resolvedResumeText && selectedPdfFile) {
+        try {
+          const uploadForm = new FormData()
+          uploadForm.append('file', selectedPdfFile)
+          const uploadRes = await fetch(`${FASTAPI_BASE_URL}/resumes/upload`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'x-user-id': uid,
+              'x-user-email': user?.email || '',
+              'x-user-name': user?.user_metadata?.full_name || '',
+            },
+            body: uploadForm,
+          })
+          if (uploadRes.ok) {
+            const uploaded = await uploadRes.json()
+            resolvedResumeId = uploaded.id
+            resolvedResumeText = uploaded.extracted_text
+            setSelectedResumeId(uploaded.id)
+            setSelectedResumeRecord(uploaded)
+            fetchResumes()
+          }
+        } catch {}
+      }
+
+      if (!resolvedResumeText && selectedResumeRecord?.parsed_data) {
+        const pd = selectedResumeRecord.parsed_data
+        const parts = [
+          pd.full_name || '',
+          pd.summary || '',
+          (pd.technical_skills || []).length
+            ? `Technical Skills: ${pd.technical_skills.join(', ')}`
+            : '',
+          (pd.soft_skills || []).length ? `Soft Skills: ${pd.soft_skills.join(', ')}` : '',
+          ...(pd.projects || []).map(
+            (p) => `${p.title || ''} ${(p.technologies || []).join(' ')} ${p.description || ''}`
+          ),
+        ].filter(Boolean)
+        if (parts.length > 0) resolvedResumeText = parts.join('\n')
+      }
+
+      const payload = {
+        resume_id: resolvedResumeId,
+        resume_text: resolvedResumeText,
+        target_role_slug: roleMode === 'curated' ? targetRoleSlug : null,
+        custom_job_description: roleMode === 'custom' ? customJobDescription : null,
+        weights_override: {
+          required_percentage: reqWeightPct / 100,
+          preferred_percentage: prefWeightPct / 100,
+          required_weight: reqWeightPct / 100,
+          preferred_weight: prefWeightPct / 100,
+        },
+      }
+
+      const fallbackController = new AbortController()
+      const fallbackTimeout = setTimeout(() => fallbackController.abort(), 30000)
       try {
-        const formData = new FormData()
-        formData.append('file', fileToSend)
-        formData.append('target_role', targetRole)
-        formData.append('learning_time', learningTime)
-        formData.append('career_goal', careerGoal)
-        if (selectedResumeId && !selectedPdfFile) {
-          formData.append('resume_id', selectedResumeId)
-        }
-        if (forceReanalyze) {
-          formData.append('force_reanalyze', 'true')
-        }
-
-        const res = await fetch(`${FASTAPI_BASE_URL}/analyze-resume`, {
+        const res = await fetch(`${FASTAPI_BASE_URL}/resumes/analyze`, {
           method: 'POST',
           headers: {
+            'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
             'x-user-id': uid,
-            'x-user-email': user?.email || '',
-            'x-user-name': user?.user_metadata?.full_name || '',
           },
-          body: formData,
+          body: JSON.stringify(payload),
+          signal: fallbackController.signal,
         })
 
         if (res.ok) {
           const data = await res.json()
-          const normalized = normalizeAnalysisPayload(data, targetRole)
-          setAnalysisData(normalized)
-          if (data.resume_id && !selectedResumeId) {
-            setSelectedResumeId(data.resume_id)
-            setSelectedPdfFile(null)
-            fetchResumes()
-          }
-          setIsAnalyzing(false)
-          toast?.success?.(
-            data.cached ? 'Loaded saved AI Resume Analysis!' : 'AI Resume Analysis complete!'
-          )
+          setAnalysisError('')
+          setAnalysisData(data)
+          toast?.success?.('Weighted role analysis complete!')
           return
-        } else {
-          const errJson = await res.json().catch(() => ({}))
-          setAnalysisError(errJson.detail || 'Analysis request returned an error.')
         }
-      } catch (err) {
-        console.warn('Failed to call trained AI models endpoint:', err)
-      }
-    }
 
-    // 2. /api/resumes/analyze (Custom JD, custom scoring weights, or stored text)
-    let resolvedResumeId = selectedResumeId || (selectedResumeRecord?.id ?? null)
-    let resolvedResumeText = selectedResumeRecord?.extracted_text || null
-
-    if (!resolvedResumeId && !resolvedResumeText && selectedPdfFile) {
-      try {
-        const uploadForm = new FormData()
-        uploadForm.append('file', selectedPdfFile)
-        const uploadRes = await fetch(`${FASTAPI_BASE_URL}/resumes/upload`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'x-user-id': uid,
-            'x-user-email': user?.email || '',
-            'x-user-name': user?.user_metadata?.full_name || '',
-          },
-          body: uploadForm,
-        })
-        if (uploadRes.ok) {
-          const uploaded = await uploadRes.json()
-          resolvedResumeId = uploaded.id
-          resolvedResumeText = uploaded.extracted_text
-          setSelectedResumeId(uploaded.id)
-          setSelectedResumeRecord(uploaded)
-          fetchResumes()
-        }
-      } catch {}
-    }
-
-    if (!resolvedResumeText && selectedResumeRecord?.parsed_data) {
-      const pd = selectedResumeRecord.parsed_data
-      const parts = [
-        pd.full_name || '',
-        pd.summary || '',
-        (pd.technical_skills || []).length
-          ? `Technical Skills: ${pd.technical_skills.join(', ')}`
-          : '',
-        (pd.soft_skills || []).length ? `Soft Skills: ${pd.soft_skills.join(', ')}` : '',
-        ...(pd.projects || []).map(
-          (p) => `${p.title || ''} ${(p.technologies || []).join(' ')} ${p.description || ''}`
-        ),
-      ].filter(Boolean)
-      if (parts.length > 0) resolvedResumeText = parts.join('\n')
-    }
-
-    const payload = {
-      resume_id: resolvedResumeId,
-      resume_text: resolvedResumeText,
-      target_role_slug: roleMode === 'curated' ? targetRoleSlug : null,
-      custom_job_description: roleMode === 'custom' ? customJobDescription : null,
-      weights_override: {
-        required_percentage: reqWeightPct / 100,
-        preferred_percentage: prefWeightPct / 100,
-        required_weight: reqWeightPct / 100,
-        preferred_weight: prefWeightPct / 100,
-      },
-    }
-
-    try {
-      const res = await fetch(`${FASTAPI_BASE_URL}/resumes/analyze`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-          'x-user-id': uid,
-        },
-        body: JSON.stringify(payload),
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-        setAnalysisError('')
-        setAnalysisData(data)
-        setIsAnalyzing(false)
-        toast?.success?.('Weighted role analysis complete!')
-        return
-      } else {
         const errJson = await res.json().catch(() => ({}))
         setAnalysisError(errJson.detail || 'Analysis request returned an error.')
+      } catch (err) {
+        setAnalysisError(
+          err?.name === 'AbortError'
+            ? 'Analysis request timed out. Please retry.'
+            : `Could not reach the FastAPI analysis backend at ${FASTAPI_BASE_URL}. Ensure the server is running and try again.`
+        )
+      } finally {
+        clearTimeout(fallbackTimeout)
       }
-    } catch {
-      setAnalysisError(
-        `Could not reach the FastAPI analysis backend at ${FASTAPI_BASE_URL}. Ensure the server is running and try again.`
-      )
+    } finally {
+      setIsAnalyzing(false)
+      setAnalysisStage('')
     }
-
-    setIsAnalyzing(false)
   }
 
   const toggleSection = (id) => {
@@ -726,7 +751,7 @@ export default function ResumeAnalysisPage() {
             <span className="text-xs font-semibold text-ink-primary uppercase tracking-wider">
               AI Pipeline:
             </span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-[#16794C] border border-emerald-500/25">
               Model V2 (spaCy NER)
             </span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-500/15 text-[var(--cp-cyan-bright)] border border-brand-500/25">
@@ -763,7 +788,7 @@ export default function ResumeAnalysisPage() {
             {selectedPdfFile ? (
               <div className="p-3 bg-surface-inset border border-emerald-500/40 rounded-xl flex items-center justify-between">
                 <div className="flex items-center gap-2.5 overflow-hidden">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-[#16794C] flex items-center justify-center shrink-0">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div className="truncate">
@@ -779,7 +804,7 @@ export default function ResumeAnalysisPage() {
                   type="button"
                   onClick={() => setSelectedPdfFile(null)}
                   aria-label="Remove PDF file"
-                  className="p-1 hover:bg-surface-elevated text-ink-muted hover:text-rose-400 rounded-lg cursor-pointer"
+                  className="p-1 hover:bg-surface-elevated text-ink-muted hover:text-[#C83A3A] rounded-lg cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -979,9 +1004,9 @@ export default function ResumeAnalysisPage() {
         {analysisError && (
           <div
             role="alert"
-            className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 flex items-center gap-2.5 text-xs text-rose-200 animate-fade-in"
+            className="p-3.5 rounded-xl border border-[#F5C6C6] bg-[#FCECEC] flex items-center gap-2.5 text-xs text-[#C83A3A] animate-fade-in"
           >
-            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#C83A3A] shrink-0" />
             <span>{analysisError}</span>
           </div>
         )}
@@ -1152,16 +1177,16 @@ export default function ResumeAnalysisPage() {
         <div className="saas-card p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
             <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-emerald-400" />
+              <User className="w-4 h-4 text-[#16794C]" />
               <h3 className="type-card-title text-[var(--text-primary)]">
                 Candidate Profile Verified by Model V2
               </h3>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-[#16794C] border border-emerald-500/25">
                 spaCy Custom NER
               </span>
             </div>
             {analysisData.student_information.cgpa && (
-              <span className="text-xs font-semibold text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30">
+              <span className="text-xs font-semibold text-[#B47808] bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30">
                 CGPA: {analysisData.student_information.cgpa}
               </span>
             )}
@@ -1224,7 +1249,7 @@ export default function ResumeAnalysisPage() {
         <div className="saas-card p-6 text-center space-y-3">
           <RefreshCw className="w-8 h-8 text-[var(--cp-cyan-bright)] animate-spin mx-auto" />
           <h3 className="font-heading text-base font-semibold text-[var(--cp-text-primary)]">
-            Running NLP &amp; Role Alignment Engine...
+            {analysisStage || 'Running NLP & Role Alignment Engine...'}
           </h3>
           <p className="text-[15px] text-[var(--text-secondary)] max-w-md mx-auto">
             Extracting candidate evidence and evaluating alignment against your target criteria.
@@ -1370,12 +1395,12 @@ export default function ResumeAnalysisPage() {
             <div className="saas-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  <CheckCircle2 className="w-5 h-5 text-[#16794C]" />
                   <h3 className="type-card-title text-[var(--text-primary)]">
                     Matched Skills ({analysisData?.matched_skills?.length ?? 0})
                   </h3>
                 </div>
-                <span className="text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 px-2.5 py-0.5 rounded-full font-semibold">
+                <span className="text-xs bg-emerald-500/15 text-[#16794C] border border-emerald-500/25 px-2.5 py-0.5 rounded-full font-semibold">
                   Verified in CV
                 </span>
               </div>
@@ -1401,7 +1426,7 @@ export default function ResumeAnalysisPage() {
                         }
                         className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors cursor-pointer ${
                           skill.match_type === 'exact'
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                            ? 'bg-emerald-500/10 border-emerald-500/30 text-[#16794C]'
                             : 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
                         }`}
                       >
@@ -1445,22 +1470,22 @@ export default function ResumeAnalysisPage() {
 
               <div className="space-y-4">
                 <div>
-                  <span className="text-xs font-semibold text-rose-300 uppercase tracking-wider flex items-center gap-1 mb-2">
-                    <XCircle className="w-3.5 h-3.5 text-rose-400" /> Missing Required Skills
+                  <span className="text-xs font-semibold text-[#C83A3A] uppercase tracking-wider flex items-center gap-1 mb-2">
+                    <XCircle className="w-3.5 h-3.5 text-[#C83A3A]" /> Missing Required Skills
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {(analysisData?.missing_required_skills || []).length === 0 ? (
-                      <p className="text-[15px] text-emerald-400">
+                      <p className="text-[15px] text-[#16794C]">
                         No missing required skills detected.
                       </p>
                     ) : (
                       (analysisData?.missing_required_skills || []).map((skill, idx) => (
                         <div
                           key={`${skill.name}-${idx}`}
-                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/25 text-rose-300 flex items-center gap-1.5"
+                          className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 border border-rose-500/25 text-[#C83A3A] flex items-center gap-1.5"
                         >
                           <span>{skill.name}</span>
-                          <span className="text-[9px] bg-rose-500/25 text-rose-200 px-1.5 py-0.5 rounded font-semibold">
+                          <span className="text-[9px] bg-rose-500/25 text-[#C83A3A] px-1.5 py-0.5 rounded font-semibold">
                             Required
                           </span>
                         </div>
@@ -1554,7 +1579,7 @@ export default function ResumeAnalysisPage() {
                     className="w-full p-4 flex items-center justify-between text-left hover:bg-emerald-500/10 transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="w-5 h-5 text-[#16794C] shrink-0" />
                       <div>
                         <h4 className="font-heading text-sm font-semibold text-[var(--cp-text-primary)]">
                           Key Strengths ({analysisData.strengths.length})
@@ -1578,7 +1603,7 @@ export default function ResumeAnalysisPage() {
                           key={i}
                           className="bg-surface p-3.5 rounded-lg border border-emerald-500/20"
                         >
-                          <h5 className="text-xs font-semibold text-emerald-400">{s.title}</h5>
+                          <h5 className="text-xs font-semibold text-[#16794C]">{s.title}</h5>
                           <p className="text-[15px] text-[var(--text-secondary)] mt-1 leading-relaxed">
                             {s.description}
                           </p>

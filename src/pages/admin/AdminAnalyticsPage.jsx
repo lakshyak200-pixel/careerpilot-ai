@@ -35,16 +35,16 @@ export default function AdminAnalyticsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <BarChart3 className="w-6 h-6 text-[#55D6FF]" />
+            <BarChart3 className="w-6 h-6 text-[#0D9488]" />
             <span>Platform Analytics</span>
           </h1>
-          <p className="text-xs text-[#A9B8D0] mt-1">Daily activity counts aggregated from Supabase records</p>
+          <p className="text-xs text-[#475569] mt-1">Daily activity counts aggregated from Supabase records</p>
         </div>
 
         <select
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="px-3 py-2 rounded-xl bg-[#0D162D] border border-[#1F3056] text-xs text-white"
+          className="px-3 py-2 rounded-xl bg-[#0D162D] border border-[#E2E8F0] text-xs text-white"
         >
           <option value={7}>Last 7 days</option>
           <option value={14}>Last 14 days</option>
@@ -61,7 +61,7 @@ export default function AdminAnalyticsPage() {
 
       {data && (
         <>
-          <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-4">
+          <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-4">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider">
               Daily Module Usage ({data.aggregation_window_days} days)
             </h2>
@@ -84,7 +84,7 @@ export default function AdminAnalyticsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+            <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
               <h3 className="text-sm font-bold text-white">Learning Roadmap Status</h3>
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="p-3 rounded-xl bg-[#091022] border border-[#1A294B]">
@@ -93,7 +93,7 @@ export default function AdminAnalyticsPage() {
                 </div>
                 <div className="p-3 rounded-xl bg-[#091022] border border-[#1A294B]">
                   <span className="text-xs text-[#8FA2C4] block">In Progress</span>
-                  <span className="text-xl font-black text-[#55D6FF]">{data.roadmap_breakdown.in_progress}</span>
+                  <span className="text-xl font-black text-[#0D9488]">{data.roadmap_breakdown.in_progress}</span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#091022] border border-[#1A294B]">
                   <span className="text-xs text-[#8FA2C4] block">Not Started</span>
@@ -102,9 +102,9 @@ export default function AdminAnalyticsPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-2">
+            <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-2">
               <h3 className="text-sm font-bold text-white">Scoring Method Notes</h3>
-              <ul className="text-xs text-[#A9B8D0] space-y-1.5">
+              <ul className="text-xs text-[#475569] space-y-1.5">
                 {Object.entries(data.scoring_notes || {}).map(([k, v]) => (
                   <li key={k}><strong className="text-white capitalize">{k.replace('_', ' ')}:</strong> {v}</li>
                 ))}

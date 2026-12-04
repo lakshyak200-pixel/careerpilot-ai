@@ -1,8 +1,10 @@
 
+import gc
 import os
 import sys
 import re
 import json
+import struct
 import threading
 
 # Remove invalid CURL_CA_BUNDLE if present to prevent Windows SSL verification errors
@@ -49,6 +51,43 @@ tokenizer = None
 _model_load_lock = threading.Lock()
 
 
+def _load_qwen_base_streamed(base_model_source: str, device: str, dtype):
+    """
+    Streams model.safetensors tensor-by-tensor directly to target device without
+    Windows mmap commit spikes (avoids OSError 1455 when pagefile is tight).
+    """
+    from transformers import AutoConfig
+    from transformers.models.qwen2.modeling_qwen2 import Qwen2ForCausalLM
+
+    dtype_map = {"F16": torch.float16, "BF16": torch.bfloat16, "F32": torch.float32}
+    cfg = AutoConfig.from_pretrained(base_model_source)
+    with torch.device("meta"):
+        base_model = Qwen2ForCausalLM(cfg)
+
+    sf_path = Path(base_model_source) / "model.safetensors"
+    with open(sf_path, "rb") as f:
+        hlen = struct.unpack("<Q", f.read(8))[0]
+        header = json.loads(f.read(hlen).decode("utf-8"))
+        data_start = 8 + hlen
+        sd = {}
+        for k, meta in header.items():
+            if k == "__metadata__":
+                continue
+            s, e = meta["data_offsets"]
+            f.seek(data_start + s)
+            raw = bytearray(e - s)
+            f.readinto(raw)
+            t = torch.frombuffer(raw, dtype=dtype_map[meta["dtype"]]).reshape(meta["shape"])
+            sd[k] = t.to(device=device, dtype=dtype)
+            del t, raw
+
+    base_model.load_state_dict(sd, strict=False, assign=True)
+    del sd
+    base_model.model.rotary_emb = type(base_model.model.rotary_emb)(config=cfg, device=device)
+    base_model.tie_weights()
+    return base_model
+
+
 def load_recommendation_model():
 
     global model, tokenizer
@@ -81,10 +120,15 @@ def load_recommendation_model():
 
         base_model_source = str(LOCAL_BASE_DIR) if LOCAL_BASE_DIR.exists() else MODEL_NAME
 
-        if device == "cuda":
+        sf_candidate = Path(base_model_source) / "model.safetensors"
+        if sf_candidate.exists():
+            # Stream tensor-by-tensor to avoid Windows mmap / pagefile 1455 crashes
+            base_model = _load_qwen_base_streamed(base_model_source, device, dtype)
+        elif device == "cuda":
             base_model = AutoModelForCausalLM.from_pretrained(
                 base_model_source,
                 torch_dtype=dtype,
+                low_cpu_mem_usage=True,
                 device_map={"": device}
             )
         else:
@@ -100,6 +144,9 @@ def load_recommendation_model():
         )
         # Fold LoRA weights into base model to eliminate per-layer adapter overhead
         model = peft_model.merge_and_unload()
+        del peft_model
+        del base_model
+        gc.collect()
         if device == "cuda":
             torch.cuda.empty_cache()
 
@@ -350,7 +397,7 @@ def generate_v4_recommendations(student_profile):
 
         outputs = model.generate(
             **inputs,
-            max_new_tokens=720,
+            max_new_tokens=600,
             do_sample=False,
             repetition_penalty=1.05,
             pad_token_id=tokenizer.pad_token_id
