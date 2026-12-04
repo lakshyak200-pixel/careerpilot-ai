@@ -67,9 +67,9 @@ export default function AdminLoginPage() {
       <div className="relative z-10 w-full max-w-[520px] mb-4 flex items-center justify-between">
         <Link
           to="/login"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A9B8D0] hover:text-[#F4F7FF] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-[#55D6FF]" />
+          <ArrowLeft className="w-4 h-4 text-[#0D9488]" />
           Student Sign In
         </Link>
       </div>
@@ -78,12 +78,12 @@ export default function AdminLoginPage() {
         <section className="earth-glass-panel px-6 py-8 sm:px-11 sm:py-10">
           <div className="text-center mb-7">
             <div className="w-14 h-14 mx-auto mb-3.5 rounded-2xl flex items-center justify-center bg-gradient-to-b from-[#10264B]/95 to-[#08142A]/95 border border-[#55D6FF]/45 shadow-[0_0_24px_rgba(57,197,255,0.28)]">
-              <ShieldCheck className="w-6 h-6 text-[#55D6FF]" />
+              <ShieldCheck className="w-6 h-6 text-[#0D9488]" />
             </div>
-            <h1 className="type-page-title text-[#F4F7FF] leading-tight">
-              Admin <span className="text-[#55D6FF]">Portal</span>
+            <h1 className="type-page-title text-[#0F172A] leading-tight">
+              Admin <span className="text-[#0D9488]">Portal</span>
             </h1>
-            <p className="mt-2 text-sm text-[#A9B8D0]">
+            <p className="mt-2 text-sm text-[#475569]">
               Restricted administrator access for CareerPilot AI
             </p>
           </div>
@@ -109,7 +109,7 @@ export default function AdminLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="relative">
-              <Mail className="w-[18px] h-[18px] text-[#A9B8D0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Mail className="w-[18px] h-[18px] text-[#475569] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="email"
                 required
@@ -122,7 +122,7 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="relative">
-              <Lock className="w-[18px] h-[18px] text-[#A9B8D0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Lock className="w-[18px] h-[18px] text-[#475569] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
@@ -135,7 +135,7 @@ export default function AdminLoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#A9B8D0] hover:text-[#F4F7FF] cursor-pointer"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#475569] hover:text-[#0F172A] cursor-pointer"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="w-[18px] h-[18px]" /> : <Eye className="w-[18px] h-[18px]" />}

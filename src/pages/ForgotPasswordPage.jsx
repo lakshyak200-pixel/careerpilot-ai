@@ -7,11 +7,10 @@ import {
   Info,
   Loader2,
   Mail,
-  Rocket,
   Send,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import CosmicBackground from '../components/cosmic/CosmicBackground'
+import BrandLogo from '../components/common/BrandLogo'
 
 export default function ForgotPasswordPage() {
   const { resetPassword, isConfigured } = useAuth()
@@ -46,148 +45,107 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-10 overflow-x-hidden">
-      <CosmicBackground variant="hero" />
-
-      <div className="relative z-10 w-full max-w-[520px] mb-3.5 sm:mb-4 flex items-center justify-between">
+    <div className="min-h-screen bg-[#FAFAF7] flex flex-col items-center justify-center px-4 py-8 sm:px-6">
+      <div className="w-full max-w-[460px] mb-4">
         <Link
           to="/login"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A9B8D0] hover:text-[#F4F7FF] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#687386] hover:text-[#172033] transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-[#55D6FF]" />
+          <ArrowLeft className="w-4 h-4" />
           Back to Sign In
         </Link>
       </div>
 
-      <main className="relative z-10 w-full max-w-[520px] animate-fade-in">
+      <main className="w-full max-w-[460px]">
         <section
           aria-label="Reset password for CareerPilot AI"
-          className="earth-glass-panel px-6 py-8 sm:px-11 sm:py-10"
+          className="bg-white border border-[#E8E8E3] rounded-2xl shadow-sm overflow-hidden"
         >
-          {/* Centered CareerPilot AI Crest */}
-          <div className="text-center mb-6 sm:mb-7">
-            <Link to="/" className="inline-flex flex-col items-center group focus:outline-none">
-              <div className="relative flex items-center justify-center w-14 h-14 mb-3.5">
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#55D6FF]/30 via-[#347DFF]/20 to-[#6957E8]/30 blur-md opacity-85 group-hover:opacity-100 transition-opacity"
-                />
-                <span className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-b from-[#10264B]/95 to-[#08142A]/95 border border-[#55D6FF]/45 shadow-[0_0_24px_rgba(57,197,255,0.28),inset_0_1px_0_rgba(186,236,255,0.4)] group-hover:border-[#55D6FF]/75 transition-all">
-                  <Rocket
-                    className="w-6 h-6 text-[#55D6FF] drop-shadow-[0_0_10px_rgba(85,214,255,0.65)]"
-                    strokeWidth={2}
-                  />
-                </span>
-              </div>
-              <span className="font-heading text-xl font-bold tracking-[-0.02em] text-[#F4F7FF]">
-                CareerPilot{' '}
-                <span className="bg-gradient-to-r from-[#55D6FF] via-[#7CCBFF] to-[#9E94FF] bg-clip-text text-transparent">
-                  AI
-                </span>
-              </span>
+          <div className="bg-[#FFF9E8] border-b border-[#F3E2AE] px-6 py-6 sm:px-8 text-center">
+            <Link to="/" className="inline-flex justify-center mb-3">
+              <BrandLogo />
             </Link>
+            <h1 className="text-2xl font-bold text-[#172033]">Forgot Password</h1>
+            <p className="text-sm text-[#687386] mt-1">
+              Enter your email to receive a password reset link
+            </p>
           </div>
 
-          {submitted ? (
-            <div className="text-center space-y-5">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#55D6FF]/35 bg-[#39C5FF]/12 text-[#55D6FF]">
-                <CheckCircle2 className="h-7 w-7" />
-              </div>
-              <div className="space-y-2">
-                <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F4F7FF]">
-                  Check your inbox
-                </h1>
-                <p className="text-[15px] text-[#A9B8D0] leading-relaxed">
-                  If an account matches <strong className="text-[#F4F7FF]">{email}</strong>, we
-                  sent a password reset link. Open it to set a new password.
-                </p>
-              </div>
-              <Link to="/login" className="earth-btn-primary w-full h-[50px] text-base">
-                <ArrowLeft className="h-4 w-4" />
-                <span>Back to Sign In</span>
-              </Link>
-            </div>
-          ) : (
-            <>
-              <div className="text-center space-y-1.5 mb-6">
-                <h1 className="type-page-title text-[#F4F7FF]">
-                  Reset password
-                </h1>
-                <p className="text-[15px] text-[#A9B8D0] leading-relaxed">
-                  Enter your registered email address and we&apos;ll send a recovery link.
-                </p>
-              </div>
-
-              {!isConfigured && (
-                <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#08142A]/75 border border-[#4BADFF]/25 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#A9B8D0]">
-                  <Info className="h-4 w-4 shrink-0 text-[var(--accent-warm)] mt-0.5" />
-                  <span>
-                    Supabase Auth is not configured in this environment, so recovery emails cannot
-                    be sent.
-                  </span>
+          <div className="p-6 sm:p-8">
+            {submitted ? (
+              <div className="text-center space-y-5">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#E8F5EC] border border-[#CBEAD5] text-[#16794C]">
+                  <CheckCircle2 className="h-6 w-6" />
                 </div>
-              )}
-
-              {error && (
-                <div
-                  role="alert"
-                  className="mb-5 flex items-start gap-2.5 rounded-xl bg-rose-500/14 border border-rose-400/40 px-3.5 py-2.5 text-sm text-rose-100"
-                >
-                  <AlertCircle className="h-4 w-4 shrink-0 text-rose-300 mt-0.5" />
-                  <span>{error}</span>
+                <div className="space-y-2">
+                  <h2 className="text-xl font-bold text-[#172033]">Check your inbox</h2>
+                  <p className="text-sm text-[#687386] leading-relaxed">
+                    We sent a password reset link to{' '}
+                    <span className="font-semibold text-[#172033]">{email}</span>. Follow the link to set a new password.
+                  </p>
                 </div>
-              )}
-
+                <Link to="/login" className="cp-btn-primary w-full justify-center">
+                  Return to Sign In
+                </Link>
+              </div>
+            ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="relative">
-                  <label htmlFor="forgot-email" className="sr-only">
-                    Email address
+                {!isConfigured && (
+                  <div className="p-3.5 bg-[#EAF2FF] border border-[#D6E4FF] rounded-xl flex items-start gap-2.5 text-xs text-[#172033]">
+                    <Info className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" />
+                    <span>
+                      Password reset emails require Supabase configuration in <code className="font-mono">.env</code>.
+                    </span>
+                  </div>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="p-3.5 bg-[#FCECEC] border border-[#F5C6C6] rounded-xl flex items-start gap-2.5 text-sm text-[#C83A3A]"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                <div className="space-y-1.5">
+                  <label htmlFor="reset-email" className="text-sm font-medium text-[#172033] block">
+                    Email Address
                   </label>
-                  <Mail
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-[#A9B8D0]"
-                    strokeWidth={1.9}
-                  />
-                  <input
-                    id="forgot-email"
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@university.edu"
-                    className="earth-input w-full h-[50px] sm:h-[54px] rounded-xl pl-12 pr-4 text-base"
-                  />
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#687386] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="reset-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@university.edu"
+                      className="cp-input !pl-10"
+                    />
+                  </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="earth-btn-primary w-full h-[50px] sm:h-[54px] text-base disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                  className="cp-btn-primary w-full justify-center"
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Sending Reset Link...</span>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Sending Link...</span>
                     </>
                   ) : (
                     <>
-                      <Send className="h-4 w-4" />
+                      <Send className="w-4 h-4" />
                       <span>Send Reset Link</span>
                     </>
                   )}
                 </button>
               </form>
-
-              <div className="mt-6 pt-5 border-t border-[var(--border-subtle)] text-center text-[15px] text-[#A9B8D0]">
-                Remembered your password?{' '}
-                <Link
-                  to="/login"
-                  className="font-semibold text-[#55D6FF] hover:text-[#F4F7FF] transition-colors"
-                >
-                  Sign in
-                </Link>
-              </div>
-            </>
-          )}
+            )}
+          </div>
         </section>
       </main>
     </div>

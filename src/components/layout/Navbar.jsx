@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Compass,
@@ -8,16 +8,15 @@ import {
   Map,
   Menu,
   MessageSquare,
-  Rocket,
   Search,
   Sparkles,
   X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import BrandLogo from '../common/BrandLogo'
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const location = useLocation()
@@ -32,12 +31,6 @@ export default function Navbar() {
     if (isOpen) setIsOpen(false)
     if (showSearch) setShowSearch(false)
   }
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 12)
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
 
   const navLinks = [
     { name: 'Overview', path: '/', icon: Sparkles },
@@ -65,7 +58,7 @@ export default function Navbar() {
     e.preventDefault()
     if (searchQuery.trim()) {
       const destination = user ? '/dashboard/explore-careers' : '/explore-careers'
-      navigate(`${destination}?search=${encodeURIComponent(searchQuery.trim())}`)
+      navigate(`${destination}?q=${encodeURIComponent(searchQuery.trim())}`)
       setShowSearch(false)
     }
   }
@@ -84,145 +77,136 @@ export default function Navbar() {
   }
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 border-b ${
-        scrolled
-          ? 'bg-[rgba(16,19,24,0.92)] backdrop-blur-xl border-[var(--border-strong)] shadow-[0_8px_28px_rgba(0,0,0,0.45)]'
-          : 'bg-[rgba(16,19,24,0.72)] backdrop-blur-md border-[var(--border-subtle)]'
-      }`}
-    >
+    <header className="sticky top-0 z-50 bg-white border-b border-[#E8E8E3]">
       <nav aria-label="Primary Navigation" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-[72px]">
-          {/* Brand */}
-          <Link to="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-10 h-10 rounded-xl bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] flex items-center justify-center group-hover:border-[var(--accent-primary)] transition-colors">
-              <Rocket className="w-4 h-4 text-[var(--accent-primary)]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading text-base sm:text-lg font-bold text-[var(--text-primary)] tracking-tight leading-none">
-                CareerPilot{' '}
-                <span className="bg-gradient-to-r from-[#65c9e8] to-[#a78bfa] bg-clip-text text-transparent">
-                  AI
-                </span>
-              </span>
-              <span className="text-xs text-[var(--text-muted)] mt-0.5 hidden sm:block font-normal">
-                Earth Horizon Career Studio
-              </span>
-            </div>
+        <div className="flex items-center justify-between h-16">
+          {/* Brand Logo */}
+          <Link to="/" className="shrink-0 flex items-center">
+            <BrandLogo />
           </Link>
 
           {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center gap-1">
+          <div className="hidden md:flex items-center gap-1">
             {navLinks.map((link) => {
               const active = isActiveLink(link.path)
               return (
                 <Link
                   key={link.name}
                   to={link.path}
-                  className={`relative px-3.5 py-2.5 rounded-lg text-[15px] font-medium transition-colors ${
+                  className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
                     active
-                      ? 'text-[var(--text-primary)] bg-[var(--ui-surface-raised)]'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[rgba(255,255,255,0.04)]'
+                      ? 'bg-[#FFF9E8] text-[#172033] font-semibold border border-[#F3E2AE]'
+                      : 'text-[#687386] hover:text-[#172033] hover:bg-[#FAFAF7]'
                   }`}
                 >
-                  <span>{link.name}</span>
-                  {active && (
-                    <span className="absolute bottom-1.5 left-3.5 right-3.5 h-[2px] rounded-full bg-gradient-to-r from-[#65c9e8] to-[#a78bfa]" />
-                  )}
+                  {link.name}
                 </Link>
               )
             })}
           </div>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-2">
-            {showSearch ? (
-              <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5">
-                <div className="relative">
-                  <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search roles or skills..."
-                    autoFocus
-                    className="earth-input w-44 sm:w-60 rounded-lg pl-9 pr-3 py-2 !text-sm !min-h-[40px]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowSearch(false)}
-                  aria-label="Close search"
-                  className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--ui-surface-raised)] transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowSearch(true)}
-                aria-label="Search careers and skills"
-                title="Search careers & skills"
-                className="p-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg border border-transparent hover:border-[var(--border-subtle)] transition-all cursor-pointer"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            )}
+          {/* Right Actions */}
+          <div className="hidden md:flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowSearch((prev) => !prev)}
+              aria-label="Search careers"
+              className="p-2 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#FAFAF7] border border-transparent hover:border-[#E8E8E3] transition-colors"
+            >
+              <Search className="w-4 h-4" />
+            </button>
 
             {user ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Link
                   to="/dashboard"
-                  className="flex items-center gap-2 pl-1.5 pr-3.5 py-1.5 min-h-[40px] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-strong)] rounded-lg transition-all"
+                  className="cp-btn-primary !py-2 !px-3.5 text-sm"
                 >
-                  <div className="w-7 h-7 rounded-md bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4] text-xs font-bold flex items-center justify-center">
-                    {initials}
-                  </div>
-                  <span className="text-sm font-medium text-[var(--text-primary)] hidden md:inline max-w-[110px] truncate">
-                    {userDisplayName.split(' ')[0]}
-                  </span>
+                  <LayoutDashboard className="w-4 h-4" />
+                  <span>Dashboard</span>
                 </Link>
-
+                <Link
+                  to="/dashboard/profile"
+                  title={userDisplayName}
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFF9E8] border border-[#F5C542] text-xs font-bold text-[#172033] hover:bg-[#FFF0B8] transition-colors"
+                >
+                  {initials}
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}
                   aria-label="Sign out"
-                  title="Sign Out"
-                  className="hidden sm:flex p-2.5 text-[var(--text-secondary)] hover:text-[var(--danger)] hover:bg-[var(--ui-surface-raised)] rounded-lg transition-colors cursor-pointer"
+                  title="Sign out"
+                  className="p-2 rounded-lg text-[#687386] hover:text-[#C83A3A] hover:bg-[#FCECEC] transition-colors"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <Link
                   to="/login"
-                  className="px-3.5 py-2 text-[15px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                  className="px-3.5 py-2 rounded-lg text-sm font-medium text-[#172033] hover:bg-[#FAFAF7] transition-colors"
                 >
                   Sign In
                 </Link>
-                <Link to="/register" className="cosmic-btn-primary px-5 py-2 text-[15px]">
+                <Link
+                  to="/register"
+                  className="cp-btn-primary !py-2 !px-4 text-sm"
+                >
                   Get Started
                 </Link>
               </div>
             )}
+          </div>
 
+          {/* Mobile Menu Toggle */}
+          <div className="flex md:hidden items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSearch((prev) => !prev)}
+              aria-label="Search careers"
+              className="p-2 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-[#FAFAF7]"
+            >
+              <Search className="w-5 h-5" />
+            </button>
             <button
               type="button"
               onClick={() => setIsOpen((prev) => !prev)}
               aria-label={isOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isOpen}
-              className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg border border-[var(--border-subtle)] transition-colors cursor-pointer"
+              className="p-2 rounded-lg text-[#172033] hover:bg-[#FAFAF7] border border-[#E8E8E3]"
             >
-              {isOpen ? <X className="w-5 h-5 text-[var(--accent-primary)]" /> : <Menu className="w-5 h-5" />}
+              {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
+        {/* Inline Search Bar */}
+        {showSearch && (
+          <div className="py-3 border-t border-[#E8E8E3]">
+            <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#687386] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search target roles, skills, or career tracks..."
+                  className="cp-input !pl-9 !py-2 text-sm"
+                  autoFocus
+                />
+              </div>
+              <button type="submit" className="cp-btn-primary !py-2 !px-4 text-sm">
+                Search
+              </button>
+            </form>
+          </div>
+        )}
+
         {/* Mobile Drawer */}
         {isOpen && (
-          <div className="lg:hidden border-t border-[var(--border-subtle)] py-4 space-y-1.5 animate-fade-in">
+          <div className="md:hidden py-4 border-t border-[#E8E8E3] space-y-2">
             {navLinks.map((link) => {
               const Icon = link.icon
               const active = isActiveLink(link.path)
@@ -230,26 +214,24 @@ export default function Navbar() {
                 <Link
                   key={link.name}
                   to={link.path}
-                  onClick={() => setIsOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-3 min-h-[44px] rounded-lg text-[15px] font-medium transition-colors ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium ${
                     active
-                      ? 'bg-[var(--ui-surface-raised)] text-[var(--text-primary)] border border-[var(--border-strong)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--ui-surface)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[#FFF9E8] text-[#172033] font-semibold border border-[#F3E2AE]'
+                      : 'text-[#687386] hover:bg-[#FAFAF7] hover:text-[#172033]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${active ? 'text-[var(--accent-primary)]' : ''}`} />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{link.name}</span>
                 </Link>
               )
             })}
 
-            <div className="pt-3 mt-2 border-t border-[var(--border-subtle)]">
+            <div className="pt-3 border-t border-[#E8E8E3] flex flex-col gap-2">
               {user ? (
-                <div className="flex items-center justify-between gap-2.5">
+                <>
                   <Link
                     to="/dashboard"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 cosmic-btn-primary py-2.5 px-3.5 text-[15px]"
+                    className="cp-btn-primary w-full justify-center text-sm"
                   >
                     <LayoutDashboard className="w-4 h-4" />
                     <span>Open Dashboard</span>
@@ -257,28 +239,27 @@ export default function Navbar() {
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="py-2.5 px-3.5 min-h-[44px] rounded-lg bg-[var(--ui-surface)] border border-[var(--border-strong)] text-sm font-medium text-[var(--danger)] cursor-pointer"
+                    className="cp-btn-secondary w-full justify-center text-sm text-[#C83A3A]"
                   >
-                    Sign Out
+                    <LogOut className="w-4 h-4" />
+                    <span>Sign Out</span>
                   </button>
-                </div>
+                </>
               ) : (
-                <div className="flex gap-2.5">
+                <>
                   <Link
                     to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 cosmic-btn-secondary py-2.5 text-[15px]"
+                    className="cp-btn-secondary w-full justify-center text-sm"
                   >
                     Sign In
                   </Link>
                   <Link
                     to="/register"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 cosmic-btn-primary py-2.5 text-[15px]"
+                    className="cp-btn-primary w-full justify-center text-sm"
                   >
-                    Get Started
+                    Create Free Account
                   </Link>
-                </div>
+                </>
               )}
             </div>
           </div>

@@ -494,10 +494,9 @@ export default function ExploreCareersPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-canvas text-ink-primary">
-      <CosmicBackground variant="workspace" />
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
       <Navbar />
-      <main className="relative z-10 flex-1">{pageBody}</main>
+      <main className="flex-1">{pageBody}</main>
       <Footer />
     </div>
   )

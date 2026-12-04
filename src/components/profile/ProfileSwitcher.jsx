@@ -60,12 +60,12 @@ export default function ProfileSwitcher() {
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] px-3 py-2 min-h-[40px] text-[13px] font-medium text-[var(--text-primary)] transition-colors max-w-[140px] sm:max-w-[230px] cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-lg border border-[#E8E8E3] bg-[#FFF9E8] hover:bg-[#FFF0B8] px-3 py-2 text-xs font-semibold text-[#172033] transition-colors max-w-[150px] sm:max-w-[230px]"
         >
-          <Target className="h-4 w-4 shrink-0 text-[var(--accent-warm)]" />
+          <Target className="h-4 w-4 shrink-0 text-[#C98A09]" />
           <span className="truncate">{activeLabel}</span>
           <ChevronDown
-            className={`h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform ${
+            className={`h-3.5 w-3.5 shrink-0 text-[#687386] transition-transform ${
               open ? 'rotate-180' : ''
             }`}
           />
@@ -74,17 +74,17 @@ export default function ProfileSwitcher() {
         {open && (
           <div
             role="menu"
-            className="absolute right-0 mt-2 w-72 rounded-xl border border-[var(--border-strong)] bg-[var(--ui-surface)] shadow-2xl z-40 overflow-hidden"
+            className="absolute right-0 mt-2 w-72 rounded-xl border border-[#E8E8E3] bg-white shadow-lg z-40 overflow-hidden"
           >
-            <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] bg-[var(--ui-surface-raised)]">
-              <p className="text-[15px] font-medium text-[var(--text-muted)]">
+            <div className="px-3.5 py-2.5 border-b border-[#E8E8E3] bg-[#FAFAF7]">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#687386]">
                 Target Career Profiles
               </p>
             </div>
 
             <div className="max-h-60 overflow-y-auto p-1.5 space-y-1">
               {(targetProfiles || []).length === 0 ? (
-                <p className="px-3 py-2 text-sm text-[var(--text-muted)]">
+                <p className="px-3 py-2 text-sm text-[#687386]">
                   No career profiles created yet.
                 </p>
               ) : (
@@ -98,28 +98,28 @@ export default function ProfileSwitcher() {
                       role="menuitem"
                       disabled={Boolean(switchingId)}
                       onClick={() => handleSelectProfile(item.id)}
-                      className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                      className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left transition-colors ${
                         isActive
-                          ? 'bg-[var(--ui-surface-raised)] text-[var(--text-primary)]'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--ui-surface-raised)] hover:text-[var(--text-primary)]'
+                          ? 'bg-[#FFF9E8] text-[#172033] font-semibold'
+                          : 'text-[#687386] hover:bg-[#FAFAF7] hover:text-[#172033]'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-[15.5px] font-medium truncate">
+                        <p className="text-sm font-medium truncate">
                           {item.profile_name || item.target_job_role}
                         </p>
                         {item.target_job_role &&
                           item.profile_name &&
                           item.profile_name !== item.target_job_role && (
-                            <p className="text-[15px] text-[var(--text-muted)] truncate">
+                            <p className="text-xs text-[#687386] truncate">
                               {item.target_job_role}
                             </p>
                           )}
                       </div>
                       {isBusy ? (
-                        <span className="text-xs font-medium text-[var(--accent-primary)]">...</span>
+                        <span className="text-xs font-medium text-[#C98A09]">...</span>
                       ) : isActive ? (
-                        <Check className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+                        <Check className="h-4 w-4 shrink-0 text-[#C98A09]" />
                       ) : null}
                     </button>
                   )
@@ -127,23 +127,23 @@ export default function ProfileSwitcher() {
               )}
             </div>
 
-            <div className="border-t border-[var(--border-subtle)] p-1.5 space-y-1 bg-[var(--ui-bg)]">
+            <div className="border-t border-[#E8E8E3] p-1.5 space-y-1 bg-[#FAFAF7]">
               <button
                 type="button"
                 onClick={() => {
                   setOpen(false)
                   setShowCreateModal(true)
                 }}
-                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-[var(--accent-primary)] hover:bg-[var(--ui-surface-raised)] transition-colors cursor-pointer"
+                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-[#172033] hover:bg-[#FFF9E8] transition-colors"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 text-[#C98A09]" />
                 <span>Add Another Target Profile</span>
               </button>
 
               <Link
                 to="/dashboard/profile"
                 onClick={() => setOpen(false)}
-                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--ui-surface-raised)] hover:text-[var(--text-primary)] transition-colors"
+                className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#687386] hover:bg-white hover:text-[#172033] transition-colors"
               >
                 <Settings2 className="h-4 w-4" />
                 <span>Manage All Profiles</span>

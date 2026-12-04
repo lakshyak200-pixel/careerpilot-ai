@@ -11,7 +11,6 @@ import {
   Download,
   FileSearch,
   FileText,
-  Languages,
   Map,
   MessageSquare,
   RefreshCw,
@@ -35,11 +34,9 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { isSupabaseConfigured, supabase } from '../utils/supabaseClient'
 import { API_BASE_URL } from '../utils/apiClient'
-import StatsCard from '../components/common/StatsCard'
 import ProgressBar from '../components/common/ProgressBar'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { useToast } from '../components/ui/ToastProvider'
-import { LoadingSkeleton } from '../components/common/LoadingSkeleton'
 
 const RESUMES_API_URL = `${API_BASE_URL}/resumes`
 
@@ -79,118 +76,113 @@ export default function Dashboard() {
       let loadedInterviews = []
       let loadedRoadmaps = []
       const token = session?.access_token || ''
-      const isLiveSupabaseUser = isSupabaseConfigured() && !user.id.startsWith('demo-')
+      const isLiveSupabaseUser = isSupabaseConfigured() && Boolean(user?.id)
 
-      const quickFetch = async (url, options = {}, timeoutMs = 2500) => {
-        const ctrl = new AbortController()
-        const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+      // 1a. Resumes from FastAPI
+      try {
+        const res = await fetch(RESUMES_API_URL, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'x-user-id': user.id,
+            'x-user-email': user.email || '',
+            'x-user-name': user.user_metadata?.full_name || '',
+          },
+        })
+        if (res.ok) {
+          const apiResumes = await res.json()
+          if (Array.isArray(apiResumes)) {
+            combinedResumes = [...apiResumes]
+          }
+        }
+      } catch {
+        // FastAPI offline fallback
+      }
+
+      // 1b. Resumes from Supabase PostgreSQL
+      if (isLiveSupabaseUser) {
         try {
-          const res = await fetch(url, { ...options, signal: ctrl.signal })
-          return res
-        } finally {
-          clearTimeout(timer)
+          const { data: resumesData, error: resumesErr } = await supabase
+            .from('resumes')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+
+          if (!resumesErr && Array.isArray(resumesData)) {
+            for (const r of resumesData) {
+              if (!combinedResumes.some((c) => c.id === r.id)) {
+                combinedResumes.push(r)
+              }
+            }
+          }
+        } catch (dbErr) {
+          console.warn('Supabase resumes fetch note:', dbErr)
         }
       }
 
-      const authHeaders = {
-        Authorization: `Bearer ${token}`,
-        'x-user-id': user.id,
-        'x-user-email': user.email || '',
-        'x-user-name': user.user_metadata?.full_name || '',
-      }
-
-      // Run all independent FastAPI & Supabase queries concurrently
-      const [
-        apiResumesRes,
-        sbResumesRes,
-        apiAnalysesRes,
-        sbAnalysesRes,
-        apiIvRes,
-        sbIvRes,
-        sbRoadmapRes,
-        rolesRes,
-        sbActivityRes,
-      ] = await Promise.allSettled([
-        quickFetch(RESUMES_API_URL, { headers: authHeaders }).then((r) => (r.ok ? r.json() : null)),
-        isLiveSupabaseUser
-          ? supabase
-              .from('resumes')
-              .select('id,file_name,file_size_bytes,processing_status,created_at')
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
-              .limit(20)
-          : Promise.resolve({ data: null }),
-        quickFetch(`${API_BASE_URL}/resumes/analyses`, { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } }).then((r) => (r.ok ? r.json() : null)),
-        isLiveSupabaseUser
-          ? supabase
-              .from('resume_analyses')
-              .select('id,match_score,matched_skills,missing_skills,created_at')
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
-              .limit(20)
-          : Promise.resolve({ data: null }),
-        quickFetch(`${API_BASE_URL}/interviews`, { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } }).then((r) => (r.ok ? r.json() : null)),
-        isLiveSupabaseUser
-          ? supabase
-              .from('interview_sessions')
-              .select('id,interview_type,difficulty,status,overall_score,created_at')
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
-              .limit(20)
-          : Promise.resolve({ data: null }),
-        isLiveSupabaseUser
-          ? supabase
-              .from('learning_roadmaps')
-              .select('id,skill_name,phase_number,priority,completion_status,created_at')
-              .eq('user_id', user.id)
-              .order('phase_number', { ascending: true })
-          : Promise.resolve({ data: null }),
-        quickFetch(`${API_BASE_URL}/job-roles`, { headers: { Authorization: `Bearer ${token}` } }).then((r) => (r.ok ? r.json() : null)),
-        isLiveSupabaseUser
-          ? supabase
-              .from('user_activity')
-              .select('id,activity_type,created_at')
-              .eq('user_id', user.id)
-              .order('created_at', { ascending: false })
-              .limit(6)
-          : Promise.resolve({ data: null }),
-      ])
-
-      if (apiResumesRes.status === 'fulfilled' && Array.isArray(apiResumesRes.value)) {
-        combinedResumes = [...apiResumesRes.value]
-      }
-      if (sbResumesRes.status === 'fulfilled' && Array.isArray(sbResumesRes.value?.data)) {
-        for (const r of sbResumesRes.value.data) {
-          if (!combinedResumes.some((c) => c.id === r.id)) combinedResumes.push(r)
-        }
-      }
+      // 1c. Merge from local cache
       try {
         const cached = localStorage.getItem(`careerpilot_resumes_${user.id}`)
         if (cached) {
           const parsedCache = JSON.parse(cached)
           if (Array.isArray(parsedCache)) {
             for (const r of parsedCache) {
-              if (!combinedResumes.some((c) => c.id === r.id)) combinedResumes.push(r)
+              if (!combinedResumes.some((c) => c.id === r.id)) {
+                combinedResumes.push(r)
+              }
             }
           }
         }
       } catch {}
+
       setResumes(combinedResumes)
 
-      if (apiAnalysesRes.status === 'fulfilled' && Array.isArray(apiAnalysesRes.value)) {
-        loadedAnalyses = apiAnalysesRes.value
-      } else if (sbAnalysesRes.status === 'fulfilled' && Array.isArray(sbAnalysesRes.value?.data)) {
-        loadedAnalyses = sbAnalysesRes.value.data
+      // 2. Latest resume analyses
+      try {
+        const resAnalyses = await fetch(`${API_BASE_URL}/resumes/analyses`, {
+          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
+        })
+        if (resAnalyses.ok) {
+          const data = await resAnalyses.json()
+          if (Array.isArray(data)) loadedAnalyses = data
+        }
+      } catch {}
+
+      if (isLiveSupabaseUser && loadedAnalyses.length === 0) {
+        try {
+          const { data: analysesData } = await supabase
+            .from('resume_analyses')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+          if (Array.isArray(analysesData)) loadedAnalyses = analysesData
+        } catch {}
       }
       setAnalyses(loadedAnalyses)
 
-      if (apiIvRes.status === 'fulfilled' && Array.isArray(apiIvRes.value)) {
-        loadedInterviews = apiIvRes.value
-      } else if (sbIvRes.status === 'fulfilled' && Array.isArray(sbIvRes.value?.data)) {
-        loadedInterviews = sbIvRes.value.data
+      // 3. Interview sessions
+      try {
+        const resIv = await fetch(`${API_BASE_URL}/interviews`, {
+          headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id },
+        })
+        if (resIv.ok) {
+          const ivs = await resIv.json()
+          if (Array.isArray(ivs)) loadedInterviews = ivs
+        }
+      } catch {}
+
+      if (isLiveSupabaseUser && loadedInterviews.length === 0) {
+        try {
+          const { data: interviewData } = await supabase
+            .from('interview_sessions')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+          if (Array.isArray(interviewData)) loadedInterviews = interviewData
+        } catch {}
       }
       setInterviews(loadedInterviews)
 
+      // 4. Roadmap milestones (synced via careerpilot_roadmap_progress & Supabase)
       try {
         const cachedRoadmap = localStorage.getItem('careerpilot_roadmap_progress')
         if (cachedRoadmap) {
@@ -200,16 +192,43 @@ export default function Dashboard() {
           }
         }
       } catch {}
-      if (loadedRoadmaps.length === 0 && sbRoadmapRes.status === 'fulfilled' && Array.isArray(sbRoadmapRes.value?.data)) {
-        loadedRoadmaps = sbRoadmapRes.value.data
+
+      if (isLiveSupabaseUser && loadedRoadmaps.length === 0) {
+        try {
+          const { data: roadmapData } = await supabase
+            .from('learning_roadmaps')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('phase_number', { ascending: true })
+          if (Array.isArray(roadmapData)) loadedRoadmaps = roadmapData
+        } catch {}
       }
       setRoadmaps(loadedRoadmaps)
 
-      if (rolesRes.status === 'fulfilled' && Array.isArray(rolesRes.value)) {
-        setRecommendedRoles(rolesRes.value.slice(0, 3))
-      }
-      if (sbActivityRes.status === 'fulfilled' && Array.isArray(sbActivityRes.value?.data)) {
-        setActivities(sbActivityRes.value.data)
+      // 5. Real role recommendations from GET /api/job-roles
+      try {
+        const rolesRes = await fetch(`${API_BASE_URL}/job-roles`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (rolesRes.ok) {
+          const rolesData = await rolesRes.json()
+          if (Array.isArray(rolesData)) {
+            setRecommendedRoles(rolesData.slice(0, 3))
+          }
+        }
+      } catch {}
+
+      // 6. User activity log
+      if (isLiveSupabaseUser) {
+        try {
+          const { data: activityData } = await supabase
+            .from('user_activity')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(6)
+          if (Array.isArray(activityData)) setActivities(activityData)
+        } catch {}
       } else {
         setActivities([])
       }
@@ -245,16 +264,9 @@ export default function Dashboard() {
   }, [fetchDashboardData])
 
   const latestAnalysis = analyses[0] || null
-  const previousAnalysis = analyses[1] || null
   const latestResumeScore =
     latestAnalysis?.match_score !== undefined && latestAnalysis?.match_score !== null
       ? latestAnalysis.match_score
-      : null
-  const scoreDelta =
-    latestResumeScore !== null &&
-    previousAnalysis?.match_score !== undefined &&
-    previousAnalysis?.match_score !== null
-      ? latestResumeScore - previousAnalysis.match_score
       : null
 
   const missingSkillsList = useMemo(() => {
@@ -367,7 +379,7 @@ export default function Dashboard() {
         })
       } catch {}
 
-      if (isSupabaseConfigured() && user?.id && !user.id.startsWith('demo-')) {
+      if (isSupabaseConfigured() && user?.id) {
         if (deleteTarget.file_path) {
           try {
             await supabase.storage.from('resumes').remove([deleteTarget.file_path])
@@ -400,201 +412,310 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-6">
-      {/* Welcome Header — Clean Midnight Cosmic Editorial Band */}
-      <div className="cosmic-surface saas-gradient-hero p-5 sm:p-6 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 relative overflow-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full blur-3xl opacity-75"
-          style={{
-            background:
-              'radial-gradient(circle, rgba(57, 197, 255, 0.16) 0%, rgba(105, 87, 232, 0.1) 50%, transparent 72%)',
-          }}
-        />
+      {/* Top Bento Row — Distinct Soft Tints per Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left 7 Columns: Light-Green Offset Welcome Card + Teal Continue Strip */}
+        <div className="lg:col-span-7 flex flex-col gap-4">
+          <div className="bg-gradient-to-br from-[#F0FDF4] via-white to-[#ECFDF5] border border-[#BBF7D0] rounded-2xl p-6 flex items-center justify-between gap-5 shadow-xs">
+            <div className="space-y-2.5 max-w-md">
+              <div className="flex flex-wrap items-center gap-2">
+                {targetRole ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#BBF7D0] text-xs font-semibold text-[#0F766E]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#0D9488]" />
+                    <span>{targetRole}</span>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setNeedsOnboarding?.(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#86EFAC] text-xs font-semibold text-[#0D9488] hover:bg-[#ECFDF5] transition-colors"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Set Target Job Role</span>
+                  </button>
+                )}
+              </div>
 
-        <div className="space-y-2.5 relative z-10 max-w-2xl">
-          <div className="flex flex-wrap items-center gap-2">
-            {targetRole ? (
-              <span className="cosmic-badge-cyan">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Target Role: {targetRole}</span>
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setNeedsOnboarding?.(true)}
-                className="saas-badge-brand hover:bg-[#39C5FF]/20 transition-colors cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Set Target Job Role</span>
-              </button>
-            )}
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
+                Welcome back, <span className="text-[#0D9488]">{studentName}</span>
+              </h1>
+              <p className="text-[15px] text-[#475569] leading-relaxed">
+                {roadmapCompletion > 0
+                  ? `You've completed ${roadmapCompletion}% of your roadmap milestones. Keep building momentum!`
+                  : 'Upload your resume, inspect skill gaps, and start your career roadmap.'}
+              </p>
+            </div>
+
+            {/* Minimal Student Desk Line Illustration */}
+            <div className="hidden sm:block shrink-0" aria-hidden="true">
+              <svg width="140" height="108" viewBox="0 0 140 108" fill="none">
+                <rect x="82" y="16" width="44" height="58" rx="6" fill="#EFF6FF" />
+                <rect x="14" y="76" width="112" height="6" rx="3" fill="#0F172A" />
+                <rect x="34" y="54" width="38" height="22" rx="4" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
+                <path d="M28 76H78" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" />
+                <circle cx="96" cy="36" r="10" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
+                <path d="M80 76C80 61 88 52 96 52C104 52 112 61 112 76" fill="#2563EB" />
+                <circle cx="118" cy="64" r="6" fill="#F59E0B" />
+                <path d="M118 58V76" stroke="#16A34A" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </div>
           </div>
 
-          <h1 className="type-page-title text-ink-primary">
-            Welcome back,{' '}
-            <span className="bg-gradient-to-r from-[#55D6FF] via-[#7CCBFF] to-[#9E94FF] bg-clip-text text-transparent">
-              {studentName}
-            </span>
-          </h1>
-          <p className="type-supporting text-[var(--cp-text-secondary)] max-w-xl">
-            Monitor resume alignment, inspect verified skills, update learning milestones, and
-            practice interviews from one synchronized workspace.
-          </p>
+          {/* Sleek Continue Strip with Teal Accent */}
+          <div className="bg-white border border-[#E2E8F0] border-l-4 border-l-[#0D9488] rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-[#F0FDFA] border border-[#99F6E4] flex items-center justify-center shrink-0">
+                <FileSearch className="w-4 h-4 text-[#0D9488]" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#0F172A] truncate">
+                  {latestAnalysis ? 'Latest Resume Audit Ready' : 'Upload & Analyze Resume'}
+                </p>
+                <p className="text-xs text-[#64748B] truncate">
+                  {latestAnalysis
+                    ? `${verifiedSkillsCount} verified skills detected`
+                    : 'Get your match score & skill gaps'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="relative w-9 h-9 flex items-center justify-center">
+                <svg className="w-9 h-9 -rotate-90" viewBox="0 0 36 36">
+                  <circle cx="18" cy="18" r="14" fill="none" stroke="#E2E8F0" strokeWidth="3.5" />
+                  <circle
+                    cx="18"
+                    cy="18"
+                    r="14"
+                    fill="none"
+                    stroke="#0D9488"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeDasharray={`${Math.round(((latestResumeScore ?? roadmapCompletion ?? 0) / 100) * 88)} 88`}
+                  />
+                </svg>
+                <span className="absolute text-xs font-bold text-[#0F172A]">
+                  {latestResumeScore ?? roadmapCompletion}%
+                </span>
+              </div>
+
+              <Link
+                to={latestAnalysis ? '/dashboard/resume-analysis' : '/dashboard/upload-resume'}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0D9488] hover:bg-[#0F766E] text-white text-sm font-semibold px-4 py-2 transition-colors"
+              >
+                <span>Continue</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+
+              <button
+                type="button"
+                onClick={fetchDashboardData}
+                disabled={loading}
+                aria-label="Refresh dashboard"
+                title="Refresh dashboard"
+                className="w-10 h-10 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0D9488] flex items-center justify-center text-[#0F172A] transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0 relative z-10">
-          <button
-            type="button"
-            onClick={fetchDashboardData}
-            disabled={loading}
-            className="cosmic-btn-secondary px-4 py-2.5 text-sm cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-          <Link to="/dashboard/upload-resume" className="cosmic-btn-primary px-5 py-2.5 text-sm">
-            <Upload className="w-4 h-4" />
-            <span>Upload Resume</span>
-          </Link>
-          <Link to="/dashboard/mock-interview" className="cosmic-btn-secondary px-4 py-2.5 text-sm">
-            <Terminal className="w-4 h-4 text-[var(--accent-primary)]" />
-            <span>Start Interview</span>
-          </Link>
-          <Link to="/dashboard/spoken-english" className="cosmic-btn-secondary px-4 py-2.5 text-sm">
-            <Languages className="w-4 h-4 text-[var(--accent-secondary)]" />
-            <span>Spoken English</span>
-          </Link>
+        {/* Right 5 Columns: Soft Mint Active Focus Card */}
+        <div className="lg:col-span-5 bg-[#F0FDFA] border border-[#99F6E4] rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-[#0F172A]">Active Focus</h2>
+              <p className="text-sm text-[#0F766E] font-semibold mt-0.5">
+                {targetRole || 'Choose your target role'}
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-white border border-[#99F6E4] text-[#0F766E] text-xs font-semibold">
+              {resumes.length} {resumes.length === 1 ? 'Resume' : 'Resumes'}
+            </span>
+          </div>
+
+          <div className="bg-white border border-[#CCFBF1] rounded-xl p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[#64748B]">Next Recommended Step</span>
+              <span className="text-xs font-semibold text-[#16A34A]">
+                {completedInterviews.length} Interviews Done
+              </span>
+            </div>
+            <p className="text-[15px] font-semibold text-[#0F172A]">
+              {completedInterviews.length === 0
+                ? 'Practice your first role-tailored Mock Interview'
+                : 'Review skill gaps and update your weekly roadmap'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Link to="/dashboard/upload-resume" className="cp-btn-primary !py-2 !px-3.5 text-xs">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload CV</span>
+              </Link>
+              <Link to="/dashboard/mock-interview" className="cp-btn-secondary !py-2 !px-3.5 text-xs">
+                <Terminal className="w-3.5 h-3.5 text-[#2563EB]" />
+                <span>Mock Interview</span>
+              </Link>
+              <Link to="/dashboard/spoken-english" className="cp-btn-secondary !py-2 !px-3.5 text-xs">
+                <Sparkles className="w-3.5 h-3.5 text-[#0D9488]" />
+                <span>Spoken English</span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Middle Bento Row — Statistics Centerpiece Circle + Completion Progress Rings */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left 8 Columns: Statistics Centerpiece */}
+        <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-[#0F172A]">Career Statistics</h2>
+            <span className="text-sm font-medium text-[#64748B]">Live Workspace Metrics</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 items-center gap-6 py-2">
+            {/* Left 2 Metrics */}
+            <div className="space-y-5">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] border border-[#DBEAFE] text-[#2563EB] flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-[#64748B]">Resume Match</p>
+                  <p className="text-xl font-bold text-[#0F172A]">
+                    {latestResumeScore !== null ? `${latestResumeScore}%` : '--'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#16A34A] flex items-center justify-center shrink-0">
+                  <CheckCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-[#64748B]">Verified Skills</p>
+                  <p className="text-xl font-bold text-[#0F172A]">{verifiedSkillsCount} skills</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Center Elevated White Circle */}
+            <div className="flex items-center justify-center">
+              <div className="w-44 h-44 rounded-full bg-white border-2 border-[#A7F3D0] shadow-[0_14px_40px_rgba(13,148,136,0.14)] flex flex-col items-center justify-center text-center p-4">
+                <span className="text-sm font-medium text-[#64748B]">
+                  {latestResumeScore !== null ? 'Match Score' : 'Roadmap'}
+                </span>
+                <span className="text-4xl font-extrabold text-[#0F172A] tracking-tight mt-1">
+                  {latestResumeScore !== null ? `${latestResumeScore}%` : `${roadmapCompletion}%`}
+                </span>
+              </div>
+            </div>
+
+            {/* Right 2 Metrics */}
+            <div className="space-y-5 sm:justify-self-end">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] flex items-center justify-center shrink-0">
+                  <MessageSquare className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-[#64748B]">Mock Interviews</p>
+                  <p className="text-xl font-bold text-[#0F172A]">
+                    {completedInterviews.length} sessions
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-[#F3EEFF] border border-[#E2D6FF] text-[#6D28D9] flex items-center justify-center shrink-0">
+                  <Map className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-[#64748B]">Roadmap Progress</p>
+                  <p className="text-xl font-bold text-[#0F172A]">{roadmapCompletion}%</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right 4 Columns: Soft Violet Completion Progress Card */}
+        <div className="lg:col-span-4 bg-[#F5F3FF] border border-[#DDD6FE] rounded-2xl p-6 space-y-4 shadow-xs">
+          <h2 className="text-xl font-bold text-[#0F172A]">Completion Progress</h2>
+
+          <div className="space-y-3.5">
+            {[
+              {
+                label: 'Resume Alignment',
+                sub: latestAnalysis ? 'Latest audit' : 'Pending upload',
+                pct: latestResumeScore ?? 0,
+                color: '#2563EB',
+              },
+              {
+                label: 'Skills Verified',
+                sub: `${verifiedSkillsCount} extracted`,
+                pct: verifiedSkillsCount > 0 ? Math.min(100, verifiedSkillsCount * 10) : 0,
+                color: '#16A34A',
+              },
+              {
+                label: 'Roadmap Milestones',
+                sub: 'Weekly study plan',
+                pct: roadmapCompletion,
+                color: '#2563EB',
+              },
+              {
+                label: 'Interview Readiness',
+                sub: `${completedInterviews.length} completed`,
+                pct: avgInterviewScore ?? 0,
+                color: '#F59E0B',
+              },
+            ].map((item) => {
+              const clamped = Math.min(100, Math.max(0, Math.round(item.pct)))
+              const dash = Math.round((clamped / 100) * 100)
+              return (
+                <div key={item.label} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold text-[#0F172A] truncate">{item.label}</p>
+                    <p className="text-xs text-[#64748B] truncate">{item.sub}</p>
+                  </div>
+                  <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
+                    <svg className="w-12 h-12 -rotate-90" viewBox="0 0 40 40">
+                      <circle cx="20" cy="20" r="16" fill="none" stroke="#E2E8F0" strokeWidth="3.5" />
+                      <circle
+                        cx="20"
+                        cy="20"
+                        r="16"
+                        fill="none"
+                        stroke={item.color}
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                        strokeDasharray={`${dash} 100`}
+                      />
+                    </svg>
+                    <span className="absolute text-xs font-bold text-[#0F172A]">
+                      {clamped}%
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="cosmic-surface border-rose-500/30 bg-rose-500/10 p-4 flex items-center justify-between gap-3 text-sm text-rose-200">
+        <div className="rounded-2xl border border-[#F5C6C6] bg-[#FCECEC] p-4 flex items-center justify-between gap-3 text-sm text-[#C83A3A]">
           <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0" />
             <span>{errorMsg}</span>
           </div>
           <button
             type="button"
             onClick={fetchDashboardData}
-            className="rounded-lg bg-rose-500/20 hover:bg-rose-500/30 px-3 py-1.5 font-medium text-rose-100 cursor-pointer"
+            className="rounded-lg bg-white border border-[#F5C6C6] hover:bg-[#FAFAF7] px-3 py-1.5 font-medium text-[#C83A3A]"
           >
             Retry
           </button>
-        </div>
-      )}
-
-      {/* 4 Separate Actionable Feature Launchers (Horizontal Cards — Distinct from KPI Cards) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {[
-          {
-            to: '/dashboard/upload-resume',
-            icon: Upload,
-            label: 'Upload & Parse CV',
-            hint: 'PDF / DOCX skill parser',
-            cardStyle: 'border-[rgba(92,212,245,0.24)] border-l-4 border-l-[#5cd4f5] bg-[rgba(18,26,38,0.92)] hover:bg-[rgba(24,35,52,0.96)]',
-            iconStyle: 'text-[#5cd4f5] bg-[rgba(92,212,245,0.12)]',
-          },
-          {
-            to: '/dashboard/resume-analysis',
-            icon: FileSearch,
-            label: 'AI Resume Audit',
-            hint: 'Model V2 & V4.1 scoring',
-            cardStyle: 'border-[rgba(167,139,250,0.24)] border-l-4 border-l-[#a78bfa] bg-[rgba(22,22,38,0.92)] hover:bg-[rgba(30,30,52,0.96)]',
-            iconStyle: 'text-[#a78bfa] bg-[rgba(167,139,250,0.12)]',
-          },
-          {
-            to: '/dashboard/skill-gap',
-            icon: Target,
-            label: 'Skill Gap Matrix',
-            hint: 'Required vs preferred skills',
-            cardStyle: 'border-[rgba(74,222,154,0.24)] border-l-4 border-l-[#4ade9a] bg-[rgba(18,28,28,0.92)] hover:bg-[rgba(24,38,38,0.96)]',
-            iconStyle: 'text-[#4ade9a] bg-[rgba(74,222,154,0.12)]',
-          },
-          {
-            to: '/dashboard/roadmap',
-            icon: Map,
-            label: 'Learning Roadmap',
-            hint: 'Weekly study milestones',
-            cardStyle: 'border-[rgba(240,190,110,0.26)] border-l-4 border-l-[#f0be6e] bg-[rgba(28,25,20,0.92)] hover:bg-[rgba(38,34,26,0.96)]',
-            iconStyle: 'text-[#f0be6e] bg-[rgba(240,190,110,0.12)]',
-          },
-        ].map((action) => {
-          const ActionIcon = action.icon
-          return (
-            <Link
-              key={action.to}
-              to={action.to}
-              className={`rounded-2xl border px-4 py-4 flex items-center justify-between gap-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.25)] transition-all duration-150 hover:-translate-y-0.5 group ${action.cardStyle}`}
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${action.iconStyle}`}>
-                  <ActionIcon className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[16px] font-semibold text-[var(--text-primary)] leading-snug">
-                    {action.label}
-                  </p>
-                  <p className="text-[15px] text-[var(--text-secondary)] leading-snug mt-0.5">
-                    {action.hint}
-                  </p>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0 group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-all" />
-            </Link>
-          )
-        })}
-      </div>
-
-      {/* KPI Cards */}
-      {loading ? (
-        <LoadingSkeleton count={4} className="h-40" />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-          <StatsCard
-            icon={FileText}
-            title="Resume Match Score"
-            value={latestResumeScore !== null ? `${latestResumeScore}%` : '--'}
-            subtext={
-              latestResumeScore !== null ? 'Documented ATS alignment' : 'Run analysis to score'
-            }
-            trend={
-              scoreDelta !== null
-                ? `${scoreDelta >= 0 ? '+' : ''}${scoreDelta}% vs prev`
-                : latestResumeScore !== null
-                ? 'Baseline'
-                : 'Pending'
-            }
-            highlight={latestResumeScore !== null}
-            accent="cyan"
-          />
-          <StatsCard
-            icon={CheckCircle}
-            title="Verified Skills"
-            value={verifiedSkillsCount}
-            subtext="Extracted from active CV"
-            trend={verifiedSkillsCount > 0 ? 'Extracted' : 'None yet'}
-            accent="emerald"
-          />
-          <StatsCard
-            icon={MessageSquare}
-            title="Interviews Completed"
-            value={completedInterviews.length}
-            subtext={
-              avgInterviewScore !== null
-                ? `Mean score: ${avgInterviewScore}%`
-                : 'No scored sessions yet'
-            }
-            trend={completedInterviews.length > 0 ? 'Recorded' : 'Ready'}
-            accent="violet"
-          />
-          <StatsCard
-            icon={Map}
-            title="Roadmap Progress"
-            value={`${roadmapCompletion}%`}
-            subtext="Synced milestones complete"
-            trend={roadmapCompletion > 0 ? 'Active' : 'Not started'}
-            accent="amber"
-          />
         </div>
       )}
 
@@ -638,7 +759,7 @@ export default function Dashboard() {
                     <span className="text-xs uppercase font-semibold tracking-wider text-ink-muted mt-1">
                       Match Score
                     </span>
-                    <span className="text-xs text-emerald-400 font-semibold mt-1">
+                    <span className="text-xs text-[#16794C] font-semibold mt-1">
                       {latestResumeScore >= 75
                         ? 'Strong Alignment'
                         : latestResumeScore >= 50
@@ -680,7 +801,7 @@ export default function Dashboard() {
 
                 {missingSkillsList.length > 0 && (
                   <div className="pt-3 border-t border-border">
-                    <span className="text-[14px] font-semibold tracking-normal text-rose-400 flex items-center gap-1.5 mb-2">
+                    <span className="text-[14px] font-semibold tracking-normal text-[#C83A3A] flex items-center gap-1.5 mb-2">
                       <XCircle className="w-3.5 h-3.5" />
                       <span>Detected Skill Gaps</span>
                     </span>
@@ -690,7 +811,7 @@ export default function Dashboard() {
                         return (
                           <span
                             key={`${skillName}-${idx}`}
-                            className="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/10 border border-rose-500/25 text-rose-300"
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#FCECEC] border border-[#F5C6C6] text-[#C83A3A]"
                           >
                             {skillName}
                           </span>
@@ -755,8 +876,8 @@ export default function Dashboard() {
                 <span
                   className={`text-xs font-mono font-semibold px-2.5 py-0.5 rounded-lg border ${
                     totalScoreGrowth >= 0
-                      ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
-                      : 'text-amber-400 bg-amber-500/10 border-amber-500/25'
+                      ? 'text-[#16794C] bg-[#E8F5EC] border-[#CBEAD5]'
+                      : 'text-[#B47808] bg-[#FFF9E8] border-amber-500/25'
                   }`}
                 >
                   {totalScoreGrowth >= 0 ? `+${totalScoreGrowth}%` : `${totalScoreGrowth}%`} change
@@ -773,26 +894,26 @@ export default function Dashboard() {
                   >
                     <defs>
                       <linearGradient id="dashboardScoreGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#39C5FF" stopOpacity={0.38} />
-                        <stop offset="95%" stopColor="#39C5FF" stopOpacity={0} />
+                        <stop offset="5%" stopColor="#F5C542" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#F5C542" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(75,173,255,0.14)" vertical={false} />
-                    <XAxis dataKey="name" stroke="#A9B8D0" fontSize={12} tickLine={false} />
-                    <YAxis domain={[0, 100]} stroke="#A9B8D0" fontSize={12} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E8E3" vertical={false} />
+                    <XAxis dataKey="name" stroke="#687386" fontSize={12} tickLine={false} />
+                    <YAxis domain={[0, 100]} stroke="#687386" fontSize={12} tickLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#171c24',
-                        borderColor: 'rgba(75,173,255,0.35)',
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#E8E8E3',
                         borderRadius: '0.75rem',
                         fontSize: '13px',
-                        color: '#F4F7FF',
+                        color: '#172033',
                       }}
                     />
                     <Area
                       type="monotone"
                       dataKey="score"
-                      stroke="#55D6FF"
+                      stroke="#C98A09"
                       strokeWidth={2.5}
                       fillOpacity={1}
                       fill="url(#dashboardScoreGrad)"
@@ -833,12 +954,7 @@ export default function Dashboard() {
               </Link>
             </div>
 
-            {loading ? (
-              <div className="space-y-2 animate-pulse py-2" aria-label="Loading resumes">
-                <div className="h-10 rounded-xl bg-surface-inset/70 border border-border" />
-                <div className="h-10 rounded-xl bg-surface-inset/50 border border-border/60" />
-              </div>
-            ) : resumes.length > 0 ? (
+            {resumes.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
@@ -860,7 +976,7 @@ export default function Dashboard() {
                           {r.created_at ? new Date(r.created_at).toLocaleDateString() : 'Recent'}
                         </td>
                         <td className="py-3 px-3">
-                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E8F5EC] text-[#16794C] border border-[#CBEAD5]">
                             {r.processing_status || 'completed'}
                           </span>
                         </td>
@@ -880,7 +996,7 @@ export default function Dashboard() {
                             disabled={isDeleting && deleteTarget?.id === r.id}
                             title="Delete Resume"
                             aria-label={`Delete ${r.file_name}`}
-                            className="p-1.5 text-ink-muted hover:text-rose-400 hover:bg-surface-muted rounded-lg transition-colors cursor-pointer"
+                            className="p-1.5 text-ink-muted hover:text-[#C83A3A] hover:bg-surface-muted rounded-lg transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -893,9 +1009,7 @@ export default function Dashboard() {
             ) : (
               <div className="text-center py-5 bg-surface-inset/50 border border-dashed border-border-strong rounded-xl space-y-2">
                 <FileText className="w-6 h-6 text-ink-muted mx-auto" />
-                <p className="text-[15px] text-[var(--text-secondary)]">
-                  No resume uploaded yet. Upload your CV to get started.
-                </p>
+                <p className="text-[15px] text-[var(--text-secondary)]">No resumes uploaded yet.</p>
                 <Link
                   to="/dashboard/upload-resume"
                   className="inline-block text-xs font-semibold text-[var(--cp-cyan-bright)] hover:underline"
@@ -1001,7 +1115,7 @@ export default function Dashboard() {
                         <span
                           className={`text-xs font-semibold px-2 py-0.5 rounded shrink-0 ${
                             isDone
-                              ? 'text-emerald-400 bg-emerald-500/10'
+                              ? 'text-[#16794C] bg-[#E8F5EC]'
                               : 'text-[var(--cp-cyan-bright)] bg-brand-500/10'
                           }`}
                         >
@@ -1101,11 +1215,7 @@ export default function Dashboard() {
               ) : (
                 <div className="p-3 rounded-lg bg-surface-inset/50 border border-border/60 text-xs text-ink-muted text-center">
                   <CheckCircle2 className="w-4 h-4 text-ink-muted mx-auto mb-1" />
-                  <span>
-                    {user?.id?.startsWith('demo-')
-                      ? 'Demo workspace active — database audit logging is disabled for demo sessions.'
-                      : 'No database activity events recorded yet.'}
-                  </span>
+                  <span>No database activity events recorded yet.</span>
                 </div>
               )}
             </div>

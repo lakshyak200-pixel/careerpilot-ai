@@ -27,7 +27,7 @@ export default function AdminActivityPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-        <Activity className="w-6 h-6 text-[#55D6FF]" />
+        <Activity className="w-6 h-6 text-[#0D9488]" />
         <span>Platform Activity & Audit Logs</span>
       </h1>
 
@@ -40,7 +40,7 @@ export default function AdminActivityPage() {
 
       {data && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+          <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider">Student Activity</h2>
             <div className="divide-y divide-[#1A294B]">
               {data.student_activity?.length ? data.student_activity.map((a) => (
@@ -55,13 +55,13 @@ export default function AdminActivityPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+          <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider">Admin Audit Logs</h2>
             <div className="divide-y divide-[#1A294B]">
               {data.admin_audit_logs?.length ? data.admin_audit_logs.map((l) => (
                 <div key={l.id} className="py-2.5 text-xs flex justify-between gap-3">
                   <div>
-                    <span className="font-semibold text-[#55D6FF]">{l.action}</span>
+                    <span className="font-semibold text-[#0D9488]">{l.action}</span>
                     <span className="text-[#8FA2C4] block">{l.admin_email || l.admin_user_id}</span>
                   </div>
                   <span className="text-[#8FA2C4] shrink-0">{new Date(l.created_at).toLocaleString()}</span>

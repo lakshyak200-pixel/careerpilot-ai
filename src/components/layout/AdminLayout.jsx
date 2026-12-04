@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import CosmicBackground from '../cosmic/CosmicBackground'
+import BrandLogo from '../common/BrandLogo'
 
 const ADMIN_NAV = [
   { label: 'Overview', to: '/admin/dashboard', icon: LayoutDashboard, end: true },
@@ -34,37 +34,32 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="relative min-h-screen flex bg-[#060B19] text-[#F4F7FF]">
-      <CosmicBackground />
-
+    <div className="relative min-h-screen flex bg-[#F8FAFC] text-[#0F172A]">
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/30 z-40 lg:hidden"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       {/* Admin Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-[#0A1328]/95 backdrop-blur-xl border-r border-[#1F3056] flex flex-col transition-transform duration-200 ${
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-[#F0FDF4] border-r border-[#CBD5E1] flex flex-col transition-transform duration-200 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="h-16 px-5 border-b border-[#1F3056] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#3ba8cc] to-[#6957E8] flex items-center justify-center">
-              <Rocket className="w-4 h-4 text-white" />
-            </div>
-            <div>
-              <span className="font-bold text-sm text-white block leading-none">CareerPilot AI</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#55D6FF]">Admin Portal</span>
-            </div>
+        <div className="h-16 px-5 border-b border-[#CBD5E1] bg-white/80 flex items-center justify-between">
+          <div>
+            <BrandLogo />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#0D9488] block mt-0.5">
+              Admin Portal
+            </span>
           </div>
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1 text-[#A9B8D0] hover:text-white"
+            className="lg:hidden p-1 text-[#64748B] hover:text-[#0F172A]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -80,10 +75,10 @@ export default function AdminLayout() {
                 end={item.end}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-[#55D6FF]/15 text-[#55D6FF] border border-[#55D6FF]/35'
-                      : 'text-[#A9B8D0] hover:text-white hover:bg-white/5 border border-transparent'
+                      ? 'bg-[#0D9488] text-white font-semibold shadow-sm'
+                      : 'text-[#1E293B] hover:bg-white hover:text-[#0D9488]'
                   }`
                 }
               >

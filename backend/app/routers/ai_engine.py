@@ -230,10 +230,8 @@ async def analyze_resume_endpoint(
             matched_role = r
             break
     
-    careerpilot_engine = _get_careerpilot_engine()
-
     if not matched_role:
-        matched_role = target_role if target_role in careerpilot_engine.resume_engine.job_roles else "Software Engineer"
+        matched_role = target_role.strip() or "Software Engineer"
 
     jwt_token = None
     if authorization and authorization.startswith("Bearer "):
@@ -290,7 +288,12 @@ async def analyze_resume_endpoint(
                 resp["resume_id"] = verified_resume_id
             return resp
 
-    # 2. Save temporary PDF
+    # 2. Load AI engine only after cache/Supabase persistence checks miss
+    careerpilot_engine = _get_careerpilot_engine()
+    if matched_role not in SUPPORTED_ROLES and matched_role not in careerpilot_engine.resume_engine.job_roles:
+        matched_role = "Software Engineer"
+
+    # 3. Save temporary PDF
     temp_pdf_path = None
     try:
         with tempfile.NamedTemporaryFile(suffix=".pdf", delete=False) as tmp:

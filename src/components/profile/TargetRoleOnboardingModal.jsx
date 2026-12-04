@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Brain,
   Check,
@@ -8,9 +10,11 @@ import {
   Code,
   Compass,
   Database,
+  FileUp,
   Layers,
   Server,
   Sparkles,
+  Target,
   Terminal,
   X,
 } from 'lucide-react'
@@ -27,13 +31,22 @@ const PRESET_ROLES = [
   { title: 'Cloud Architect', category: 'Distributed Cloud', icon: Compass },
 ]
 
-export default function TargetRoleOnboardingModal() {
-  const { needsOnboarding, createTargetProfile, setNeedsOnboarding, user, profile } = useAuth()
+const ONBOARDING_STEPS = [
+  { id: 1, title: 'Choose Target Role', description: 'Pick the career track you are preparing for' },
+  { id: 2, title: 'Upload Resume', description: 'Add your resume to extract skills (optional)' },
+  { id: 3, title: 'Set Career Goals', description: 'Name your workspace track and start' },
+]
 
+export default function TargetRoleOnboardingModal() {
+  const navigate = useNavigate()
+  const { needsOnboarding, createTargetProfile, setNeedsOnboarding, user } = useAuth()
+
+  const [step, setStep] = useState(1)
   const [selectedRole, setSelectedRole] = useState('Software Developer')
   const [useCustomRole, setUseCustomRole] = useState(false)
   const [customRole, setCustomRole] = useState('')
   const [profileName, setProfileName] = useState('')
+  const [goToUpload, setGoToUpload] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -54,12 +67,22 @@ export default function TargetRoleOnboardingModal() {
 
   const effectiveRole = useCustomRole ? customRole.trim() : selectedRole
 
+  const handleNextStep = () => {
+    setError('')
+    if (step === 1 && (!effectiveRole || effectiveRole.length < 2)) {
+      setError('Please choose a preset role or enter a custom target role.')
+      return
+    }
+    setStep((prev) => Math.min(3, prev + 1))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
     if (!effectiveRole || effectiveRole.length < 2) {
       setError('Please choose a preset role or enter a custom target role (at least 2 characters).')
+      setStep(1)
       return
     }
 
@@ -77,6 +100,9 @@ export default function TargetRoleOnboardingModal() {
       }
 
       setNeedsOnboarding(false)
+      if (goToUpload) {
+        navigate('/dashboard/upload-resume')
+      }
     } catch (err) {
       setError(err?.message || 'An unexpected error occurred.')
     } finally {
@@ -86,153 +112,234 @@ export default function TargetRoleOnboardingModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/35 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-modal-title"
     >
-      <div className="saas-card w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-surface border border-border-strong shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5 bg-surface-elevated/60">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl border border-[#E8E8E3] shadow-xl">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-[#E8E8E3] px-6 py-5 bg-[#FFF9E8]">
           <div className="space-y-1">
-            <div className="saas-badge-brand">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B47808] bg-white border border-[#F3E2AE] px-2.5 py-0.5 rounded-full">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Workspace Setup</span>
-            </div>
-            <h2 id="onboarding-modal-title" className="text-xl font-bold text-ink-primary pt-1">
-              Welcome{profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}! Set your
-              first target role
+              Step {step} of 3 &bull; Guided Setup
+            </span>
+            <h2 id="onboarding-modal-title" className="text-xl font-bold text-[#172033] pt-1">
+              Set Up Your CareerPilot Workspace
             </h2>
-            <p className="text-[15px] sm:text-sm text-ink-secondary">
-              Your resume analysis, skill gap matrix, and roadmap progress stay organized per target
-              career profile.
+            <p className="text-sm text-[#687386]">
+              {ONBOARDING_STEPS[step - 1].description}
             </p>
           </div>
-
           <button
             type="button"
-            disabled={saving}
-            onClick={() => setNeedsOnboarding(false)}
-            aria-label="Close onboarding modal"
-            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink-primary transition-colors"
+            onClick={() => !saving && setNeedsOnboarding(false)}
+            aria-label="Close setup"
+            className="p-1.5 rounded-lg text-[#687386] hover:text-[#172033] hover:bg-white transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
+        </div>
+
+        {/* Step Indicator Bar */}
+        <div className="px-6 pt-5 pb-2">
+          <div className="grid grid-cols-3 gap-2">
+            {ONBOARDING_STEPS.map((item) => {
+              const isDone = step > item.id
+              const isCurrent = step === item.id
+              return (
+                <div key={item.id} className="space-y-1.5">
+                  <div
+                    className={`h-1.5 rounded-full transition-colors ${
+                      isDone || isCurrent ? 'bg-[#F5C542]' : 'bg-[#E8E8E3]'
+                    }`}
+                  />
+                  <p
+                    className={`text-xs font-medium truncate ${
+                      isCurrent ? 'text-[#172033] font-semibold' : 'text-[#687386]'
+                    }`}
+                  >
+                    {item.id}. {item.title}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex items-start gap-2.5"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
+            <div className="p-3 bg-[#FCECEC] border border-[#F5C6C6] rounded-xl flex items-start gap-2.5 text-sm text-[#C83A3A]">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--text-secondary)]">
-                Choose a Target Role
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setUseCustomRole((prev) => !prev)
-                  setError('')
-                }}
-                className="text-sm font-medium text-[var(--accent-primary)] hover:underline transition-colors cursor-pointer"
-              >
-                {useCustomRole ? 'Pick from preset roles' : 'Enter custom role instead'}
-              </button>
-            </div>
-
-            {!useCustomRole ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* Step 1: Choose Target Role */}
+          {step === 1 && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {PRESET_ROLES.map((role) => {
                   const Icon = role.icon
-                  const isSelected = selectedRole === role.title
+                  const isSelected = !useCustomRole && selectedRole === role.title
                   return (
                     <button
                       key={role.title}
                       type="button"
-                      onClick={() => setSelectedRole(role.title)}
-                      className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all cursor-pointer ${
+                      onClick={() => {
+                        setUseCustomRole(false)
+                        setSelectedRole(role.title)
+                      }}
+                      className={`flex items-center justify-between gap-3 p-3.5 rounded-xl border text-left transition-colors ${
                         isSelected
-                          ? 'border-[var(--accent-primary)] bg-[var(--ui-surface-raised)] shadow-sm'
-                          : 'border-[var(--border-subtle)] bg-[var(--ui-bg)] hover:border-[var(--border-strong)] hover:bg-[var(--ui-surface-raised)]'
+                          ? 'bg-[#FFF9E8] border-[#F5C542] text-[#172033]'
+                          : 'bg-white border-[#E8E8E3] hover:bg-[#FAFAF7] text-[#172033]'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                            isSelected
-                              ? 'bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4]'
-                              : 'bg-[var(--ui-surface)] text-[var(--text-secondary)]'
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                            isSelected ? 'bg-[#F5C542] text-[#172033]' : 'bg-[#FAFAF7] text-[#687386]'
                           }`}
                         >
-                          <Icon className="h-4 w-4" />
+                          <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="text-[15px] font-medium text-[var(--text-primary)] truncate">
-                            {role.title}
-                          </p>
-                          <p className="text-[15px] text-[var(--text-muted)] truncate">{role.category}</p>
+                          <p className="text-sm font-semibold truncate">{role.title}</p>
+                          <p className="text-xs text-[#687386] truncate">{role.category}</p>
                         </div>
                       </div>
-                      {isSelected && <Check className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" />}
+                      {isSelected && <Check className="w-4 h-4 text-[#C98A09] shrink-0" />}
                     </button>
                   )
                 })}
               </div>
-            ) : (
-              <div>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setUseCustomRole((prev) => !prev)}
+                  className="text-xs font-semibold text-[#C98A09] hover:text-[#172033]"
+                >
+                  {useCustomRole ? 'Use a preset role above' : '+ Or enter a custom target role'}
+                </button>
+
+                {useCustomRole && (
+                  <input
+                    type="text"
+                    value={customRole}
+                    onChange={(e) => setCustomRole(e.target.value)}
+                    placeholder="e.g., Embedded Systems Engineer"
+                    className="cp-input mt-2"
+                    autoFocus
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Step 2: Upload Resume */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <div className="p-5 rounded-2xl bg-[#FAFAF7] border border-[#E8E8E3] space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-[#FFF0B8] border border-[#F5C542] flex items-center justify-center">
+                    <FileUp className="w-5 h-5 text-[#172033]" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#172033]">
+                      Resume Upload Ready
+                    </h3>
+                    <p className="text-xs text-[#687386]">
+                      Supports PDF and DOCX files for skill extraction and gap comparison.
+                    </p>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-3 p-3.5 rounded-xl bg-white border border-[#E8E8E3] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={goToUpload}
+                    onChange={(e) => setGoToUpload(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#D6D6CE] text-[#F5C542] focus:ring-[#F5C542]"
+                  />
+                  <span className="text-sm font-medium text-[#172033]">
+                    Take me to the Resume Upload page right after setup
+                  </span>
+                </label>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Set Career Goals */}
+          {step === 3 && (
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-[#FFF9E8] border border-[#F3E2AE] flex items-center gap-3">
+                <Target className="w-5 h-5 text-[#C98A09] shrink-0" />
+                <div>
+                  <p className="text-xs text-[#687386]">Selected Target Role</p>
+                  <p className="text-sm font-semibold text-[#172033]">{effectiveRole}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="onboarding-profile-name" className="text-sm font-medium text-[#172033] block">
+                  Goal / Track Name <span className="text-[#687386] font-normal">(optional)</span>
+                </label>
                 <input
+                  id="onboarding-profile-name"
                   type="text"
-                  value={customRole}
-                  onChange={(e) => setCustomRole(e.target.value)}
-                  placeholder="e.g. Site Reliability Engineer, Product Analyst..."
-                  className="earth-input"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  placeholder={`e.g., ${effectiveRole} — Campus Placements`}
+                  className="cp-input"
                 />
               </div>
+            </div>
+          )}
+
+          {/* Footer Navigation */}
+          <div className="pt-4 border-t border-[#E8E8E3] flex items-center justify-between gap-3">
+            {step > 1 ? (
+              <button
+                type="button"
+                onClick={() => setStep((prev) => Math.max(1, prev - 1))}
+                disabled={saving}
+                className="cp-btn-secondary !py-2 !px-4 text-sm"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNeedsOnboarding(false)}
+                className="text-sm font-medium text-[#687386] hover:text-[#172033]"
+              >
+                Skip for now
+              </button>
             )}
-          </div>
 
-          <div>
-            <label
-              htmlFor="onboarding-profile-name"
-              className="form-label"
-            >
-              Profile Label (Optional)
-            </label>
-            <input
-              id="onboarding-profile-name"
-              type="text"
-              value={profileName}
-              onChange={(e) => setProfileName(e.target.value)}
-              placeholder={`e.g. ${effectiveRole || 'Placement Track 2026'}`}
-              className="earth-input"
-            />
-          </div>
-
-          <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => setNeedsOnboarding(false)}
-              className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] py-2 transition-colors cursor-pointer"
-            >
-              Skip for now
-            </button>
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="cosmic-btn-primary px-6 py-2.5 text-sm disabled:opacity-60 cursor-pointer"
-            >
-              <span>{saving ? 'Saving Profile...' : 'Save & Continue'}</span>
-              {!saving && <ArrowRight className="h-4 w-4" />}
-            </button>
+            {step < 3 ? (
+              <button
+                type="button"
+                onClick={handleNextStep}
+                className="cp-btn-primary !py-2 !px-5 text-sm"
+              >
+                <span>Continue</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={saving}
+                className="cp-btn-primary !py-2 !px-5 text-sm"
+              >
+                <span>{saving ? 'Saving...' : 'Complete Setup'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </form>
       </div>

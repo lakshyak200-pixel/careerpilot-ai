@@ -262,9 +262,9 @@ export default function ProfilePage() {
       {errorMsg && (
         <div
           role="alert"
-          className="saas-card border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-200 flex items-center gap-2"
+          className="saas-card border-[#F5C6C6] bg-[#FCECEC] p-3.5 text-xs text-[#C83A3A] flex items-center gap-2"
         >
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+          <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -284,7 +284,7 @@ export default function ProfilePage() {
               {user?.email || 'No email connected'}
             </p>
 
-            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 text-xs font-semibold">
+            <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-[#16794C] border border-emerald-500/25 text-xs font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>{user?.id?.startsWith('demo-') ? 'Demo Account' : 'Authenticated Account'}</span>
             </div>
@@ -546,7 +546,7 @@ export default function ProfilePage() {
                               type="button"
                               onClick={() => setDeleteProfileTarget(tp)}
                               aria-label={`Delete profile ${tp.profile_name}`}
-                              className="text-ink-muted hover:text-rose-400 p-1 transition-colors cursor-pointer"
+                              className="text-ink-muted hover:text-[#C83A3A] p-1 transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -714,15 +714,15 @@ export default function ProfilePage() {
                 </h3>
 
                 {passwordState.status === 'SUCCESS' && (
-                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 rounded-xl text-xs font-semibold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 text-[#16794C] rounded-xl text-xs font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-[#16794C]" />
                     <span>Password updated in Supabase Auth.</span>
                   </div>
                 )}
 
                 {passwordState.status && passwordState.status !== 'SUCCESS' && (
-                  <div className="p-3 bg-rose-500/10 border border-rose-500/25 text-rose-300 rounded-xl text-xs flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                  <div className="p-3 bg-rose-500/10 border border-rose-500/25 text-[#C83A3A] rounded-xl text-xs flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 text-[#C83A3A]" />
                     <span>{passwordState.status}</span>
                   </div>
                 )}

@@ -71,10 +71,10 @@ export default function AdminStudentsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-[#55D6FF]" />
+            <Users className="w-6 h-6 text-[#0D9488]" />
             <span>Student Directory</span>
           </h1>
-          <p className="text-xs text-[#A9B8D0] mt-1">{total} registered student(s)</p>
+          <p className="text-xs text-[#475569] mt-1">{total} registered student(s)</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -88,7 +88,7 @@ export default function AdminStudentsPage() {
                 setPage(1)
               }}
               placeholder="Search name, email, role..."
-              className="pl-9 pr-3 py-2 rounded-xl bg-[#0D162D] border border-[#1F3056] text-xs text-white focus:outline-none focus:border-[#55D6FF]"
+              className="pl-9 pr-3 py-2 rounded-xl bg-[#0D162D] border border-[#E2E8F0] text-xs text-white focus:outline-none focus:border-[#55D6FF]"
             />
           </div>
           <select
@@ -97,7 +97,7 @@ export default function AdminStudentsPage() {
               setTargetRole(e.target.value)
               setPage(1)
             }}
-            className="px-3 py-2 rounded-xl bg-[#0D162D] border border-[#1F3056] text-xs text-white focus:outline-none focus:border-[#55D6FF]"
+            className="px-3 py-2 rounded-xl bg-[#0D162D] border border-[#E2E8F0] text-xs text-white focus:outline-none focus:border-[#55D6FF]"
           >
             <option value="">All target roles</option>
             <option value="Software Engineer">Software Engineer</option>
@@ -117,10 +117,10 @@ export default function AdminStudentsPage() {
         </div>
       )}
 
-      <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] overflow-x-auto">
+      <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[#1F3056] text-[#8FA2C4]">
+            <tr className="border-b border-[#E2E8F0] text-[#8FA2C4]">
               <th className="py-3 px-4">
                 <button type="button" onClick={() => toggleSort('full_name')} className="inline-flex items-center gap-1 cursor-pointer hover:text-white">
                   Student <ArrowUpDown className="w-3 h-3" />
@@ -160,7 +160,7 @@ export default function AdminStudentsPage() {
                     <div className="font-semibold text-white">{s.full_name}</div>
                     <div className="text-[11px] text-[#8FA2C4]">{s.email}</div>
                   </td>
-                  <td className="py-3 px-4 text-[#A9B8D0]">{s.target_job_role || '—'}</td>
+                  <td className="py-3 px-4 text-[#475569]">{s.target_job_role || '—'}</td>
                   <td className="py-3 px-4">
                     <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${s.profile_completed ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}`}>
                       {s.profile_completed ? 'Complete' : 'Partial'}
@@ -176,7 +176,7 @@ export default function AdminStudentsPage() {
                   <td className="py-3 px-4 text-right">
                     <Link
                       to={`/admin/students/${s.id}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#55D6FF]/15 hover:bg-[#55D6FF]/25 text-[#55D6FF] font-semibold transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#ECFDF5] hover:bg-[#55D6FF]/25 text-[#0D9488] font-semibold transition-colors"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       View Profile
@@ -196,7 +196,7 @@ export default function AdminStudentsPage() {
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="p-2 rounded-lg bg-[#0D162D] border border-[#1F3056] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded-lg bg-[#0D162D] border border-[#E2E8F0] disabled:opacity-40 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -204,7 +204,7 @@ export default function AdminStudentsPage() {
             type="button"
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="p-2 rounded-lg bg-[#0D162D] border border-[#1F3056] disabled:opacity-40 cursor-pointer"
+            className="p-2 rounded-lg bg-[#0D162D] border border-[#E2E8F0] disabled:opacity-40 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

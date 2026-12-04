@@ -441,7 +441,7 @@ export default function SkillGapPage() {
     switch (status) {
       case 'met':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-[#16794C] border border-emerald-500/30">
             <CheckCircle2 className="w-3 h-3" /> Verified
           </span>
         )
@@ -460,7 +460,7 @@ export default function SkillGapPage() {
       case 'gap':
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-[#C83A3A] border border-rose-500/30">
             <AlertCircle className="w-3 h-3" /> Skill Gap
           </span>
         )
@@ -550,10 +550,10 @@ export default function SkillGapPage() {
       {errorMsg && (
         <div
           role="alert"
-          className="saas-card border-rose-500/30 bg-rose-500/10 p-3.5 flex items-center justify-between gap-3 text-xs text-rose-200"
+          className="saas-card border-[#F5C6C6] bg-[#FCECEC] p-3.5 flex items-center justify-between gap-3 text-xs text-[#C83A3A]"
         >
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#C83A3A] shrink-0" />
             <span>{errorMsg}</span>
           </div>
           {selectedResume && (
@@ -639,7 +639,7 @@ export default function SkillGapPage() {
 
             <div className="grid grid-cols-3 gap-3 text-center mb-5">
               <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                <span className="font-heading text-2xl font-bold text-emerald-400 tabular-nums">
+                <span className="font-heading text-2xl font-bold text-[#16794C] tabular-nums">
                   {analysis ? metCount : '--'}
                 </span>
                 <p className="text-[15px] font-semibold text-ink-primary mt-1">Verified Strong</p>
@@ -653,7 +653,7 @@ export default function SkillGapPage() {
               </div>
 
               <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/25">
-                <span className="font-heading text-2xl font-bold text-rose-400 tabular-nums">
+                <span className="font-heading text-2xl font-bold text-[#C83A3A] tabular-nums">
                   {analysis ? gapCount : '--'}
                 </span>
                 <p className="text-[15px] font-semibold text-ink-primary mt-1">Missing Gaps</p>

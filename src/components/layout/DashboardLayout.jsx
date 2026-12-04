@@ -13,7 +13,6 @@ import {
 import Sidebar from './Sidebar'
 import ProfileSwitcher from '../profile/ProfileSwitcher'
 import TargetRoleOnboardingModal from '../profile/TargetRoleOnboardingModal'
-import CosmicBackground from '../cosmic/CosmicBackground'
 import { useAuth } from '../../context/AuthContext'
 import { isSupabaseConfigured, supabase } from '../../utils/supabaseClient'
 import { API_BASE_URL } from '../../utils/apiClient'
@@ -21,9 +20,9 @@ import { API_BASE_URL } from '../../utils/apiClient'
 const PAGE_TITLES = {
   '/dashboard': 'Dashboard',
   '/dashboard/upload-resume': 'My Resumes & Upload',
-  '/dashboard/resume-analysis': 'AI Resume Analysis',
+  '/dashboard/resume-analysis': 'Resume Analysis',
   '/dashboard/skill-gap': 'Skill Gap Analysis',
-  '/dashboard/mock-interview': 'AI Mock Interview Studio',
+  '/dashboard/mock-interview': 'Mock Interview Studio',
   '/dashboard/spoken-english': 'Spoken English & Fluency AI',
   '/dashboard/roadmap': 'Learning Roadmap',
   '/dashboard/explore-careers': 'Explore Career Roles',
@@ -47,7 +46,6 @@ export default function DashboardLayout() {
   const { user, session, profile, isConfigured } = useAuth()
   const pageTitle = PAGE_TITLES[location.pathname] || 'Dashboard'
 
-  // Live FastAPI GET /health check & live Supabase connection query
   useEffect(() => {
     let active = true
     const healthUrl = `${API_BASE_URL.replace(/\/api$/, '')}/health`
@@ -120,14 +118,12 @@ export default function DashboardLayout() {
   const handleSearchSubmit = (e) => {
     e.preventDefault()
     if (searchQuery.trim()) {
-      navigate(`/dashboard/explore-careers?search=${encodeURIComponent(searchQuery.trim())}`)
+      navigate(`/dashboard/explore-careers?q=${encodeURIComponent(searchQuery.trim())}`)
     }
   }
 
   return (
-    <div className="relative min-h-screen bg-canvas text-ink-primary">
-      <CosmicBackground variant="workspace" />
-
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       <Sidebar
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen((prev) => !prev)}
@@ -136,55 +132,55 @@ export default function DashboardLayout() {
       />
 
       <div
-        className={`relative z-10 transition-all duration-300 min-h-screen flex flex-col ${
-          isCollapsed ? 'lg:ml-20' : 'lg:ml-64'
+        className={`transition-all duration-200 min-h-screen flex flex-col ${
+          isCollapsed ? 'lg:ml-20' : 'lg:ml-[272px]'
         }`}
       >
-        <header className="sticky top-0 z-30 bg-[rgba(15,19,26,0.90)] backdrop-blur-xl border-b border-[var(--border-subtle)]">
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-9 h-16 sm:h-[72px]">
+        <header className="sticky top-0 z-30 bg-white border-b border-[#E2E8F0]">
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 h-[68px]">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setSidebarOpen((prev) => !prev)}
                 aria-label="Open navigation menu"
-                className="lg:hidden p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--ui-surface-raised)] rounded-lg border border-[var(--border-subtle)] transition-colors cursor-pointer"
+                className="lg:hidden p-2 min-w-[40px] min-h-[40px] flex items-center justify-center text-[#0F172A] hover:bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] transition-colors"
               >
                 <Menu className="w-5 h-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="font-heading text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-tight flex items-center gap-2.5 truncate">
-                  <span className="w-1.5 h-5 bg-gradient-to-b from-[#5cd4f5] to-[#a78bfa] rounded-full inline-block shrink-0" />
+                <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight flex items-center gap-2.5 truncate">
+                  <span className="w-1.5 h-6 bg-[#0D9488] rounded-full inline-block shrink-0" />
                   <span className="truncate">{pageTitle}</span>
                 </h1>
-                <p className="text-[13px] text-[var(--text-muted)] hidden sm:block truncate">
-                  Signed in as <span className="text-[var(--text-secondary)] font-medium">{displayName}</span>
-                </p>
               </div>
             </div>
+
+            <form
+              onSubmit={handleSearchSubmit}
+              className="hidden md:flex items-center relative w-64 lg:w-80"
+            >
+              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search roles, skills..."
+                aria-label="Search roles and skills"
+                className="w-full rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] placeholder-[#94A3B8] pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:bg-white focus:border-[#2563EB]"
+              />
+            </form>
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <div className="hidden sm:block">
                 <ProfileSwitcher />
               </div>
 
-              <form onSubmit={handleSearchSubmit} className="hidden md:flex items-center relative">
-                <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search roles, skills..."
-                  aria-label="Search roles and skills"
-                  className="earth-input rounded-lg pl-9 pr-3 py-1.5 !text-sm !min-h-[40px] w-44 lg:w-56"
-                />
-              </form>
-
               <Link
                 to="/dashboard/explore-careers"
                 title="Explore Career Catalog"
-                className="hidden sm:flex items-center gap-1.5 px-3 py-2 min-h-[40px] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-subtle)] text-sm font-medium text-[var(--text-primary)] rounded-lg transition-colors"
+                className="hidden xl:flex items-center gap-1.5 px-3.5 py-2 bg-[#F0FDF4] hover:bg-[#DCFCE7] border border-[#BBF7D0] text-sm font-medium text-[#0F172A] rounded-full transition-colors"
               >
-                <Compass className="w-4 h-4 text-[var(--accent-primary)]" />
+                <Compass className="w-4 h-4 text-[#0D9488]" />
                 <span>Careers</span>
               </Link>
 
@@ -195,86 +191,80 @@ export default function DashboardLayout() {
                   aria-label="System and session status"
                   aria-expanded={statusOpen}
                   title="System & Session Status"
-                  className="relative flex items-center gap-2 p-2 min-h-[40px] sm:px-2.5 sm:py-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--ui-surface)] hover:bg-[var(--ui-surface-raised)] border border-[var(--border-subtle)] rounded-lg transition-colors cursor-pointer"
+                  className="relative flex items-center gap-2 p-2 text-[#475569] hover:text-[#0F172A] bg-[#F8FAFC] hover:bg-[#EFF6FF] border border-[#E2E8F0] rounded-full transition-colors"
                 >
-                  <Activity className="w-4 h-4 text-[var(--accent-primary)]" />
+                  <Activity className="w-4 h-4" />
                   <span
                     className={`w-2 h-2 rounded-full ${
                       backendStatus === 'online'
-                        ? 'bg-[var(--success)]'
+                        ? 'bg-[#16A34A]'
                         : backendStatus === 'offline'
-                        ? 'bg-[var(--accent-warm)]'
-                        : 'bg-[var(--text-muted)] animate-pulse'
+                        ? 'bg-[#F59E0B]'
+                        : 'bg-[#94A3B8] animate-pulse'
                     }`}
                   />
                 </button>
 
                 {statusOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-[var(--ui-surface)] border border-[var(--border-strong)] rounded-xl shadow-[0_16px_40px_rgba(0,0,0,0.55)] p-4 z-50 space-y-3 animate-fade-in">
-                    <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
-                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                  <div className="absolute right-0 mt-2 w-72 bg-white border border-[#E2E8F0] rounded-xl shadow-lg p-4 z-50 space-y-3 text-[#0F172A]">
+                    <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+                      <span className="text-sm font-semibold text-[#0F172A]">
                         Workspace Status
                       </span>
-                      <span className="text-xs font-mono text-[var(--accent-primary)]">Live Check</span>
+                      <span className="text-xs font-medium text-[#2563EB] bg-[#EFF6FF] px-2 py-0.5 rounded-md border border-[#DBEAFE]">
+                        Live Check
+                      </span>
                     </div>
 
                     <div className="space-y-2 text-[13px]">
-                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                        <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                          <Server className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
+                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span className="flex items-center gap-2 text-[#475569]">
+                          <Server className="w-3.5 h-3.5 text-[#0F172A]" />
                           FastAPI Engine
                         </span>
                         <span
                           className={`font-medium flex items-center gap-1 ${
-                            backendStatus === 'online'
-                              ? 'text-[var(--success)]'
-                              : backendStatus === 'offline'
-                              ? 'text-[var(--text-secondary)]'
-                              : 'text-[var(--text-muted)]'
+                            backendStatus === 'online' ? 'text-[#16A34A]' : 'text-[#64748B]'
                           }`}
                         >
                           {backendStatus === 'online' && <CheckCircle2 className="w-3.5 h-3.5" />}
                           {backendStatus === 'online'
                             ? 'Connected'
                             : backendStatus === 'offline'
-                            ? 'Unreachable'
+                            ? 'Offline'
                             : 'Checking...'}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                        <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                          <Database className="w-3.5 h-3.5 text-[var(--accent-secondary)]" />
+                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span className="flex items-center gap-2 text-[#475569]">
+                          <Database className="w-3.5 h-3.5 text-[#0F172A]" />
                           Supabase
                         </span>
                         <span
                           className={`font-medium flex items-center gap-1 ${
-                            supabaseStatus === 'online'
-                              ? 'text-[var(--success)]'
-                              : supabaseStatus === 'offline' || supabaseStatus === 'not-configured'
-                              ? 'text-[var(--text-secondary)]'
-                              : 'text-[var(--text-muted)]'
+                            supabaseStatus === 'online' ? 'text-[#16A34A]' : 'text-[#64748B]'
                           }`}
                         >
                           {supabaseStatus === 'online' && <CheckCircle2 className="w-3.5 h-3.5" />}
                           {supabaseStatus === 'online'
                             ? 'Connected'
                             : supabaseStatus === 'offline'
-                            ? 'Unreachable'
+                            ? 'Offline'
                             : supabaseStatus === 'not-configured'
                             ? 'Not Configured'
                             : 'Checking...'}
                         </span>
                       </div>
 
-                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--ui-bg)] border border-[var(--border-subtle)]">
-                        <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                          <Activity className="w-3.5 h-3.5 text-[var(--accent-warm)]" />
+                      <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                        <span className="flex items-center gap-2 text-[#475569]">
+                          <Activity className="w-3.5 h-3.5 text-[#2563EB]" />
                           Session Mode
                         </span>
                         <span
                           className={`font-medium ${
-                            Boolean(session) ? 'text-[var(--success)]' : 'text-[var(--accent-primary)]'
+                            Boolean(session) ? 'text-[#16A34A]' : 'text-[#2563EB]'
                           }`}
                         >
                           {Boolean(session) ? 'Authenticated' : 'Signed Out'}
@@ -288,28 +278,35 @@ export default function DashboardLayout() {
               <Link
                 to="/dashboard/profile"
                 title={`${displayName} — Profile & Settings`}
-                className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#3ba8cc] to-[#8b74e8] text-[#f8f7f4] font-bold text-xs flex items-center justify-center hover:opacity-90 transition-opacity"
+                className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full hover:bg-[#F8FAFC] transition-colors"
               >
-                {initials}
+                <span className="w-9 h-9 rounded-full bg-[#0D9488] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  {initials}
+                </span>
+                <span className="hidden lg:inline text-sm font-semibold text-[#0F172A] max-w-[130px] truncate">
+                  {displayName}
+                </span>
               </Link>
             </div>
           </div>
 
           {!isConfigured && (
-            <div className="bg-[var(--ui-surface)] border-t border-[var(--border-subtle)] px-4 sm:px-6 lg:px-9 py-2 flex items-center justify-between text-[13px] text-[var(--text-secondary)]">
+            <div className="bg-[#F0FDF4] border-t border-[#BBF7D0] px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between text-xs text-[#166534]">
               <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-[var(--accent-warm)] shrink-0" />
+                <AlertCircle className="w-3.5 h-3.5 text-[#0D9488] shrink-0" />
                 <span>
-                  <strong className="font-semibold text-[var(--text-primary)]">Authentication Unavailable:</strong>{' '}
-                  Configure Supabase credentials in <code className="text-[var(--accent-primary)]">.env</code> for
-                  cloud persistence.
+                  <strong className="font-semibold">Supabase Not Configured:</strong>{' '}
+                  Add Supabase credentials in <code className="font-mono">.env</code> for cloud sync.
                 </span>
               </div>
+              <span className="font-medium text-[#475569] hidden sm:inline">
+                Local Session
+              </span>
             </div>
           )}
         </header>
 
-        <main className="flex-1 p-4 sm:p-5 lg:p-6">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
           <Outlet />
         </main>
       </div>

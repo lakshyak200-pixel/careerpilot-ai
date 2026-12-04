@@ -3,19 +3,15 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowLeft,
-  ArrowRight,
-  Check,
   Eye,
   EyeOff,
   Info,
   Loader2,
   Lock,
   Mail,
-  Rocket,
-  Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import CosmicBackground from '../components/cosmic/CosmicBackground'
+import BrandLogo from '../components/common/BrandLogo'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -40,10 +36,7 @@ export default function LoginPage() {
     }
     setLoading(true)
     try {
-      const res = await signIn({ email: email.trim(), password })
-      if (res?.error) {
-        throw res.error
-      }
+      await signIn({ email: email.trim(), password })
       navigate(redirectTo, { replace: true })
     } catch (err) {
       setError(err?.message || 'Unable to sign in. Please verify your credentials.')
@@ -53,202 +46,280 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-10 overflow-x-hidden">
-      <CosmicBackground variant="hero" />
+    <div className="relative min-h-screen bg-[#F8FAFC] overflow-hidden flex flex-col justify-center px-4 py-8 sm:px-6 lg:px-10">
+      {/* Subtle Soft Light-Green Corner Shapes */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#ECFDF5]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -left-24 w-96 h-96 rounded-full bg-[#F0FDF4]"
+      />
 
-      {/* Subtle navigation back to Landing Page */}
-      <div className="relative z-10 w-full max-w-[548px] mb-3.5 sm:mb-4 flex items-center justify-between">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#A9B8D0] hover:text-[#F4F7FF] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#55D6FF]" />
-          Back to CareerPilot AI
-        </Link>
-      </div>
+      <div className="relative z-10 w-full max-w-6xl mx-auto">
+        {/* Top Bar: Back link */}
+        <div className="flex items-center justify-between mb-6 lg:hidden">
+          <Link to="/" className="inline-flex items-center">
+            <BrandLogo size="lg" />
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
+        </div>
 
-      {/* Centered Earth Horizon Dark Navy Glass Card (~548px desktop presence) */}
-      <main className="relative z-10 w-full max-w-[548px] animate-fade-in">
-        <section
-          aria-label="Sign in to CareerPilot AI"
-          className="earth-glass-panel px-6 py-7 sm:px-12 sm:py-11"
-        >
-          {/* Distinctive CareerPilot AI Crest + Wordmark + Subtitle */}
-          <div className="text-center mb-6 sm:mb-7">
-            <Link
-              to="/"
-              className="inline-flex flex-col items-center group focus:outline-none"
-            >
-              <div className="relative flex items-center justify-center w-14 h-14 mb-3.5">
-                {/* Soft atmospheric cyan-violet orbital glow */}
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#55D6FF]/30 via-[#347DFF]/20 to-[#6957E8]/30 blur-md opacity-85 group-hover:opacity-100 transition-opacity"
-                />
-                {/* Crisp glowing crest frame */}
-                <span className="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-b from-[#10264B]/95 to-[#08142A]/95 border border-[#55D6FF]/45 shadow-[0_0_24px_rgba(57,197,255,0.28),inset_0_1px_0_rgba(186,236,255,0.4)] group-hover:border-[#55D6FF]/75 transition-all">
-                  <Rocket
-                    className="w-6 h-6 text-[#55D6FF] drop-shadow-[0_0_10px_rgba(85,214,255,0.65)]"
-                    strokeWidth={2}
-                  />
-                </span>
-              </div>
-              <h1 className="type-page-title text-[#F4F7FF] leading-tight">
-                CareerPilot{' '}
-                <span className="bg-gradient-to-r from-[#55D6FF] via-[#7CCBFF] to-[#9E94FF] bg-clip-text text-transparent">
-                  AI
-                </span>
-              </h1>
+        <div className="hidden lg:flex items-center justify-end mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#475569] hover:text-[#0F172A] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Home</span>
+          </Link>
+        </div>
+
+        {/* Main 2-Column Split Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          {/* Left Column: Prominent Logo + Headline + Large Student Illustration */}
+          <div className="hidden lg:flex lg:col-span-6 flex-col justify-center space-y-6">
+            <Link to="/" className="inline-flex items-center self-start">
+              <BrandLogo size="lg" showSubtitle />
             </Link>
-            <p className="mt-2 text-[15px] sm:text-base text-[#A9B8D0] leading-relaxed">
-              Your gateway to intelligent career navigation
-            </p>
+
+            <div className="space-y-4">
+              <h1 className="text-4xl xl:text-5xl font-bold text-[#0F172A] leading-[1.12] tracking-tight">
+                Your Career Journey Starts{' '}
+                <span className="text-[#0D9488]">Here.</span>
+              </h1>
+              <p className="text-lg text-[#475569] leading-relaxed max-w-lg">
+                Analyze your skills, build a structured learning roadmap, and practice role-tailored
+                mock interviews.
+              </p>
+            </div>
+
+            {/* Clean Student + Resume + Laptop Vector Illustration */}
+            <div className="pt-2">
+              <svg
+                viewBox="0 0 420 270"
+                className="w-full max-w-[500px] h-auto"
+                fill="none"
+                aria-hidden="true"
+              >
+                {/* Soft Backdrop Blob */}
+                <ellipse cx="205" cy="165" rx="165" ry="92" fill="#ECFDF5" />
+
+                {/* Resume Card */}
+                <rect
+                  x="36"
+                  y="54"
+                  width="96"
+                  height="122"
+                  rx="12"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  strokeWidth="2"
+                />
+                <text x="50" y="76" fill="#0F172A" fontSize="12" fontWeight="700">
+                  Resume
+                </text>
+                <circle cx="54" cy="96" r="6" fill="#DCFCE7" />
+                <path d="M51 96L53 98L57 94" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" />
+                <rect x="66" y="93" width="50" height="6" rx="3" fill="#CBD5E1" />
+                <circle cx="54" cy="116" r="6" fill="#DCFCE7" />
+                <path d="M51 116L53 118L57 114" stroke="#16A34A" strokeWidth="1.6" strokeLinecap="round" />
+                <rect x="66" y="113" width="44" height="6" rx="3" fill="#CBD5E1" />
+                <circle cx="54" cy="136" r="6" fill="#DBEAFE" />
+                <rect x="66" y="133" width="48" height="6" rx="3" fill="#CBD5E1" />
+
+                {/* Floating Bar Chart Card */}
+                <rect
+                  x="278"
+                  y="92"
+                  width="94"
+                  height="64"
+                  rx="12"
+                  fill="#FFFFFF"
+                  stroke="#CBD5E1"
+                  strokeWidth="2"
+                />
+                <rect x="296" y="128" width="10" height="16" rx="3" fill="#93C5FD" />
+                <rect x="312" y="118" width="10" height="26" rx="3" fill="#60A5FA" />
+                <rect x="328" y="110" width="10" height="34" rx="3" fill="#2563EB" />
+                <rect x="344" y="102" width="10" height="42" rx="3" fill="#F59E0B" />
+
+                {/* Graduation Cap */}
+                <path d="M266 56L294 44L322 56L294 68L266 56Z" fill="#1E293B" />
+                <path d="M278 62V74C278 74 285 79 294 79C303 79 310 74 310 74V62" fill="#334155" />
+                <path d="M320 57V72" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" />
+
+                {/* Student Figure */}
+                <circle cx="195" cy="108" r="22" fill="#FDBA74" />
+                <path
+                  d="M174 102C176 86 196 80 212 89C217 92 218 102 216 106C209 98 189 96 174 102Z"
+                  fill="#0F172A"
+                />
+                <path
+                  d="M158 192C158 158 174 140 195 140C216 140 232 158 232 192H158Z"
+                  fill="#0D9488"
+                />
+
+                {/* Books */}
+                <rect x="106" y="206" width="54" height="12" rx="4" fill="#F59E0B" />
+                <rect x="112" y="194" width="50" height="12" rx="4" fill="#1E293B" />
+
+                {/* Laptop */}
+                <path d="M196 172H268L258 216H186L196 172Z" fill="#1E293B" />
+                <rect x="174" y="214" width="94" height="6" rx="3" fill="#0F172A" />
+                <path d="M236 188L228 201L224 196L218 194L236 188Z" fill="#FFFFFF" />
+              </svg>
+            </div>
           </div>
 
-          {/* Restrained Supabase Config Info Strip (only when env vars are missing) */}
-          {!isConfigured && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl bg-[#08142A]/75 border border-[#4BADFF]/25 px-3.5 py-2.5 text-[14.5px] leading-relaxed text-[#A9B8D0]">
-              <Info className="w-4 h-4 text-[#55D6FF] shrink-0 mt-0.5" />
-              <span>
-                Supabase authentication is not configured in environment variables.
-              </span>
-            </div>
-          )}
-
-          {/* Error Feedback */}
-          {error && (
-            <div
-              role="alert"
-              className="mb-5 flex items-start gap-2.5 rounded-xl bg-rose-500/14 border border-rose-400/40 px-3.5 py-2.5 text-sm text-rose-100"
+          {/* Right Column: Floating Pure-White Sign-In Card */}
+          <main className="lg:col-span-6 w-full max-w-[480px] mx-auto lg:ml-auto">
+            <section
+              aria-label="Sign in to CareerPilot AI"
+              className="bg-white border border-[#E2E8F0] rounded-3xl shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-8 sm:p-10"
             >
-              <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
+              {/* Circular Top Icon */}
+              <div className="text-center mb-6">
+                <div className="mx-auto w-14 h-14 rounded-full bg-[#0D9488] text-white flex items-center justify-center mb-4 shadow-sm">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M21 3L14.2 21L10.8 13.2L3 9.8L21 3Z"
+                      fill="#FFFFFF"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.6"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+                <h2 className="text-3xl font-bold text-[#0F172A]">Sign In</h2>
+                <p className="text-sm text-[#64748B] mt-1.5">
+                  Welcome back to CareerPilot AI
+                </p>
+              </div>
 
-          {/* Credentials Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email */}
-            <div className="relative">
-              <label htmlFor="login-email" className="sr-only">
-                Email address
-              </label>
-              <Mail
-                className="w-[18px] h-[18px] text-[#A9B8D0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={1.9}
-              />
-              <input
-                id="login-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email address"
-                className="earth-input w-full h-[50px] sm:h-[54px] rounded-xl pl-12 pr-4 text-base"
-              />
-            </div>
-
-            {/* Password */}
-            <div className="relative">
-              <label htmlFor="login-password" className="sr-only">
-                Password
-              </label>
-              <Lock
-                className="w-[18px] h-[18px] text-[#A9B8D0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
-                strokeWidth={1.9}
-              />
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="earth-input w-full h-[50px] sm:h-[54px] rounded-xl pl-12 pr-12 text-base"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#A9B8D0] hover:text-[#F4F7FF] hover:bg-white/5 transition-colors cursor-pointer"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? (
-                  <EyeOff className="w-[18px] h-[18px]" />
-                ) : (
-                  <Eye className="w-[18px] h-[18px]" />
+              <div className="space-y-4">
+                {!isConfigured && (
+                  <div className="p-3.5 bg-[#F0FDF4] border border-[#BBF7D0] rounded-xl flex items-start gap-2.5 text-sm text-[#166534]">
+                    <Info className="w-4 h-4 text-[#0D9488] shrink-0 mt-0.5" />
+                    <span>
+                      Supabase is not configured in <code className="font-mono">.env</code>. Configure your Supabase credentials to sign in.
+                    </span>
+                  </div>
                 )}
-              </button>
-            </div>
 
-            {/* Remember me + Forgot password */}
-            <div className="flex items-center justify-between pt-1 pb-2 text-sm">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={rememberMe}
-                onClick={() => setRememberMe((prev) => !prev)}
-                className="inline-flex items-center gap-2.5 text-[#A9B8D0] hover:text-[#F4F7FF] cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#55D6FF] rounded-md"
-              >
-                <span
-                  className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center border transition-all ${
-                    rememberMe
-                      ? 'bg-gradient-to-br from-[#4169FF] to-[#6957E8] border-[#8174FF] shadow-[0_0_12px_rgba(105,87,232,0.5)]'
-                      : 'bg-[var(--ui-bg)] border-[var(--border-strong)]'
-                  }`}
-                >
-                  {rememberMe && <Check className="w-3 h-3 text-[#F4F7FF]" strokeWidth={3} />}
-                </span>
-                <span>Remember me</span>
-              </button>
+                {error && (
+                  <div
+                    role="alert"
+                    className="p-3.5 bg-[#FEF2F2] border border-[#FECACA] rounded-xl flex items-start gap-2.5 text-sm text-[#DC2626]"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </div>
+                )}
 
-              <Link
-                to="/forgot-password"
-                className="text-sm font-medium text-[#A9B8D0] hover:text-[#55D6FF] transition-colors"
-              >
-                Forgot Password?
-              </Link>
-            </div>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label htmlFor="login-email" className="text-sm font-semibold text-[#0F172A] block">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="login-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Enter your email"
+                        autoComplete="email"
+                        className="cp-input !pl-10 !py-3 text-base"
+                      />
+                    </div>
+                  </div>
 
-            {/* Primary Gradient Sign In Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="earth-btn-primary w-full h-[50px] sm:h-[54px] rounded-full text-base font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign In
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </form>
+                  <div className="space-y-1.5">
+                    <label htmlFor="login-password" className="text-sm font-semibold text-[#0F172A] block">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="login-password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter your password"
+                        autoComplete="current-password"
+                        className="cp-input !pl-10 !pr-10 !py-3 text-base"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-[#0F172A]"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
 
-          {/* Footer Link */}
-          <p className="mt-6 sm:mt-7 text-center text-[15px] text-[#A9B8D0]">
-            Don&apos;t have an account?{' '}
-            <Link
-              to="/register"
-              className="font-semibold text-[#55D6FF] hover:text-[#F4F7FF] transition-colors"
-            >
-              Sign up
-            </Link>
-          </p>
-          <p className="mt-3 text-center text-xs text-[#7D8CA8]">
-            Administrator?{' '}
-            <Link to="/admin/login" className="text-[#A9B8D0] hover:text-[#55D6FF] transition-colors">
-              Sign in to Admin Portal
-            </Link>
-          </p>
-        </section>
-      </main>
+                  <div className="flex items-center justify-between text-sm pt-0.5">
+                    <label className="flex items-center gap-2 text-[#475569] cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        className="h-4 w-4 rounded border-[#CBD5E1] text-[#0D9488] focus:ring-[#0D9488]"
+                      />
+                      <span>Remember me</span>
+                    </label>
+                    <Link
+                      to="/forgot-password"
+                      className="font-semibold text-[#0D9488] hover:text-[#0F766E]"
+                    >
+                      Forgot Password?
+                    </Link>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="cp-btn-primary w-full justify-center !py-3 text-base"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Signing in...</span>
+                      </>
+                    ) : (
+                      <span>Sign In</span>
+                    )}
+                  </button>
+                </form>
+
+                <p className="text-center text-sm text-[#64748B] pt-1">
+                  Don&apos;t have an account?{' '}
+                  <Link to="/register" className="font-semibold text-[#0D9488] hover:text-[#0F766E]">
+                    Create Account
+                  </Link>
+                </p>
+                <p className="text-center text-xs text-[#64748B]">
+                  Administrator?{' '}
+                  <Link to="/admin/login" className="font-semibold text-[#0D9488] hover:text-[#0F766E]">
+                    Sign in to Admin Portal
+                  </Link>
+                </p>
+              </div>
+            </section>
+          </main>
+        </div>
+      </div>
     </div>
   )
 }

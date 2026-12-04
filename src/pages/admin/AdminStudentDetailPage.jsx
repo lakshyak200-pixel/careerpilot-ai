@@ -41,7 +41,7 @@ export default function AdminStudentDetailPage() {
   if (error) {
     return (
       <div className="space-y-4">
-        <Link to="/admin/students" className="inline-flex items-center gap-1.5 text-xs text-[#55D6FF] hover:underline">
+        <Link to="/admin/students" className="inline-flex items-center gap-1.5 text-xs text-[#0D9488] hover:underline">
           <ArrowLeft className="w-4 h-4" /> Back to Students
         </Link>
         <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-400/35 flex items-center gap-2 text-sm text-rose-100">
@@ -57,22 +57,22 @@ export default function AdminStudentDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Link to="/admin/students" className="inline-flex items-center gap-1.5 text-xs text-[#55D6FF] hover:underline">
+      <Link to="/admin/students" className="inline-flex items-center gap-1.5 text-xs text-[#0D9488] hover:underline">
         <ArrowLeft className="w-4 h-4" /> Back to Student Directory
       </Link>
 
       {/* Student Overview */}
-      <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-6 space-y-4">
+      <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-white">{student.full_name}</h1>
             <p className="text-xs text-[#8FA2C4] mt-0.5">{student.email}</p>
-            <p className="text-xs text-[#A9B8D0] mt-2">
+            <p className="text-xs text-[#475569] mt-2">
               {student.college || 'College not set'} · {student.degree || 'Degree N/A'} {student.branch ? `(${student.branch})` : ''} · Class of {student.graduation_year || '—'}
             </p>
           </div>
           <div className="text-right text-xs text-[#8FA2C4] space-y-1">
-            <div>Target Career: <span className="text-[#55D6FF] font-semibold">{student.target_job_role || 'Not set'}</span></div>
+            <div>Target Career: <span className="text-[#0D9488] font-semibold">{student.target_job_role || 'Not set'}</span></div>
             <div>Registered: {student.created_at ? new Date(student.created_at).toLocaleDateString() : '—'}</div>
             <div>Last Sign-in: {student.last_sign_in_at ? new Date(student.last_sign_in_at).toLocaleDateString() : '—'}</div>
           </div>
@@ -80,7 +80,7 @@ export default function AdminStudentDetailPage() {
         {student.skills?.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#182647]">
             {student.skills.slice(0, 15).map((sk, idx) => (
-              <span key={idx} className="px-2.5 py-1 rounded-lg bg-[#132245] border border-[#22396E] text-[11px] text-[#A9B8D0]">
+              <span key={idx} className="px-2.5 py-1 rounded-lg bg-[#132245] border border-[#22396E] text-[11px] text-[#475569]">
                 {sk}
               </span>
             ))}
@@ -91,9 +91,9 @@ export default function AdminStudentDetailPage() {
       {/* Module Summary Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Resume Analysis */}
-        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#55D6FF]" />
+            <FileText className="w-4 h-4 text-[#0D9488]" />
             Resume Analysis ({resume_analysis.total})
           </h2>
           <p className="text-xs text-[#8FA2C4]">
@@ -107,7 +107,7 @@ export default function AdminStudentDetailPage() {
                 <div key={r.id} className="p-3 rounded-xl bg-[#091022] border border-[#1A294B] text-xs space-y-1">
                   <div className="flex justify-between font-semibold text-white">
                     <span>{r.target_role || 'General Audit'}</span>
-                    <span className="text-[#55D6FF]">{r.match_score}% match</span>
+                    <span className="text-[#0D9488]">{r.match_score}% match</span>
                   </div>
                   <div className="text-[11px] text-[#8FA2C4]">
                     Missing skills: {r.missing_skills?.slice(0, 4).join(', ') || 'None listed'}
@@ -119,9 +119,9 @@ export default function AdminStudentDetailPage() {
         </div>
 
         {/* Mock Interviews */}
-        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <Target className="w-4 h-4 text-[#55D6FF]" />
+            <Target className="w-4 h-4 text-[#0D9488]" />
             Mock Interviews ({mock_interviews.total})
           </h2>
           <p className="text-xs text-[#8FA2C4]">
@@ -137,7 +137,7 @@ export default function AdminStudentDetailPage() {
                     <span className="font-semibold text-white capitalize">{iv.interview_type} · {iv.difficulty}</span>
                     <span className="block text-[11px] text-[#8FA2C4]">{new Date(iv.created_at).toLocaleDateString()}</span>
                   </div>
-                  <span className="font-bold text-[#55D6FF]">
+                  <span className="font-bold text-[#0D9488]">
                     {iv.overall_score != null ? `${iv.overall_score}%` : iv.status}
                   </span>
                 </div>
@@ -147,9 +147,9 @@ export default function AdminStudentDetailPage() {
         </div>
 
         {/* MCQ Performance */}
-        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-[#55D6FF]" />
+            <BookOpen className="w-4 h-4 text-[#0D9488]" />
             MCQ Performance ({mcq_performance.total_attempts})
           </h2>
           <p className="text-xs text-[#8FA2C4]">
@@ -162,7 +162,7 @@ export default function AdminStudentDetailPage() {
               {mcq_performance.subject_breakdown.map((s) => (
                 <div key={s.subject} className="p-2.5 rounded-xl bg-[#091022] border border-[#1A294B] text-xs flex justify-between">
                   <span className="text-white">{s.subject} ({s.attempts})</span>
-                  <span className="text-[#55D6FF] font-semibold">{s.average_pct ?? '—'}%</span>
+                  <span className="text-[#0D9488] font-semibold">{s.average_pct ?? '—'}%</span>
                 </div>
               ))}
             </div>
@@ -170,9 +170,9 @@ export default function AdminStudentDetailPage() {
         </div>
 
         {/* Spoken English */}
-        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+        <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <Mic className="w-4 h-4 text-[#55D6FF]" />
+            <Mic className="w-4 h-4 text-[#0D9488]" />
             Spoken English Progress ({spoken_english.total_sessions})
           </h2>
           <p className="text-xs text-[#8FA2C4]">
@@ -186,7 +186,7 @@ export default function AdminStudentDetailPage() {
                 <div key={s.id} className="p-3 rounded-xl bg-[#091022] border border-[#1A294B] text-xs space-y-1">
                   <div className="flex justify-between font-semibold text-white">
                     <span>{s.topic} ({s.difficulty})</span>
-                    <span className="text-[#55D6FF]">{s.overall_score_10 != null ? `${s.overall_score_10}/10` : `${s.wpm} WPM`}</span>
+                    <span className="text-[#0D9488]">{s.overall_score_10 != null ? `${s.overall_score_10}/10` : `${s.wpm} WPM`}</span>
                   </div>
                   {s.assessment?.fluency_score_10 != null && (
                     <div className="text-[11px] text-[#8FA2C4]">
@@ -201,9 +201,9 @@ export default function AdminStudentDetailPage() {
       </div>
 
       {/* Roadmap Progress */}
-      <div className="rounded-2xl bg-[#0D162D]/90 border border-[#1F3056] p-5 space-y-3">
+      <div className="rounded-2xl bg-[#0D162D]/90 border border-[#E2E8F0] p-5 space-y-3">
         <h2 className="text-sm font-bold text-white flex items-center gap-2">
-          <Map className="w-4 h-4 text-[#55D6FF]" />
+          <Map className="w-4 h-4 text-[#0D9488]" />
           Learning Roadmap ({roadmap.completed_milestones}/{roadmap.total_milestones} completed)
         </h2>
         {roadmap.items.length === 0 ? (
